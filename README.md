@@ -140,7 +140,7 @@ dependencies {
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。如果 JitPack 构建镜像暂未提供 Android SDK 37.2，请使用本地模块或执行 `./gradlew :uikit:publishToMavenLocal` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.5 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.5` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 
 ### 2. 最小页面
 
@@ -345,7 +345,7 @@ uikit/
 │       ├── Charts.kt                    WaveChart
 │       ├── ActionSheet.kt               底部操作面板
 │       └── FirstRunGuide.kt             首次引导
-│   （另有 src/test/java/com/uuapi/uikit/ 单测：外观枚举、配色回退、Nothing 色板、图表数据）
+│   └── src/test/java/com/uuapi/uikit/  19 项单测：外观、Nothing 色板、图表数据、底栏手势
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -408,7 +408,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.5>
 - **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：云端构建仍取决于其镜像是否提供 compileSdk 37.2，本地模块 / Maven Local 是已验证路径。
+- **JitPack**：0.3.5 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 

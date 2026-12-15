@@ -9,3 +9,11 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Local verification artifacts
+.shots/
+*.hprof
+*.log
+
+# Editor settings
+.vscode/
