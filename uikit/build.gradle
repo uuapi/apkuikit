@@ -71,7 +71,7 @@ afterEvaluate {
                 from components.release
                 groupId = 'com.github.uuapi.uikit'
                 artifactId = 'uikit'
-                version = project.findProperty('uikitVersion') ?: '0.3.3'
+                version = project.findProperty('uikitVersion') ?: '0.3.4'
             }
         }
     }

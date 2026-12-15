@@ -133,7 +133,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi.uikit:uikit:0.3.3")
+    implementation("com.github.uuapi.uikit:uikit:0.3.4")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
@@ -380,7 +380,7 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.3
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.4
 ```
 
 Maven 发布坐标：
@@ -388,11 +388,11 @@ Maven 发布坐标：
 ```text
 groupId:    com.github.uuapi.uikit
 artifactId: uikit
-version:    0.3.3
+version:    0.3.4
 ```
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.3>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.4>
 
 ---
 
@@ -414,9 +414,9 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.3>
 
 ## 八、变更记录
 
-### 0.3.3
+### 0.3.4
 
-- **发布构建**：固定 Maven Central 官方端点，避免 JitPack 的地区镜像尚未同步 Mochi 0.5.0 时误报依赖缺失。
+- **发布构建**：加入独立 Central 公共镜像，避免 JitPack 改写后的内置镜像尚未同步 Mochi 0.5.0 时误报依赖缺失。
 - **示例持久化**：`MainActivity` 用 `rememberSaveable` + `SharedPreferences` 保存外观六项、磨砂底栏开关与引导已读状态，配置变更和进程重启后不再丢失。
 - **Nothing 色板补全**：`toMaterialScheme()` 补齐 `primaryFixed* / secondaryFixed* / tertiaryFixed*` 固定色组，Material 控件在 Nothing 皮肤下不再回退默认紫色。
 - **GroupCard 防护**：新增 `GroupCardScope`，`Column` 在 `GroupCard` 内变为编译期错误；提供 `GroupBlock` / `GroupBlockColumn` 用于块级内容。

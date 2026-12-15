@@ -10,9 +10,9 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
-        // Pin the canonical Central endpoint for CI hosts that replace mavenCentral()
-        // with a regional mirror which may not yet contain newly published artifacts.
-        maven { url = uri("https://repo.maven.apache.org/maven2") }
+        // JitPack rewrites mavenCentral() to its own mirror, which may lag new releases
+        // such as Mochi 0.5.0. Keep an independent Central mirror ahead of it.
+        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
         mavenCentral()
     }
 }
