@@ -10,6 +10,9 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
+        // Pin the canonical Central endpoint for CI hosts that replace mavenCentral()
+        // with a regional mirror which may not yet contain newly published artifacts.
+        maven { url = uri("https://repo.maven.apache.org/maven2") }
         mavenCentral()
     }
 }
