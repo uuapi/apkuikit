@@ -1,0 +1,32 @@
+UI Kit (uikit)
+Copyright (C) 2026 uuapi
+
+This program is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+-------------------------------------------------------------------------------
+
+Authorship
+----------
+
+UI Kit is an independent Jetpack Compose UI integration authored and maintained
+by uuapi. It combines multiple public design systems behind one theme, layout
+and interaction layer.
+
+Third-party runtime dependencies retain their own licenses:
+  - COUI-Kit (io.github.itoseo:coui-material3 / coui-icons), MPL-2.0
+  - Miuix (top.yukonga.miuix.kmp:miuix-ui / miuix-preference / miuix-icons), Apache-2.0
+  - Mochi Compose (io.github.feice11:mochi-compose / mochi-ios / mochi-nothing), Apache-2.0
+  - MaterialKolor (com.materialkolor:material-kolor), Apache-2.0
+  - Liquid (io.github.fletchmckee.liquid:liquid-android), Apache-2.0
+  - AndroidX Compose, Material 3, Core, Apache-2.0
+
+Refer to each dependency's own LICENSE / NOTICE for full terms.

@@ -1,0 +1,435 @@
+# UI Kit · `uikit`
+
+面向 Android Jetpack Compose 的多设计语言 UI 组件库：把 **ColorOS / HyperOS / iOS 26 液态玻璃 / Nothing OS / Material 3** 五种真实设计体系整合在同一套主题、列表、底栏、弹层与可复用组件之下。
+
+- **不是简单换色**：每套皮肤都接入对应的真实组件库，并保持自己的控件、字体与手感
+- **统一外观模型**：一套 `AppearanceSettings` + MaterialKolor 配色引擎管理五套皮肤
+- **状态不丢失**：切换皮肤时保留当前页签、弹窗、滚动位置与可保存状态
+- **完整示例 App**：所有截图与用法都来自 `sample` 可运行工程
+
+| 组件页 | Mochi / iOS 液态玻璃 | Nothing OS |
+|---|---|---|
+| ![组件页](docs/components.png) | ![Mochi](docs/mochi.png) | ![Nothing](docs/nothing.png) |
+
+---
+
+## 一、五套真实组件皮肤
+
+`UiStyle` 是一个可枚举、可持久化的皮肤维度；切换后整棵页面树立即换用对应组件库与主题 Provider。
+
+| key | 皮肤 | 组件实现 | 配色引擎 | 视觉要点 |
+|---|---|---|---|---|
+| `coui` | COUI | **COUI-Kit 17.0.1**：`CouiItem` / `CouiSwitch` / `CouiButton` / `CouiText` / `CouiIcon` / `CouiDivider` / `CouiShape` | MaterialKolor → `CouiMaterial3Style` 桥接 | ColorOS 连续圆角、凝光表面、弹性按压 |
+| `miuix` | MIUIX | **Miuix 0.9.4**：`BasicComponent` / `Switch` / `Button` / `RadioButton` / `Text` / `Icon` / `Card` / `HorizontalDivider` | MaterialKolor → `MiuixTheme` 的 `Colors` token 映射 | HyperOS 大圆角卡片、响应曲线与触感 |
+| `mochi` | Mochi | **Mochi Compose 0.5.0**：`MochiButton` / `MochiSwitch` / `MochiTheme` / `MochiListRow` / `MochiListCard` + `mochi-ios` 材质 | MaterialKolor → `MochiColorScheme` 映射 | iOS 26 液态玻璃、弹簧跟手形变、G2 连续圆角 |
+| `nothing` | Nothing | **Mochi Nothing 0.5.0**：真实 `MochiNothingTheme` + `MochiListRow` / `MochiSwitch` / `MochiButton` | Nothing 原生黑白 + 红强调，并回写 Material 色板 | 点阵式信息层级、黑白底色、克制的红色强调 |
+| `material` | Material | AndroidX **Material 3 1.5.0** 原生控件 | MaterialKolor | 原生 `ListItem` / `Switch` / `FilledTonalButton` / `OutlinedButton` |
+
+### 皮肤切换如何保持页面状态
+
+不同皮肤的 Theme Provider 形成不同的组合树。`UiKitTheme` 用 `movableContentOf` 把调用方内容作为可移动节点在不同 Provider 之间搬迁，因此切换皮肤不会重建宿主页面，`rememberSaveable` 的页签、引导状态、弹窗与列表滚动位置都会保留。
+
+### 组件桥接层
+
+`CouiControls.kt` 把同一组高层 API 映射到五套真实实现：
+
+| 高层 API | COUI | MIUIX | MOCHI / NOTHING | MATERIAL |
+|---|---|---|---|---|
+| `RowTitle` / `RowSummary` | `CouiText(ItemTitle/ItemSummary)` | `MiuixText` | Mochi `Text` + `MochiTheme.textStyles` | Material `Text` |
+| `ListRow` | 真实 `CouiItem` | 真实 `MiuixBasicComponent` | 弹簧按压行 + Mochi 排版 | `ListItem` + 按压缩放 |
+| `SettingsSwitchRow` / `SettingsActionRow` / `FolkDropdownRow` | 通用列表行 | 通用列表行 | **真实 `MochiListRow`**（含 iOS 图标块、chevron 与下拉锚点） | 通用列表行 |
+| `StyleSwitch` | `CouiSwitch` | `MiuixSwitch` | `MochiSwitch` | Material 3 `Switch` |
+| `StyleButton` | `CouiButton` | `MiuixButton` | `MochiButton`（玻璃 / 实色降级） | `FilledTonalButton` / `OutlinedButton` |
+| `StyleRadioButton` | `CouiRadioButton` | `MiuixRadioButton` | Material 3 RadioButton | Material 3 RadioButton |
+| `StyleIcon` / `StyleRowIcon` | `CouiIcon` | `MiuixIcon` | Material `Icon`（随 Mochi 配色） | Material `Icon` |
+| `GroupCard` | `CouiPageDefaults.shape` 表面 | 真实 `MiuixCard`（内容进入其 Column） | **真实 `MochiListCard`**（内容作为直接子项，自动绘制按压联动分隔线） | 自绘 M3 圆角表面 |
+| `RowDivider` | `CouiDivider` | `MiuixHorizontalDivider` | `MochiListCard` 自动分隔线；非卡片上下文使用 `HorizontalDivider` | `HorizontalDivider` |
+
+> `ListRow` 接受任意 `@Composable` 标题/说明，适合通用页面；字符串型设置项通过 `SettingsSwitchRow` / `SettingsActionRow` / `FolkDropdownRow` 在 Mochi 皮肤下落到真实 `MochiListRow`。
+>
+> **0.3.x 变更**：`GroupCard` 的 `content` 从 `@Composable ColumnScope.() -> Unit` 改为 `@Composable () -> Unit`，这样 Mochi 皮肤可以把每一行直接交给 `MochiListCard` 测量圆角与分隔线。只调用子组件的现有代码无需修改。
+
+---
+
+## 二、主题与配色管线
+
+### 数据模型
+
+`AppearanceSettings` 是唯一的外观状态源：
+
+```kotlin
+data class AppearanceSettings(
+    val uiStyle: UiStyle = UiStyle.COUI,
+    val colorMode: ColorMode = ColorMode.MONET_SYSTEM,
+    val keyColor: Int = KeyColors.DEFAULT_SEED,
+    val paletteStyle: PaletteStyleOption = PaletteStyleOption.TONAL_SPOT,
+    val colorSpec: ColorSpecOption = ColorSpecOption.SPEC_2025,
+    val contrast: ContrastOption = ContrastOption.STANDARD,
+)
+```
+
+- **配色模式**：跟随系统 / 浅色 / 深色 / 壁纸取色 × 3 / AMOLED 纯黑
+- **主色种子**：15 个 Material Key Color
+- **调色板样式**：TonalSpot / Neutral / Vibrant / Expressive / Rainbow / FruitSalad / Monochrome / Fidelity / Content
+- **颜色规格**：MD3 2021 / M3e 2025（不支持的样式自动回退 2021）
+- **对比度**：Standard / Medium / High
+
+### 管线
+
+```text
+AppearanceSettings
+   │
+   ▼  MaterialKolor（seed / style / spec / contrast / Monet / AMOLED）
+Material ColorScheme
+   ├─ COUI    → LocalCouiDarkTheme 桥接 ColorOS 组件
+   ├─ MIUIX   → toMiuixColors()   → MiuixTheme(colors)
+   ├─ MOCHI   → toMochiColors()   → MochiTheme(colors, iosMaterials(glass=true, blur=true))
+   └─ NOTHING → nothingColorScheme(dark) → MochiNothingTheme + Material 色板回写
+```
+
+- `MOCHI` 的 `iosMaterials(glass = true, blur = true)` 启用 iOS 浮动栏、菜单、控件与滚动边缘的真实玻璃材质。
+- `NOTHING` 使用 Mochi 官方 Nothing 外观色板，并把同一组 token 写回 `MaterialTheme`，让页面背景、标题、分割线保持一致的黑白红关系。
+- 所有皮肤共享语义状态色（正常 / 注意 / 异常 / 中立）与深浅色决策；语义色不随壁纸偏色。
+
+### 初始化
+
+COUI-Kit 要求全局初始化一次：
+
+```kotlin
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        UiKit.initialize()
+    }
+}
+```
+
+```kotlin
+var appearance by remember { mutableStateOf(AppearanceSettings()) }
+
+UiKitTheme(appearance = appearance) {
+    AppContent()
+}
+```
+
+`UiKit.initialize()` 内部幂等，重复调用安全；`UiKitTheme` 不需要 `CouiTheme` 包裹。
+
+---
+
+## 三、快速开始
+
+### 1. 依赖
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+
+// app/build.gradle.kts
+dependencies {
+    implementation("com.github.uuapi.uikit:uikit:0.3.1")
+
+    // 或直接克隆仓库作为本地模块
+    // implementation(project(":uikit"))
+}
+```
+
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。如果 JitPack 构建镜像暂未提供 Android SDK 37.2，请使用本地模块或执行 `./gradlew :uikit:publishToMavenLocal` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+
+### 2. 最小页面
+
+```kotlin
+var appearance by remember { mutableStateOf(AppearanceSettings()) }
+
+UiKitTheme(appearance = appearance) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+    ) {
+        CompositionLocalProvider(LocalBottomContentInset provides 92.dp) {
+            PageColumn(Modifier.fillMaxSize()) {
+                item {
+                    Column(Modifier.padding(24.dp)) {
+                        TopBarTitle("我的应用", "五套设计皮肤 · 可组合组件")
+                    }
+                }
+                item { SectionHeader("设置分类") }
+                item {
+                    SettingsCategoryGrid(
+                        entries = listOf(
+                            SettingsCategoryEntry("appearance", "外观", R.drawable.ic_palette),
+                            SettingsCategoryEntry("push", "通知", R.drawable.ic_notifications),
+                            SettingsCategoryEntry("network", "网络", R.drawable.ic_refresh),
+                        ),
+                        onOpen = { entry -> /* 导航到分类页 */ },
+                    )
+                }
+            }
+        }
+    }
+}
+```
+
+### 3. 持久化外观设置
+
+`AppearanceSettings` 是纯数据类，库不强制存储方案。推荐写入 `SharedPreferences` / DataStore，只保存 `uiStyle.key`、`colorMode.key`、`paletteStyle.key`、`colorSpec.key`、`contrast.key`、`keyColor` 等字段，再还原为 `AppearanceSettings`。
+
+---
+
+## 四、组件速查
+
+### 列表与设置
+
+| API | 说明 |
+|---|---|
+| `GroupCard` / `RowDivider` / `SectionHeader` / `NoteText` | 分组列表骨架；各皮肤自动映射到对应 Card / Divider |
+| `ListRow` / `RowTitle` / `RowSummary` | 通用列表行，接受可组合标题、说明、前后插槽 |
+| `StyleIcon` / `StyleRowIcon` | 皮肤感知图标：COUI `CouiIcon`、MIUIX `MiuixIcon`、Mochi/ Material `Icon` |
+| `SettingsCategoryGrid` | 4 列（可调）图标分类网格，短行自动补齐权重 |
+| `SettingsSwitchRow` / `SettingsActionRow` | 设置开关行 / 动作行；Mochi 下使用真实 `MochiListRow` |
+| `FolkDropdownRow` | 左侧标题+说明，右侧当前值，菜单锚定右侧展开并可勾选 |
+| `KeyColorSwatch` / `KeyColors` | 15 个主色种子色板 |
+
+```kotlin
+GroupCard {
+    SettingsSwitchRow(
+        icon = R.drawable.ic_notifications,
+        title = "自动同步",
+        summary = "在 Wi-Fi 下自动同步数据",
+        checked = autoSync,
+        onChange = { autoSync = it },
+    )
+    RowDivider()
+    FolkDropdownRow(
+        title = "皮肤",
+        value = appearance.uiStyle.label,
+        summary = appearance.uiStyle.description,
+        options = UiStyle.entries.map { it.label },
+        selectedIndex = appearance.uiStyle.ordinal,
+        onSelect = { appearance = appearance.copy(uiStyle = UiStyle.entries[it]) },
+    )
+}
+```
+
+### 反馈与状态
+
+| API | 说明 |
+|---|---|
+| `StatusTag(text, level)` | 正常 / 注意 / 异常 / 无法检测 / 说明的语义标签 |
+| `Pill(text, container, content)` | 紧凑胶囊属性标签 |
+| `MorphDigits` | 指标变化时逐位上下滑动 |
+| `EmptyState` | 图标 + 标题 + 说明 + 可选操作按钮 |
+| `ActionBottomSheet` / `SheetAction` | 大号 tonal 图标按钮的底部操作面板 |
+| `WaveChart` | 平滑波线 + 渐变填充 + 插值动画 |
+| `FirstRunGuide` / `GuideStep` | 可跳过的多步骤滑动引导 |
+| `stylePress` / `folkPressScale` | 按压缩放 + 径向光效 / 弹簧回弹 |
+
+```kotlin
+StatusTag("正常", StatusLevel.OK)
+StatusTag("注意", StatusLevel.WARN)
+
+WaveChart(
+    label = "按小时分布 · 全天",
+    value = "42 条",
+    samples = hourlyCounts,
+    color = MaterialTheme.colorScheme.primary,
+)
+
+EmptyState(
+    icon = R.drawable.ic_search,
+    title = "没有找到匹配内容",
+    description = "试试更短的关键词，或清除筛选条件。",
+    actionLabel = "清除筛选",
+    onAction = { query = "" },
+)
+```
+
+### 悬浮底栏与玻璃
+
+```kotlin
+val visibility = rememberBottomBarVisibility()
+val liquid = rememberGlassLiquidState()
+val liquidAvailable = isRealTimeBlurAvailable()
+
+Box(
+    Modifier
+        .fillMaxSize()
+        .nestedScroll(visibility.connection),
+) {
+    // 背景采样源：Liquid 模糊从这里取样
+    Box(Modifier.fillMaxSize().liquefiableBackdrop(if (frosted && liquidAvailable) liquid else null)) {
+        CompositionLocalProvider(LocalBottomContentInset provides 92.dp) {
+            PageColumn(Modifier.fillMaxSize()) { /* 内容 */ }
+        }
+    }
+    AnimatedVisibility(
+        visible = visibility.visible,
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically(tween(240)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(160)),
+    ) {
+        FloatingCapsuleBar(
+            items = listOf(
+                FloatingNavItem(R.drawable.ic_nav_status, "组件"),
+                FloatingNavItem(R.drawable.ic_nav_apps, "设置", badge = 2),
+                FloatingNavItem(R.drawable.ic_palette, "外观"),
+            ),
+            selectedIndex = tab,
+            onSelect = { tab = it },
+            frosted = frosted,
+            liquidState = if (liquidAvailable) liquid else null,
+        )
+    }
+}
+```
+
+- 默认是 72dp 实底胶囊 + 滑动 `secondaryContainer` 指示器
+- `frosted = true` 时调用 `Modifier.glassEffect()`（Liquid 实时模糊 + 膜层/高光/镜面光条/内发光/描边）
+- `BottomBarVisibility` 只在真实滚动消费时触发：上滑隐藏、下滑恢复，切页时 `reset()`
+
+### 操作弹层与引导
+
+```kotlin
+ActionBottomSheet(
+    title = "更多操作",
+    actions = listOf(
+        SheetAction(R.drawable.ic_copy, "复制结果", "写入剪贴板") { copy() },
+        SheetAction(R.drawable.ic_report, "导出报告", "生成完整文件", primary = true) { export() },
+        SheetAction(R.drawable.ic_code, "查看日志", "打开模块日志") { openLogs() },
+    ),
+    onDismiss = { showSheet = false },
+)
+
+FirstRunGuide(
+    steps = listOf(
+        GuideStep(R.drawable.ic_nav_status, "欢迎", listOf("第一行说明", "第二行说明")),
+        GuideStep(R.drawable.ic_palette, "选择皮肤", listOf("在五套组件体系之间切换")),
+    ),
+    onDismiss = { showGuide = false },
+)
+```
+
+Mochi / Nothing 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式；`StyleSwitch` 使用真实 `MochiSwitch`；`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`；`StyleIcon` / `StyleRowIcon` 在 COUI / MIUIX 下使用各自真实图标组件。
+
+---
+
+## 五、工程结构
+
+```text
+uikit/
+├── uikit/                               Android Library（com.uuapi.uikit）
+│   ├── build.gradle                     依赖、maven-publish 配置
+│   └── src/main/java/com/uuapi/uikit/
+│       ├── UiKit.kt                     库初始化入口（COUI-Kit）
+│       ├── theme/
+│       │   ├── Appearance.kt            外观模型、调色板/对比度/配色模式枚举、15 主色
+│       │   ├── CuiTheme.kt              UiStyle 五种皮肤、形状、表面、按压反馈
+│       │   ├── Theme.kt                 色板管线、Miuix/Mochi/Nothing Provider 切换
+│       │   └── Status.kt                状态等级与语义色
+│       ├── CouiControls.kt              五皮肤控件桥接（行/按钮/开关/图标）
+│       ├── Primitives.kt                卡片、标题、MorphDigits、StatusTag、EmptyState 等
+│       ├── SettingsRows.kt              设置开关行/动作行
+│       ├── SettingsHub.kt               设置分类网格
+│       ├── FolkDropdownRow.kt           下拉设置行与主色块
+│       ├── FloatingCapsuleBar.kt        悬浮胶囊底栏
+│       ├── BarVisibility.kt             滚动隐藏控制
+│       ├── GlassEffect.kt               Liquid 模糊与玻璃膜
+│       ├── Charts.kt                    WaveChart
+│       ├── ActionSheet.kt               底部操作面板
+│       └── FirstRunGuide.kt             首次引导
+├── sample/                              示例 App（com.uuapi.uikit.sample）
+├── docs/                                README 截图
+├── LICENSE                              GPL-3.0
+├── NOTICE                               作者与第三方许可说明
+└── README.md
+```
+
+核心分层：
+
+```text
+AppearanceSettings + MaterialKolor
+          │
+          ▼
+   UiKitTheme（色板与状态色）
+          │
+          ├── 皮肤 Provider：COUI / Miuix / Mochi / Nothing / Material
+          │
+          ▼
+   CouiControls / Primitives / SettingsRows（统一 API）
+          │
+          ▼
+   业务页面：列表 · 设置 · 图表 · 弹层 · 引导
+```
+
+---
+
+## 六、构建与发布
+
+```bash
+./gradlew :uikit:assembleDebug            # 编译库 Debug
+./gradlew :uikit:assembleRelease          # 编译库 Release
+./gradlew :sample:assembleDebug           # 构建示例 APK
+adb install -r sample/build/outputs/apk/debug/sample-debug.apk
+
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.1
+```
+
+Maven 发布坐标：
+
+```text
+groupId:    com.github.uuapi.uikit
+artifactId: uikit
+version:    0.3.1
+```
+
+GitHub：<https://github.com/uuapi/uikit>  
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.1>
+
+---
+
+## 七、兼容性与注意事项
+
+- **Android**：minSdk 31（Android 12），compileSdk 37.2；COUI-Kit 与 Miuix 的底层要求抬高了编译 SDK。
+- **Kotlin**：2.4.x；AGP 9.1.0 + 内置 Kotlin，配合 `org.jetbrains.kotlin.plugin.compose`。
+- **Mochi 液态玻璃**：依赖 AGSL / RuntimeShader，Android 13+ 效果最完整；低版本由 Mochi 自身分级回退。Mochi 0.5.0 要求 Kotlin 2.3+、minSdk 23，本库 minSdk 31 满足。
+- **配色差异**：COUI / MIUIX / MOCHI 共享 MaterialKolor 种子色管线；NOTHING 皮肤使用 Nothing 原生黑白红配色，这是刻意保留的系统识别度。需要统一色板时把 `UiStyle.NOTHING` 切回其他皮肤即可。
+- **Mochi 状态栏/窗口效果**：`MochiTheme` / `MochiNothingTheme` 自带窗口效果处理；如果宿主自行管理 edge-to-edge 与系统栏，请在宿主层统一处理 insets，避免重复。
+- **COUI-Kit 初始化**：`UiKit.initialize()` 只能通过 Application 调用一次，不要在 Activity 重建时再次初始化。
+- **Mochi `Glass` 按钮**：在未提供玻璃材质的主题（如 Nothing 默认实色）下自动回退为 Tonal/Filled，不会出现空按钮。
+- **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`，因此其子项应是列表行或独立的块级内容；不要再在 `GroupCard` 内再套一层 `Column` 包住所有行，否则 Mochi 无法为每行计算圆角与分隔线。
+- **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
+
+---
+
+## 八、0.3.1 变更记录
+
+- **完全移除 Material 3 Adaptive**：删除 `androidx.compose.material3.adaptive:*` 依赖及其布局代码与示例分支，设置页统一为单栏「分类网格 + 分组列表」。
+- **修复 Mochi / Nothing 分组卡片整合**：`GroupCard` 将子项直接交给 `MochiListCard`（原实现用 `Column` 包裹导致行几何信息丢失、圆角与按压联动分隔线失效）；`FolkDropdownRow` 在 Mochi 皮肤下改用真实 `MochiListRow`；`RowDivider` 在 Mochi 卡片内不再重复绘制。
+- **统一图标桥接**：新增 `StyleIcon`，`EmptyState`、`ActionBottomSheet`、`FirstRunGuide`、`FloatingCapsuleBar`、`SettingsCategoryGrid` 均改用皮肤真实图标组件；`StyleRowIcon` 改用 `Color.Unspecified` 作为默认值，避免用颜色比较判断调用方意图。
+- **深色模式内容色**：`UiKitTheme` 显式提供 `LocalContentColor = colorScheme.onBackground`，修复未显式指定颜色的文本（页面标题、弹层标题、空状态标题、引导标题等）在深色主题下变黑不可读的问题。
+- **初始化失败不再静默**：`UiKit.initialize()` 不再用 `runCatching` 吞掉 COUI 初始化异常，首次失败会抛出并保持可重试。
+- **组件细节**：`MorphDigits` 使用 `clearAndSetSemantics` 提供给读屏并稳定滚动方向；`WaveChart` 首帧直接使用初始数据避免闪一条直线；`FloatingCapsuleBar` 修复 RTL 指示器方向并补充 `Role.Tab` / `selected` 语义；Material `ListItem` 迁移到非弃用重载；示例接入 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步系统栏图标明暗。
+- **构建**：Compose 依赖版本统一交给 BOM 管理。
+
+---
+
+## 九、许可证与第三方组件
+
+本项目以 **GNU General Public License v3.0** 发布，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
+
+运行时依赖及其许可：
+
+| 依赖 | 用途 | 许可 |
+|---|---|---|
+| COUI-Kit `coui-material3` / `coui-icons` | ColorOS / COUI 皮肤 | MPL-2.0 |
+| Miuix `miuix-ui` / `miuix-preference` / `miuix-icons` | HyperOS / MIUIX 皮肤 | Apache-2.0 |
+| Mochi `mochi-compose` / `mochi-ios` / `mochi-nothing` | iOS 液态玻璃与 Nothing OS 皮肤 | Apache-2.0 |
+| MaterialKolor | 动态配色管线 | Apache-2.0 |
+| Liquid | 实时模糊玻璃 | Apache-2.0 |
+| AndroidX Compose / Material 3 | 基础 UI | Apache-2.0 |

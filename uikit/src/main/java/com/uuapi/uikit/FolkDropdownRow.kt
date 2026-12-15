@@ -1,0 +1,187 @@
+package com.uuapi.uikit
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.theme.KeyColor
+import com.uuapi.uikit.theme.LocalUiStyle
+import com.uuapi.uikit.theme.UiStyle
+import com.uuapi.uikit.R
+import ui.feice.mochi.list.MochiListLeadingStyle
+import ui.feice.mochi.list.MochiListRow
+
+/**
+ * Dropdown settings row: title and explanatory summary on the leading side, current
+ * value in primary on the trailing side, tap opens a menu anchored at that trailing value.
+ */
+@Composable
+fun FolkDropdownRow(
+    title: String,
+    value: String,
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    icon: Int? = null,
+    leading: (@Composable () -> Unit)? = null,
+    leadingSize: Dp = 24.dp,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val style = LocalUiStyle.current
+    val leadingSlot: (@Composable () -> Unit)? = leading ?: icon?.let { { StyleRowIcon(it) } }
+    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+        // Real MochiListRow gives the dropdown row iOS icon tile, typography and press highlight;
+        // the menu stays anchored to the trailing value.
+        MochiListRow(
+            title = title,
+            modifier = modifier,
+            subtitle = summary,
+            leading = leadingSlot,
+            leadingStyle = MochiListLeadingStyle.Tile,
+            trailing = {
+                DropdownValueAnchor(
+                    value = value,
+                    options = options,
+                    selectedIndex = selectedIndex,
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                    onSelect = onSelect,
+                )
+            },
+            onClick = { expanded = true },
+        )
+        return
+    }
+    Box(modifier) {
+        ListRow(
+            leading = leadingSlot,
+            leadingSize = leadingSize,
+            headline = { RowTitle(title) },
+            supporting = summary?.let { { RowSummary(it) } },
+            trailing = {
+                // Anchored to the trailing value so the menu opens where the user is looking.
+                DropdownValueAnchor(
+                    value = value,
+                    options = options,
+                    selectedIndex = selectedIndex,
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                    onSelect = onSelect,
+                )
+            },
+            onClick = { expanded = true },
+        )
+    }
+}
+
+@Composable
+private fun DropdownValueAnchor(
+    value: String,
+    options: List<String>,
+    selectedIndex: Int,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelect: (Int) -> Unit,
+) {
+    Box {
+        Text(
+            text = value,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 150.dp),
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            options.forEachIndexed { index, label ->
+                val selected = index == selectedIndex
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = label,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                        )
+                    },
+                    onClick = {
+                        onExpandedChange(false)
+                        if (!selected) onSelect(index)
+                    },
+                    leadingIcon = if (selected) {
+                        {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.widthIn(min = 180.dp),
+                )
+            }
+        }
+    }
+}
+
+/** A seed colour swatch with a selection ring. */
+@Composable
+fun KeyColorSwatch(option: KeyColor, selected: Boolean, onClick: () -> Unit) {
+    val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
+    Box(
+        Modifier
+            .size(44.dp)
+            .border(2.dp, ring, CircleShape)
+            .padding(4.dp)
+            .clip(CircleShape)
+            .background(option.color)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.9f)),
+            )
+        }
+    }
+}

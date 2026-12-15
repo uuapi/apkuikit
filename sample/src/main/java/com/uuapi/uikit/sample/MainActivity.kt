@@ -1,0 +1,692 @@
+package com.uuapi.uikit.sample
+
+import android.app.Activity
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.uuapi.uikit.ActionBottomSheet
+import com.uuapi.uikit.EmptyState
+import com.uuapi.uikit.FirstRunGuide
+import com.uuapi.uikit.FloatingCapsuleBar
+import com.uuapi.uikit.FloatingNavItem
+import com.uuapi.uikit.FolkDropdownRow
+import com.uuapi.uikit.GuideStep
+import com.uuapi.uikit.GroupCard
+import com.uuapi.uikit.KeyColorSwatch
+import com.uuapi.uikit.LocalBottomContentInset
+import com.uuapi.uikit.MorphDigits
+import com.uuapi.uikit.NoteText
+import com.uuapi.uikit.PageColumn
+import com.uuapi.uikit.Pill
+import com.uuapi.uikit.RowDivider
+import com.uuapi.uikit.SectionHeader
+import com.uuapi.uikit.SettingsActionRow
+import com.uuapi.uikit.SettingsCategoryEntry
+import com.uuapi.uikit.SettingsCategoryGrid
+import com.uuapi.uikit.SettingsSwitchRow
+import com.uuapi.uikit.SheetAction
+import com.uuapi.uikit.StatusTag
+import com.uuapi.uikit.StyleButton
+import com.uuapi.uikit.TopBarTitle
+import com.uuapi.uikit.WaveChart
+import com.uuapi.uikit.isRealTimeBlurAvailable
+import com.uuapi.uikit.liquefiableBackdrop
+import com.uuapi.uikit.rememberBottomBarVisibility
+import com.uuapi.uikit.rememberGlassLiquidState
+import com.uuapi.uikit.theme.AppearanceSettings
+import com.uuapi.uikit.theme.ColorMode
+import com.uuapi.uikit.theme.ColorSpecOption
+import com.uuapi.uikit.theme.ContrastOption
+import com.uuapi.uikit.theme.UiKitTheme
+import com.uuapi.uikit.theme.KeyColors
+import com.uuapi.uikit.theme.LocalAppDark
+import com.uuapi.uikit.theme.LocalUiStyle
+import com.uuapi.uikit.theme.PaletteStyleOption
+import com.uuapi.uikit.theme.StatusLevel
+import com.uuapi.uikit.theme.UiStyle
+import com.uuapi.uikit.theme.folkPressScale
+import com.uuapi.uikit.theme.statusColor
+import com.uuapi.uikit.theme.stylePress
+import com.uuapi.uikit.theme.styleShapeLg
+import com.uuapi.uikit.theme.styleShapeTile
+import com.uuapi.uikit.theme.styleSurface
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            var appearance by remember { mutableStateOf(AppearanceSettings()) }
+            var frosted by remember { mutableStateOf(false) }
+            UiKitTheme(appearance = appearance) {
+                SampleApp(
+                    appearance = appearance,
+                    onAppearanceChange = { appearance = it },
+                    frosted = frosted,
+                    onFrostedChange = { frosted = it },
+                )
+            }
+        }
+    }
+}
+
+private val sampleGuide = listOf(
+    GuideStep(
+        icon = R.drawable.ic_nav_status,
+        title = "欢迎使用 UI Kit",
+        lines = listOf(
+            "这是一套整合多种设计体系的 Jetpack Compose 组件库。",
+            "主题、控件、悬浮底栏、设置网格、趋势图、操作弹层与引导页都可以直接复用。",
+        ),
+    ),
+    GuideStep(
+        icon = R.drawable.ic_palette,
+        title = "五套真实组件皮肤",
+        lines = listOf(
+            "COUI / MIUIX / Mochi / Nothing / Material：分别接入真实 COUI-Kit、Miuix、Mochi 与 Material 3。",
+            "Mochi 皮肤使用 iOS 液态玻璃材质；Nothing 皮肤使用黑白与红色强调。",
+        ),
+    ),
+    GuideStep(
+        icon = R.drawable.ic_nav_apps,
+        title = "可组合的页面组件",
+        lines = listOf(
+            "设置分类网格、统一列表行、语义状态标签、空状态、数字滚动、波线图与操作弹层。",
+            "设置页按分类切换分组列表；上滑时胶囊底栏自动隐藏。",
+        ),
+    ),
+)
+
+@Composable
+private fun SampleApp(
+    appearance: AppearanceSettings,
+    onAppearanceChange: (AppearanceSettings) -> Unit,
+    frosted: Boolean,
+    onFrostedChange: (Boolean) -> Unit,
+) {
+    // The app can force dark/light independently of the system, so keep system bar icons in
+    // sync with the resolved appearance instead of the activity theme.
+    val dark = LocalAppDark.current
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showGuide by rememberSaveable { mutableStateOf(true) }
+    var showSheet by remember { mutableStateOf(false) }
+    var taps by remember { mutableIntStateOf(3) }
+    var message by remember { mutableStateOf("") }
+    val barVisibility = rememberBottomBarVisibility()
+    val liquidState = rememberGlassLiquidState()
+    val liquidAvailable = isRealTimeBlurAvailable()
+    LaunchedEffect(tab) { barVisibility.reset() }
+
+    val items = listOf(
+        FloatingNavItem(R.drawable.ic_nav_status, "组件", R.drawable.ic_nav_status_filled, badge = 2),
+        FloatingNavItem(R.drawable.ic_nav_apps, "设置"),
+        FloatingNavItem(R.drawable.ic_palette, "外观"),
+    )
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            // Edge-to-edge on targetSdk 35: keep page content clear of the status bar while the
+            // floating capsule bar handles its own navigation-bar inset.
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .nestedScroll(barVisibility.connection),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .liquefiableBackdrop(if (frosted && liquidAvailable) liquidState else null),
+        ) {
+            CompositionLocalProvider(LocalBottomContentInset provides 92.dp) {
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        val forward = targetState >= initialState
+                        (
+                            slideInHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { full ->
+                                if (forward) full / 3 else -full / 3
+                            } + fadeIn(tween(220))
+                            ) togetherWith (
+                            slideOutHorizontally(tween(180)) { full ->
+                                if (forward) -full / 4 else full / 4
+                            } + fadeOut(tween(150))
+                            )
+                    },
+                    label = "sampleTab",
+                ) { current ->
+                    when (current) {
+                        0 -> ComponentsTab(
+                            taps = taps,
+                            onTap = { taps++ },
+                            message = message,
+                            onOpenSheet = { showSheet = true },
+                            onOpenGuide = { showGuide = true },
+                            onResetEmpty = { taps = 3 },
+                        )
+                        1 -> SettingsTab(onOpenAppearance = { tab = 2 })
+                        else -> AppearanceTab(
+                            appearance = appearance,
+                            onAppearanceChange = onAppearanceChange,
+                            frosted = frosted,
+                            onFrostedChange = onFrostedChange,
+                        )
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = barVisibility.visible,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(240)) { it } + fadeIn(tween(200)),
+            exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(160)),
+        ) {
+            FloatingCapsuleBar(
+                items = items,
+                selectedIndex = tab,
+                onSelect = { tab = it },
+                frosted = frosted,
+                liquidState = if (liquidAvailable) liquidState else null,
+            )
+        }
+    }
+
+    if (showGuide) {
+        FirstRunGuide(steps = sampleGuide, onDismiss = { showGuide = false })
+    }
+    if (showSheet) {
+        ActionBottomSheet(
+            title = "操作示例",
+            actions = listOf(
+                SheetAction(
+                    icon = R.drawable.ic_copy,
+                    label = "复制结果",
+                    description = "复制到剪贴板",
+                    onClick = { message = "已执行：复制结果" },
+                ),
+                SheetAction(
+                    icon = R.drawable.ic_report,
+                    label = "导出报告",
+                    description = "主操作示例",
+                    primary = true,
+                    onClick = { message = "已执行：导出报告" },
+                ),
+                SheetAction(
+                    icon = R.drawable.ic_code,
+                    label = "查看日志",
+                    description = "次级入口示例",
+                    onClick = { message = "已执行：查看日志" },
+                ),
+            ),
+            onDismiss = { showSheet = false },
+        )
+    }
+}
+
+@Composable
+private fun ComponentsTab(
+    taps: Int,
+    onTap: () -> Unit,
+    message: String,
+    onOpenSheet: () -> Unit,
+    onOpenGuide: () -> Unit,
+    onResetEmpty: () -> Unit,
+) {
+    PageColumn(Modifier.fillMaxSize()) {
+        item {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp)) {
+                TopBarTitle("UI Kit", "五套设计皮肤 · 可组合组件")
+            }
+        }
+        item {
+            val style = LocalUiStyle.current
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .styleSurface(
+                        shape = styleShapeLg(style),
+                        containerColor = MaterialTheme.colorScheme.surfaceBright,
+                        style = style,
+                    ),
+            ) {
+                Row(
+                    Modifier.padding(22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier.size(56.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_nav_status_filled),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "组件已就绪",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "点击下方计数瓦片看数字滚动；页面上滑时胶囊底栏自动隐藏。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                DemoTile(
+                    label = "演示计数",
+                    value = "$taps 次",
+                    detail = "点击 +1",
+                    modifier = Modifier.weight(1f),
+                    onClick = onTap,
+                )
+                DemoTile(
+                    label = "通过检查",
+                    value = "3 / 4",
+                    detail = "75%",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        item { SectionHeader("状态标签与胶囊") }
+        item {
+            GroupCard {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusTag("正常", StatusLevel.OK)
+                    StatusTag("注意", StatusLevel.WARN)
+                    StatusTag("异常", StatusLevel.FAIL)
+                    StatusTag("无法检测", StatusLevel.UNKNOWN)
+                }
+                RowDivider()
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Pill("COUI / MIUIX / Material", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+                    Pill("Pill", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        }
+
+        item { SectionHeader("轻量波线图") }
+        item {
+            GroupCard {
+                Column(Modifier.padding(18.dp)) {
+                    WaveChart(
+                        label = "示例样本 · 12 个点，按自身范围拟合",
+                        value = "24 次",
+                        samples = listOf(3f, 5f, 4f, 7f, 6f, 9f, 8f, 12f, 10f, 14f, 11f, 16f),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        item { SectionHeader("交互组件") }
+        item {
+            GroupCard {
+                SettingsActionRow(
+                    R.drawable.ic_report, "操作底部弹层",
+                    "大号 tonal 图标按钮：复制 / 导出 / 日志",
+                    trailingIcon = R.drawable.ic_chevron_right,
+                    onClick = onOpenSheet,
+                )
+                RowDivider()
+                SettingsActionRow(
+                    R.drawable.ic_guide, "首次运行引导",
+                    "可跳过的三页滑动引导",
+                    trailingIcon = R.drawable.ic_chevron_right,
+                    onClick = onOpenGuide,
+                )
+            }
+        }
+        if (message.isNotEmpty()) {
+            item { NoteText(message) }
+        }
+
+        item { SectionHeader("空状态") }
+        item {
+            GroupCard {
+                EmptyState(
+                    icon = R.drawable.ic_search,
+                    title = "没有找到匹配内容",
+                    description = "空状态由图标、标题、说明和可选操作组成，告诉用户下一步可以做什么。",
+                    actionLabel = "重置示例计数",
+                    onAction = onResetEmpty,
+                )
+            }
+        }
+        item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun DemoTile(
+    label: String,
+    value: String,
+    detail: String?,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val style = LocalUiStyle.current
+    val shape = styleShapeTile(style)
+    val tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+        .compositeOver(MaterialTheme.colorScheme.surfaceBright)
+    val interaction = remember { MutableInteractionSource() }
+    val clickModifier = if (onClick != null) {
+        Modifier
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .stylePress(interaction, shape, style = style)
+    } else {
+        Modifier
+    }
+    Box(
+        modifier
+            .heightIn(min = 104.dp)
+            .styleSurface(shape = shape, containerColor = tint, style = style)
+            .then(clickModifier)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Column {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            MorphDigits(
+                value = value,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (detail != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = statusColor(StatusLevel.INFO),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsTab(onOpenAppearance: () -> Unit) {
+    var selectedKey by rememberSaveable { mutableStateOf("appearance") }
+    var switchA by rememberSaveable { mutableStateOf(true) }
+    var switchB by rememberSaveable { mutableStateOf(false) }
+    val entries = remember {
+        listOf(
+            SettingsCategoryEntry("appearance", "外观", R.drawable.ic_palette),
+            SettingsCategoryEntry("push", "通知", R.drawable.ic_notifications),
+            SettingsCategoryEntry("network", "网络", R.drawable.ic_refresh),
+            SettingsCategoryEntry("backup", "备份", R.drawable.ic_report),
+            SettingsCategoryEntry("guide", "引导", R.drawable.ic_guide),
+            SettingsCategoryEntry("about", "关于", R.drawable.ic_level_info),
+        )
+    }
+    val selectedLabel = entries.firstOrNull { it.key == selectedKey }?.label ?: "外观"
+
+    PageColumn(Modifier.fillMaxSize()) {
+        item {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp)) {
+                TopBarTitle("设置中心", "分类网格 + 分组列表")
+            }
+        }
+        item { SectionHeader("设置分类") }
+        item {
+            SettingsCategoryGrid(entries = entries, onOpen = { selectedKey = it.key })
+        }
+        item { SectionHeader("当前分类：$selectedLabel") }
+        item {
+            SettingsDetailCard(
+                selectedLabel = selectedLabel,
+                switchA = switchA,
+                switchB = switchB,
+                onSwitchA = { switchA = it },
+                onSwitchB = { switchB = it },
+                onOpenAppearance = onOpenAppearance,
+            )
+        }
+        item { NoteText("点击网格中的分类会更新当前卡片；分组列表在 Mochi / Nothing 下使用真实 MochiListRow 与 MochiListCard。") }
+        item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun SettingsDetailCard(
+    selectedLabel: String,
+    switchA: Boolean,
+    switchB: Boolean,
+    onSwitchA: (Boolean) -> Unit,
+    onSwitchB: (Boolean) -> Unit,
+    onOpenAppearance: () -> Unit,
+) {
+    GroupCard {
+        SettingsActionRow(
+            R.drawable.ic_palette, "打开外观设置",
+            "切换皮肤、配色模式、主色与调色板样式",
+            trailingIcon = R.drawable.ic_chevron_right,
+            onClick = onOpenAppearance,
+        )
+        RowDivider()
+        SettingsSwitchRow(
+            R.drawable.ic_notifications, "示例开关 A · $selectedLabel",
+            "开关状态由宿主应用维护，库只负责一致的视觉与触感",
+            checked = switchA,
+            onChange = onSwitchA,
+        )
+        RowDivider()
+        SettingsSwitchRow(
+            R.drawable.ic_refresh, "示例开关 B",
+            "Miuix / Mochi / COUI / Material 皮肤下使用各自真实控件",
+            checked = switchB,
+            onChange = onSwitchB,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceTab(
+    appearance: AppearanceSettings,
+    onAppearanceChange: (AppearanceSettings) -> Unit,
+    frosted: Boolean,
+    onFrostedChange: (Boolean) -> Unit,
+) {
+    PageColumn(Modifier.fillMaxSize()) {
+        item {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp)) {
+                TopBarTitle("外观", "皮肤 · 配色 · 调色板 · 底栏")
+            }
+        }
+        item { SectionHeader("皮肤与配色") }
+        item {
+            GroupCard {
+                FolkDropdownRow(
+                    title = "皮肤",
+                    value = appearance.uiStyle.label,
+                    summary = appearance.uiStyle.description,
+                    icon = R.drawable.ic_palette,
+                    options = UiStyle.entries.map { it.label },
+                    selectedIndex = appearance.uiStyle.ordinal,
+                    onSelect = { onAppearanceChange(appearance.copy(uiStyle = UiStyle.entries[it])) },
+                )
+                RowDivider()
+                FolkDropdownRow(
+                    title = "配色模式",
+                    value = appearance.colorMode.label,
+                    summary = if (appearance.colorMode.monet) {
+                        "从系统壁纸取色" + if (appearance.colorMode.followsSystem) "并跟随系统深浅色" else ""
+                    } else {
+                        "用主色种子生成配色"
+                    },
+                    icon = R.drawable.ic_brightness,
+                    options = ColorMode.entries.map { it.label },
+                    selectedIndex = appearance.colorMode.ordinal,
+                    onSelect = { onAppearanceChange(appearance.copy(colorMode = ColorMode.entries[it])) },
+                )
+            }
+        }
+
+        item { SectionHeader("主色种子") }
+        item {
+            GroupCard {
+                Column(Modifier.padding(16.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        KeyColors.all.forEach { option ->
+                            KeyColorSwatch(
+                                option = option,
+                                selected = appearance.keyColor == option.argb,
+                                onClick = { onAppearanceChange(appearance.copy(keyColor = option.argb)) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item { SectionHeader("调色板") }
+        item {
+            GroupCard {
+                FolkDropdownRow(
+                    title = "调色板样式",
+                    value = appearance.paletteStyle.label,
+                    summary = appearance.paletteStyle.description,
+                    icon = R.drawable.ic_palette,
+                    options = PaletteStyleOption.entries.map { it.label },
+                    selectedIndex = appearance.paletteStyle.ordinal,
+                    onSelect = { onAppearanceChange(appearance.copy(paletteStyle = PaletteStyleOption.entries[it])) },
+                )
+                RowDivider()
+                FolkDropdownRow(
+                    title = "颜色规格",
+                    value = appearance.colorSpec.label,
+                    summary = if (appearance.colorSpec == ColorSpecOption.SPEC_2025 && !appearance.paletteStyle.supportsSpec2025) {
+                        "M3e 2025 仅支持 TonalSpot / Neutral / Vibrant / Expressive；当前样式会自动回退到 MD3 2021"
+                    } else {
+                        appearance.colorSpec.description
+                    },
+                    options = ColorSpecOption.entries.map { it.label },
+                    selectedIndex = appearance.colorSpec.ordinal,
+                    onSelect = { onAppearanceChange(appearance.copy(colorSpec = ColorSpecOption.entries[it])) },
+                )
+                RowDivider()
+                FolkDropdownRow(
+                    title = "对比度",
+                    value = appearance.contrast.label,
+                    summary = "对比度越高，文字与控件的明暗差越大",
+                    options = ContrastOption.entries.map { it.label },
+                    selectedIndex = appearance.contrast.ordinal,
+                    onSelect = { onAppearanceChange(appearance.copy(contrast = ContrastOption.entries[it])) },
+                )
+            }
+        }
+
+        item { SectionHeader("悬浮底栏") }
+        item {
+            GroupCard {
+                SettingsSwitchRow(
+                    R.drawable.ic_dashboard, "磨砂玻璃底栏",
+                    "默认是干净实底胶囊；开启后叠加磨砂玻璃 / Liquid 实时模糊（Android 13+）",
+                    checked = frosted,
+                    onChange = onFrostedChange,
+                )
+            }
+        }
+        item { NoteText("底栏在页面上滑时自动隐藏，向下滑或切换页签时重新出现。全部设置仅保存在当前示例进程内。") }
+        item { Spacer(Modifier.height(12.dp)) }
+    }
+}
