@@ -40,14 +40,15 @@
 | `SettingsSwitchRow` / `SettingsActionRow` / `FolkDropdownRow` | 通用列表行 | 通用列表行 | **真实 `MochiListRow`**（含 iOS 图标块、chevron 与下拉锚点） | 通用列表行 |
 | `StyleSwitch` | `CouiSwitch` | `MiuixSwitch` | `MochiSwitch` | Material 3 `Switch` |
 | `StyleButton` | `CouiButton` | `MiuixButton` | `MochiButton`（玻璃 / 实色降级） | `FilledTonalButton` / `OutlinedButton` |
-| `StyleRadioButton` | `CouiRadioButton` | `MiuixRadioButton` | Material 3 RadioButton | Material 3 RadioButton |
+| `StyleRadioButton` | `CouiRadioButton` | `MiuixRadioButton` | Mochi 配色圆点指示器（上游无原生 Radio） | Material 3 RadioButton |
 | `StyleIcon` / `StyleRowIcon` | `CouiIcon` | `MiuixIcon` | Material `Icon`（随 Mochi 配色） | Material `Icon` |
+| `UiKitText` / `UiTextRole` | `CouiText(kind)` | `MiuixText(TextStyles)` | `MochiText(TextStyles)` | Material typography |
 | `GroupCard` | `CouiPageDefaults.shape` 表面 | 真实 `MiuixCard`（内容进入其 Column） | **真实 `MochiListCard`**（内容作为直接子项，自动绘制按压联动分隔线） | 自绘 M3 圆角表面 |
 | `RowDivider` | `CouiDivider` | `MiuixHorizontalDivider` | `MochiListCard` 自动分隔线；非卡片上下文使用 `HorizontalDivider` | `HorizontalDivider` |
 
 > `ListRow` 接受任意 `@Composable` 标题/说明，适合通用页面；字符串型设置项通过 `SettingsSwitchRow` / `SettingsActionRow` / `FolkDropdownRow` 在 Mochi 皮肤下落到真实 `MochiListRow`。
 >
-> **0.3.x 变更**：`GroupCard` 的 `content` 从 `@Composable ColumnScope.() -> Unit` 改为 `@Composable () -> Unit`，这样 Mochi 皮肤可以把每一行直接交给 `MochiListCard` 测量圆角与分隔线。只调用子组件的现有代码无需修改。
+> **0.3.x 变更**：`GroupCard` 的 `content` 接收者现在为 `GroupCardScope`。直接写 `GroupCard { Row(...) / SettingsSwitchRow(...) }` 无需修改；如果要放块级内容，请用 `GroupBlock { ... }` 或 `GroupBlockColumn { ... }`。在 `GroupCard` 内写 `Column { ... }` 会得到**编译错误**而不是运行时静默失效，因为 Mochi 皮肤需要把行作为 `MochiListCard` 的直接子项才能测量圆角与自动分隔线。
 
 ---
 
@@ -132,7 +133,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi.uikit:uikit:0.3.1")
+    implementation("com.github.uuapi.uikit:uikit:0.3.2")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
@@ -332,8 +333,9 @@ uikit/
 │       │   ├── CuiTheme.kt              UiStyle 五种皮肤、形状、表面、按压反馈
 │       │   ├── Theme.kt                 色板管线、Miuix/Mochi/Nothing Provider 切换
 │       │   └── Status.kt                状态等级与语义色
-│       ├── CouiControls.kt              五皮肤控件桥接（行/按钮/开关/图标）
-│       ├── Primitives.kt                卡片、标题、MorphDigits、StatusTag、EmptyState 等
+│       ├── CouiControls.kt              五皮肤控件桥接（行/按钮/开关/图标/单选）
+│       ├── Typography.kt                UiTextRole 与 UiKitText 五皮肤排版桥接
+│       ├── Primitives.kt                GroupCardScope、卡片、标题、MorphDigits、StatusTag、EmptyState 等
 │       ├── SettingsRows.kt              设置开关行/动作行
 │       ├── SettingsHub.kt               设置分类网格
 │       ├── FolkDropdownRow.kt           下拉设置行与主色块
@@ -343,6 +345,7 @@ uikit/
 │       ├── Charts.kt                    WaveChart
 │       ├── ActionSheet.kt               底部操作面板
 │       └── FirstRunGuide.kt             首次引导
+│   （另有 src/test/java/com/uuapi/uikit/ 单测：外观枚举、配色回退、Nothing 色板、图表数据）
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -377,7 +380,7 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.1
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.2
 ```
 
 Maven 发布坐标：
@@ -385,11 +388,11 @@ Maven 发布坐标：
 ```text
 groupId:    com.github.uuapi.uikit
 artifactId: uikit
-version:    0.3.1
+version:    0.3.2
 ```
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.1>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.2>
 
 ---
 
@@ -402,12 +405,27 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.1>
 - **Mochi 状态栏/窗口效果**：`MochiTheme` / `MochiNothingTheme` 自带窗口效果处理；如果宿主自行管理 edge-to-edge 与系统栏，请在宿主层统一处理 insets，避免重复。
 - **COUI-Kit 初始化**：`UiKit.initialize()` 只能通过 Application 调用一次，不要在 Activity 重建时再次初始化。
 - **Mochi `Glass` 按钮**：在未提供玻璃材质的主题（如 Nothing 默认实色）下自动回退为 Tonal/Filled，不会出现空按钮。
-- **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`，因此其子项应是列表行或独立的块级内容；不要再在 `GroupCard` 内再套一层 `Column` 包住所有行，否则 Mochi 无法为每行计算圆角与分隔线。
+- **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
+- **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
+- **JitPack**：云端构建仍取决于其镜像是否提供 compileSdk 37.2，本地模块 / Maven Local 是已验证路径。
 
 ---
 
-## 八、0.3.1 变更记录
+## 八、变更记录
+
+### 0.3.2
+
+- **示例持久化**：`MainActivity` 用 `rememberSaveable` + `SharedPreferences` 保存外观六项、磨砂底栏开关与引导已读状态，配置变更和进程重启后不再丢失。
+- **Nothing 色板补全**：`toMaterialScheme()` 补齐 `primaryFixed* / secondaryFixed* / tertiaryFixed*` 固定色组，Material 控件在 Nothing 皮肤下不再回退默认紫色。
+- **GroupCard 防护**：新增 `GroupCardScope`，`Column` 在 `GroupCard` 内变为编译期错误；提供 `GroupBlock` / `GroupBlockColumn` 用于块级内容。
+- **多操作弹层**：`ActionBottomSheet` 每行 4 项自动换行并支持纵向滚动，不再挤压成窄条。
+- **底栏溢出**：`FloatingCapsuleBar` 超过可用宽度时改为横向滚动，保持 56dp 触控区并自动滚动到选中项。
+- **玻璃形状**：`glassEffect` 使用外层 `clip(shape)` 约束全层填充与高光，描边改用 `Modifier.border(shape)`，支持任意形状。
+- **排版桥接**：新增 `UiKitText` / `UiTextRole`，标题、分组标题、说明、标签、空状态、弹层、引导、分类网格、波线图与底栏标签分别落到 COUI / Miuix / Mochi / Material 的真实文字样式；`MochiStyleRadioButton` 补上 Mochi/Nothing 的单选指示器；弹层与引导容器形状按皮肤适配。
+- **质量**：修复全部 3 个 Lint 警告（`@ChecksSdkIntAtLeast`、`Modifier` 参数顺序、冗余 SDK 判断）；新增外观、图表、Nothing 色板单测；示例 release 开启 R8 并构建通过。
+
+### 0.3.1
 
 - **完全移除 Material 3 Adaptive**：删除 `androidx.compose.material3.adaptive:*` 依赖及其布局代码与示例分支，设置页统一为单栏「分类网格 + 分组列表」。
 - **修复 Mochi / Nothing 分组卡片整合**：`GroupCard` 将子项直接交给 `MochiListCard`（原实现用 `Column` 包裹导致行几何信息丢失、圆角与按压联动分隔线失效）；`FolkDropdownRow` 在 Mochi 皮肤下改用真实 `MochiListRow`；`RowDivider` 在 Mochi 卡片内不再重复绘制。

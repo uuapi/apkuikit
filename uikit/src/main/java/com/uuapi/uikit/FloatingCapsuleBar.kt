@@ -5,9 +5,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +27,7 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,7 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.fletchmckee.liquid.LiquidState
 import com.uuapi.uikit.theme.folkPressScale
 import kotlin.math.roundToInt
@@ -88,110 +91,139 @@ fun FloatingCapsuleBar(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "floatingBarScale",
     )
-    val barWidth = itemSize * items.size + itemSpacing * (items.size - 1) + containerPadding * 2
+    val contentWidth = itemSize * items.size + itemSpacing * (items.size - 1) + containerPadding * 2
     Box(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(vertical = 14.dp),
+            .padding(horizontal = 12.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val barModifier = if (frosted) {
-            Modifier.glassEffect(shape = CircleShape, liquidState = liquidState)
-        } else {
-            Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        }
-        Box(
-            Modifier
-                .width(barWidth)
-                .height(barHeight)
-                .then(barModifier),
-        ) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val maxBarWidth = maxWidth
+            val barWidth = minOf(contentWidth, maxBarWidth)
+            val scrollable = contentWidth > maxBarWidth
+            val scrollState = rememberScrollState()
+            val contentWidthPx = with(density) { contentWidth.toPx() }
+            val viewportPx = with(density) { barWidth.toPx() }
+            val itemStepPx = with(density) { (itemSize + itemSpacing).toPx() }
             val itemSizePx = with(density) { itemSize.toPx() }
-            val spacingPx = with(density) { itemSpacing.toPx() }
+            val containerPaddingPx = with(density) { containerPadding.toPx() }
+            // On narrow screens with many destinations the capsule keeps 56dp touch targets and
+            // scrolls horizontally; keep the selected destination visible as it changes.
+            LaunchedEffect(safeIndex, scrollable, viewportPx, contentWidthPx) {
+                if (scrollable) {
+                    val maxScroll = (contentWidthPx - viewportPx).coerceAtLeast(0f).toInt()
+                    val itemStart = containerPaddingPx + itemStepPx * safeIndex
+                    val target = (itemStart - (viewportPx - itemSizePx) / 2f).toInt().coerceIn(0, maxScroll)
+                    scrollState.animateScrollTo(target)
+                } else if (scrollState.value != 0) {
+                    scrollState.scrollTo(0)
+                }
+            }
+            val barModifier = if (frosted) {
+                Modifier.glassEffect(shape = CircleShape, liquidState = liquidState)
+            } else {
+                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            }
             Box(
                 Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = containerPadding)
-                    .offset {
-                        IntOffset(
-                            ((((itemSizePx + spacingPx) * animatedIndex) + with(density) { 2.dp.toPx() }) * direction).roundToInt(),
-                            0,
-                        )
-                    }
-                    .width(itemSize - 4.dp)
-                    .height(itemSize - 4.dp)
-                    .graphicsLayer {
-                        scaleX = indicatorScale
-                        scaleY = indicatorScale
-                    }
-                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-            )
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = containerPadding),
-                horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-                verticalAlignment = Alignment.CenterVertically,
+                    .width(barWidth)
+                    .height(barHeight)
+                    .then(barModifier),
             ) {
-                items.forEachIndexed { index, item ->
-                    val selected = index == safeIndex
-                    val tint = if (selected) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    val interaction = remember(index) { MutableInteractionSource() }
-                    val haptic = LocalHapticFeedback.current
-                    val icon = if (selected) item.selectedIcon else item.icon
-                    Box(
-                        Modifier
-                            .size(itemSize)
-                            .clip(CircleShape)
-                            .semantics {
-                                role = Role.Tab
-                                this.selected = selected
-                            }
-                            .folkPressScale(interaction, enabled = !selected)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null,
-                            ) {
-                                if (!selected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSelect(index)
-                                }
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(1.dp),
-                        ) {
-                            if (item.badge > 0) {
-                                BadgedBox(badge = { Badge { Text(item.badge.toString()) } }) {
-                                    StyleIcon(
-                                        icon = icon,
-                                        contentDescription = null,
-                                        tint = tint,
-                                        modifier = Modifier.size(22.dp),
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .horizontalScroll(scrollState, enabled = scrollable),
+                ) {
+                    Box(Modifier.width(contentWidth).height(barHeight)) {
+                        Box(
+                            Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(start = containerPadding)
+                                .offset {
+                                    IntOffset(
+                                        ((((itemStepPx) * animatedIndex) + with(density) { 2.dp.toPx() }) * direction).roundToInt(),
+                                        0,
                                     )
                                 }
-                            } else {
-                                StyleIcon(
-                                    icon = icon,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                                .width(itemSize - 4.dp)
+                                .height(itemSize - 4.dp)
+                                .graphicsLayer {
+                                    scaleX = indicatorScale
+                                    scaleY = indicatorScale
+                                }
+                                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                        )
+                        Row(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = containerPadding),
+                            horizontalArrangement = Arrangement.spacedBy(itemSpacing),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            items.forEachIndexed { index, item ->
+                                val selected = index == safeIndex
+                                val tint = if (selected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                val interaction = remember(index) { MutableInteractionSource() }
+                                val haptic = LocalHapticFeedback.current
+                                val icon = if (selected) item.selectedIcon else item.icon
+                                Box(
+                                    Modifier
+                                        .size(itemSize)
+                                        .clip(CircleShape)
+                                        .semantics {
+                                            role = Role.Tab
+                                            this.selected = selected
+                                        }
+                                        .folkPressScale(interaction, enabled = !selected)
+                                        .clickable(
+                                            interactionSource = interaction,
+                                            indication = null,
+                                        ) {
+                                            if (!selected) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                onSelect(index)
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(1.dp),
+                                    ) {
+                                        if (item.badge > 0) {
+                                            BadgedBox(badge = { Badge { Text(item.badge.toString()) } }) {
+                                                StyleIcon(
+                                                    icon = icon,
+                                                    contentDescription = null,
+                                                    tint = tint,
+                                                    modifier = Modifier.size(22.dp),
+                                                )
+                                            }
+                                        } else {
+                                            StyleIcon(
+                                                icon = icon,
+                                                contentDescription = null,
+                                                tint = tint,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                        UiKitText(
+                                            text = item.label,
+                                            role = UiTextRole.NavLabel,
+                                            color = tint,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
                             }
-                            Text(
-                                item.label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                                color = tint,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
                         }
                     }
                 }

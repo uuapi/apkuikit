@@ -9,7 +9,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -78,17 +81,17 @@ private val LocalInsideMochiListCard = staticCompositionLocalOf { false }
 @Composable
 fun TopBarTitle(title: String, subtitle: String? = null) {
     Column {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
+        UiKitText(
+            text = title,
+            role = UiTextRole.PageTitle,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (!subtitle.isNullOrEmpty()) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.labelSmall,
+            UiKitText(
+                text = subtitle,
+                role = UiTextRole.PageSubtitle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -99,12 +102,61 @@ fun TopBarTitle(title: String, subtitle: String? = null) {
 
 @Composable
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 8.dp),
-        style = MaterialTheme.typography.labelLarge,
+    UiKitText(
+        text = text,
+        role = UiTextRole.SectionHeader,
+        modifier = modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 8.dp),
         color = MaterialTheme.colorScheme.primary,
     )
+}
+
+/**
+ * Receiver for [GroupCard] content.
+ *
+ * Under MOCHI / NOTHING the card is a real `MochiListCard`, which reads each direct child's
+ * layout geometry to draw press-linked dividers and concentric group corners. Wrapping rows in
+ * a plain `Column` silently breaks that, so the scope shadows `Column` with a compile-time error
+ * and offers [GroupBlockColumn] / [GroupBlock] for genuine block-level content instead.
+ */
+@Stable
+class GroupCardScope internal constructor() {
+    /** Arbitrary single block (chart, empty state, custom row layout) emitted as one direct child. */
+    @Composable
+    fun GroupBlock(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+        Box(modifier = modifier, content = content)
+    }
+
+    /** Column-shaped block content; still one direct child, intended for grids or custom blocks. */
+    @Composable
+    fun GroupBlockColumn(
+        modifier: Modifier = Modifier,
+        verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+        horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+        content: @Composable ColumnScope.() -> Unit,
+    ) {
+        androidx.compose.foundation.layout.Column(
+            modifier = modifier,
+            verticalArrangement = verticalArrangement,
+            horizontalAlignment = horizontalAlignment,
+            content = content,
+        )
+    }
+
+    @Deprecated(
+        message = "GroupCard children must stay direct rows/blocks so MochiListCard can measure them. " +
+            "Use GroupBlockColumn { ... } (or GroupBlock { ... }) for block-level content instead of wrapping rows in Column.",
+        level = DeprecationLevel.ERROR,
+        replaceWith = ReplaceWith("GroupBlockColumn(modifier, verticalArrangement, horizontalAlignment, content)"),
+    )
+    @Composable
+    fun Column(
+        modifier: Modifier = Modifier,
+        verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+        horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+        content: @Composable ColumnScope.() -> Unit,
+    ) {
+        GroupBlockColumn(modifier, verticalArrangement, horizontalAlignment, content)
+    }
 }
 
 /**
@@ -115,8 +167,9 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
  * Miuix renders a real MiuixCard; COUI and Material render a styled surface.
  */
 @Composable
-fun GroupCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun GroupCard(modifier: Modifier = Modifier, content: @Composable GroupCardScope.() -> Unit) {
     val style = LocalUiStyle.current
+    val scope = remember { GroupCardScope() }
     if (style == UiStyle.MIUIX) {
         // Real Miuix Card (squircle surface + its own card tokens), keeping the same outer margin.
         MiuixCard(
@@ -124,7 +177,7 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
             cornerRadius = 16.dp,
             colors = MiuixCardDefaults.defaultColors(color = MaterialTheme.colorScheme.surfaceBright),
         ) {
-            content()
+            scope.content()
         }
         return
     }
@@ -136,7 +189,7 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
                 modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 colors = MochiListDefaults.colors(),
             ) {
-                content()
+                scope.content()
             }
         }
         return
@@ -148,7 +201,7 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
             .padding(horizontal = 16.dp)
             .styleSurface(shape = shape, containerColor = MaterialTheme.colorScheme.surfaceBright, style = style),
     ) {
-        Column(content = { content() })
+        Column { scope.content() }
     }
 }
 
@@ -179,10 +232,10 @@ fun RowDivider(startIndent: Dp = 72.dp) {
 
 @Composable
 fun NoteText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
-        style = MaterialTheme.typography.bodySmall,
+    UiKitText(
+        text = text,
+        role = UiTextRole.Note,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 8.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
@@ -190,10 +243,10 @@ fun NoteText(text: String, modifier: Modifier = Modifier) {
 /** A compact capsule label for attributes such as "FCM" or "自动放行". */
 @Composable
 fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier.clip(RoundedCornerShape(50)).background(container).padding(horizontal = 6.dp, vertical = 1.dp),
-        style = MaterialTheme.typography.labelSmall,
+    UiKitText(
+        text = text,
+        role = UiTextRole.Pill,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(container).padding(horizontal = 6.dp, vertical = 1.dp),
         color = content,
     )
 }
@@ -233,7 +286,11 @@ fun MorphDigits(
                     },
                     label = "morphDigit",
                 ) { target ->
-                    Text(target.toString(), style = resolved, color = color, maxLines = 1)
+                    UiKitStyledText(
+                        text = target.toString(),
+                        style = resolved,
+                        color = color,
+                    )
                 }
             }
         }
@@ -251,15 +308,15 @@ fun StatusTag(
     modifier: Modifier = Modifier,
 ) {
     val color = if (level == StatusLevel.INFO) MaterialTheme.colorScheme.primary else statusColor(level)
-    Text(
+    UiKitText(
         text = text,
+        role = UiTextRole.StatusTag,
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(color.copy(alpha = 0.14f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Medium,
         color = color,
+        fontWeight = FontWeight.Medium,
         maxLines = 1,
     )
 }
@@ -272,8 +329,8 @@ fun StatusTag(
 fun EmptyState(
     icon: Int,
     title: String,
-    description: String? = null,
     modifier: Modifier = Modifier,
+    description: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -293,18 +350,18 @@ fun EmptyState(
             )
         }
         Spacer(Modifier.height(14.dp))
-        Text(
+        UiKitText(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            role = UiTextRole.EmptyTitle,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
         )
         if (!description.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(
+            UiKitText(
                 text = description,
+                role = UiTextRole.EmptyDescription,
                 modifier = Modifier.widthIn(max = 320.dp),
-                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )

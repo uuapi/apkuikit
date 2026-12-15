@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.theme.KeyColor
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
+import com.uuapi.uikit.theme.styleShapeTile
 import com.uuapi.uikit.R
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
@@ -122,7 +123,7 @@ private fun DropdownValueAnchor(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            shape = RoundedCornerShape(16.dp),
+            shape = styleShapeTile(LocalUiStyle.current),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             options.forEachIndexed { index, label ->

@@ -1,6 +1,8 @@
 package com.uuapi.uikit
 
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -13,7 +15,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ private const val DEFAULT_BLUR_STRENGTH = 0.7f
 private const val DEFAULT_TRANSPARENCY = 0.3f
 private const val DEFAULT_HIGHLIGHT_STRENGTH = 0.5f
 
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
 fun isRealTimeBlurAvailable(): Boolean = Build.VERSION.SDK_INT >= 33
 
 @Composable
@@ -68,13 +70,17 @@ fun Modifier.glassEffect(
 ): Modifier {
     val isDarkTheme = !(MaterialTheme.colorScheme.background.luminance() > 0.5f)
     val density = LocalDensity.current
-    val halfDp = with(density) { 0.5.dp.toPx() }
     val oneDp = with(density) { 1.dp.toPx() }
     val twoDp = with(density) { 2.dp.toPx() }
     val oneAndHalfDp = with(density) { 1.5.dp.toPx() }
     val fourDp = with(density) { 4.dp.toPx() }
     val eightDp = with(density) { 8.dp.toPx() }
     val glassBaseColor = glassFilmColor(transparency).let { it.copy(alpha = it.alpha * glassAlpha) }
+    val borderColor = if (isDarkTheme) {
+        Color.White.copy(alpha = 0.08f * highlightStrength * glassAlpha)
+    } else {
+        Color.White.copy(alpha = 0.25f * highlightStrength * glassAlpha)
+    }
 
     var modifier: Modifier = this.clip(shape)
     if (isRealTimeBlurAvailable() && liquidState != null) {
@@ -89,55 +95,33 @@ fun Modifier.glassEffect(
             this.contrast = if (isDarkTheme) 1.7f + blurStrength * 0.2f else 1.55f + blurStrength * 0.2f
         }
     }
-    return modifier.drawBehind {
+    modifier = modifier.drawBehind {
         val w = size.width
         val h = size.height
-        val radius = h / 2f
-        val cornerRadius = CornerRadius(radius, radius)
-        val strokeRadius = CornerRadius((radius - halfDp).coerceAtLeast(0f))
 
-        // Dense frosted panel: drawn after the Liquid layer so the bar stays legible even when
-        // the backdrop is sampled without a blur (or real-time blur is unavailable).
-        drawRoundRect(
-            color = glassBaseColor,
-            topLeft = Offset.Zero,
-            size = Size(w, h),
-            cornerRadius = cornerRadius,
-        )
-
-        if (enableBorder) {
-            val borderColor = if (isDarkTheme) {
-                Color.White.copy(alpha = 0.08f * highlightStrength * glassAlpha)
-            } else {
-                Color.White.copy(alpha = 0.25f * highlightStrength * glassAlpha)
-            }
-            drawRoundRect(
-                color = borderColor,
-                topLeft = Offset(halfDp, halfDp),
-                size = Size(w - oneDp, h - oneDp),
-                cornerRadius = strokeRadius,
-                style = Stroke(width = oneDp),
-            )
-        }
+        // The outer clip(shape) clips every layer below to the requested shape, so fills use
+        // plain rects and stay correct for capsules, rounded rectangles and circles alike.
+        drawRect(color = glassBaseColor, topLeft = Offset.Zero, size = Size(w, h))
 
         val glassHighAlpha = if (isDarkTheme) 0.05f + 0.10f * highlightStrength else 0.08f + 0.18f * highlightStrength
         val glassLowAlpha = if (isDarkTheme) 0.01f + 0.04f * highlightStrength else 0.03f + 0.08f * highlightStrength
         val baseAlpha = (0.45f + (1f - transparency) * 0.35f) * glassAlpha
-        drawRoundRect(
+        drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
                     Color.White.copy(alpha = glassHighAlpha * baseAlpha),
                     Color.White.copy(alpha = glassLowAlpha * baseAlpha),
                 ),
+                startY = 0f,
+                endY = h,
             ),
             topLeft = Offset.Zero,
             size = Size(w, h),
-            cornerRadius = cornerRadius,
         )
 
         if (enableSpecular) {
             val specularAlpha = (if (isDarkTheme) 0.10f + 0.12f * highlightStrength else 0.25f + 0.25f * highlightStrength) * glassAlpha
-            drawRoundRect(
+            drawRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(Color.Transparent, Color.White.copy(alpha = specularAlpha), Color.Transparent),
                     startX = w * 0.15f,
@@ -145,20 +129,24 @@ fun Modifier.glassEffect(
                 ),
                 topLeft = Offset(w * 0.15f, twoDp),
                 size = Size(w * 0.7f, oneAndHalfDp),
-                cornerRadius = CornerRadius(oneDp),
             )
         }
 
         if (enableInnerGlow) {
             val glowAlpha = (if (isDarkTheme) 0.02f + 0.04f * highlightStrength else 0.04f + 0.08f * highlightStrength) * glassAlpha
-            drawRoundRect(
+            drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(Color.Transparent, Color.White.copy(alpha = glowAlpha)),
+                    startY = h - eightDp,
+                    endY = h - fourDp,
                 ),
                 topLeft = Offset(fourDp, h - eightDp),
-                size = Size(w - eightDp, fourDp),
-                cornerRadius = CornerRadius(twoDp),
+                size = Size((w - eightDp).coerceAtLeast(0f), fourDp),
             )
         }
     }
+    if (enableBorder) {
+        modifier = modifier.border(1.dp, borderColor, shape)
+    }
+    return modifier
 }

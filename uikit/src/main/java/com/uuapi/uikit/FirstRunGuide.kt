@@ -24,10 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import com.uuapi.uikit.theme.LocalUiStyle
+import com.uuapi.uikit.theme.styleDialogShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -82,7 +82,7 @@ fun FirstRunGuide(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                shape = RoundedCornerShape(28.dp),
+                shape = styleDialogShape(LocalUiStyle.current),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,
             ) {
@@ -119,9 +119,9 @@ fun FirstRunGuide(
                                 )
                             }
                             Spacer(Modifier.height(20.dp))
-                            Text(
-                                step.title,
-                                style = MaterialTheme.typography.headlineSmall,
+                            UiKitText(
+                                text = step.title,
+                                role = UiTextRole.GuideTitle,
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
                             )
@@ -131,9 +131,9 @@ fun FirstRunGuide(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 step.lines.forEach { line ->
-                                    Text(
-                                        line,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                    UiKitText(
+                                        text = line,
+                                        role = UiTextRole.GuideBody,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Start,
                                     )
@@ -170,7 +170,7 @@ fun FirstRunGuide(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (page > 0) {
-                            TextButton(onClick = { page-- }) { Text("上一步") }
+                            TextButton(onClick = { page-- }) { UiKitText("上一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary) }
                         } else {
                             Spacer(Modifier.width(64.dp))
                         }
@@ -178,9 +178,9 @@ fun FirstRunGuide(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            TextButton(onClick = onDismiss) { Text("跳过") }
+                            TextButton(onClick = onDismiss) { UiKitText("跳过", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary) }
                             if (page < last) {
-                                TextButton(onClick = { page++ }) { Text("下一步") }
+                                TextButton(onClick = { page++ }) { UiKitText("下一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary) }
                             } else {
                                 StyleButton(
                                     text = startLabel,

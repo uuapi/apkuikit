@@ -1,7 +1,10 @@
 package com.uuapi.uikit
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -24,11 +28,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -333,7 +343,12 @@ fun StyleRadioButton(selected: Boolean, modifier: Modifier = Modifier, enabled: 
             modifier = modifier,
             enabled = enabled,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING, UiStyle.MATERIAL -> androidx.compose.material3.RadioButton(
+        UiStyle.MOCHI, UiStyle.NOTHING -> MochiStyleRadioButton(
+            selected = selected,
+            modifier = modifier,
+            enabled = enabled,
+        )
+        UiStyle.MATERIAL -> androidx.compose.material3.RadioButton(
             selected = selected,
             onClick = null,
             enabled = enabled,
@@ -467,4 +482,41 @@ fun StyleIcon(
 @Composable
 fun StyleRowIcon(icon: Int, tint: Color = Color.Unspecified) {
     StyleIcon(icon = icon, contentDescription = null, tint = tint)
+}
+
+
+/**
+ * Mochi has no radio component, so this draws the small radio indicator with the Mochi colour
+ * scheme instead of falling back to Material's radio in the Mochi / Nothing skins.
+ */
+@Composable
+private fun MochiStyleRadioButton(
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val cs = MochiDesignTheme.colorScheme
+    val alpha = if (enabled) 1f else 0.38f
+    val ring = if (selected) cs.primary else cs.onSurfaceVariant
+    Box(
+        modifier
+            .size(22.dp)
+            .semantics {
+                role = Role.RadioButton
+                this.selected = selected
+                if (!enabled) disabled()
+            }
+            .clip(CircleShape)
+            .border(2.dp, ring.copy(alpha = alpha), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(cs.primary.copy(alpha = alpha)),
+            )
+        }
+    }
 }

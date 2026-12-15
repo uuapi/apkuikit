@@ -124,6 +124,14 @@ fun styleShapeLg(style: UiStyle): Shape = when (style) {
 }
 
 @Composable
+fun styleDialogShape(style: UiStyle): Shape = when (style) {
+    UiStyle.COUI -> CuiShapes.xl
+    UiStyle.MIUIX -> RoundedCornerShape(24.dp)
+    UiStyle.MOCHI, UiStyle.NOTHING -> RoundedCornerShape(28.dp)
+    UiStyle.MATERIAL -> RoundedCornerShape(28.dp)
+}
+
+@Composable
 fun styleShapeTile(style: UiStyle): Shape = when (style) {
     UiStyle.COUI -> CuiShapes.md
     UiStyle.MIUIX -> MiuixShapes.md

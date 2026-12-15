@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,7 +31,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.folkPressScale
+import com.uuapi.uikit.theme.styleDialogShape
+
+private const val MaxActionsPerRow = 4
 
 /** One large-icon action inside [ActionBottomSheet]. */
 data class SheetAction(
@@ -54,31 +59,44 @@ fun ActionBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        shape = styleDialogShape(LocalUiStyle.current),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 30.dp),
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 30.dp),
         ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
+            UiKitText(
+                text = title,
+                role = UiTextRole.SheetTitle,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             )
             Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                actions.forEach { action ->
-                    SheetActionCell(
-                        action = action,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            onDismiss()
-                            action.onClick()
-                        },
-                    )
+            // Lay actions out four per row; extra actions wrap into another full-width row instead
+            // of squeezing every cell into one unreadably narrow strip. The sheet scrolls if the
+            // wrapped rows exceed the available height.
+            actions.chunked(MaxActionsPerRow).forEachIndexed { rowIndex, rowActions ->
+                if (rowIndex > 0) Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    rowActions.forEach { action ->
+                        SheetActionCell(
+                            action = action,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                onDismiss()
+                                action.onClick()
+                            },
+                        )
+                    }
+                    repeat(MaxActionsPerRow - rowActions.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -131,9 +149,9 @@ private fun SheetActionCell(
             )
         }
         Spacer(Modifier.height(8.dp))
-        Text(
+        UiKitText(
             text = action.label,
-            style = MaterialTheme.typography.labelLarge,
+            role = UiTextRole.ActionLabel,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 2,
@@ -141,9 +159,9 @@ private fun SheetActionCell(
         )
         if (!action.description.isNullOrBlank()) {
             Spacer(Modifier.height(2.dp))
-            Text(
+            UiKitText(
                 text = action.description,
-                style = MaterialTheme.typography.labelSmall,
+                role = UiTextRole.ActionDescription,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

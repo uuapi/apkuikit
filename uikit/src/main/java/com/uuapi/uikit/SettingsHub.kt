@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,7 +46,7 @@ fun SettingsCategoryGrid(
     if (entries.isEmpty()) return
     val perRow = columns.coerceAtLeast(1)
     GroupCard(modifier) {
-        Column(
+        GroupBlockColumn(
             modifier = Modifier.padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
@@ -100,9 +99,9 @@ private fun CategoryCell(
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        UiKitText(
             text = entry.label,
-            style = MaterialTheme.typography.labelLarge,
+            role = UiTextRole.GridLabel,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,

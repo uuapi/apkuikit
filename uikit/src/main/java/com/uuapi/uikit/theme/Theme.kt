@@ -1,6 +1,5 @@
 package com.uuapi.uikit.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
@@ -47,7 +46,7 @@ private fun rememberAppColorScheme(appearance: AppearanceSettings, dark: Boolean
     } else {
         requestedSpec
     }
-    val seed = if (mode.monet && Build.VERSION.SDK_INT >= 31) {
+    val seed = if (mode.monet) {
         val dynamic = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dynamic.primary
     } else {
@@ -197,7 +196,7 @@ private fun ColorScheme.toMochiColors(dark: Boolean): MochiColorScheme = MochiCo
 )
 
 /** Maps the Nothing OS palette onto Material tokens so shared chrome follows the same colours. */
-private fun MochiColorScheme.toMaterialScheme(): ColorScheme {
+internal fun MochiColorScheme.toMaterialScheme(): ColorScheme {
     val base = if (isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,
@@ -205,14 +204,28 @@ private fun MochiColorScheme.toMaterialScheme(): ColorScheme {
         primaryContainer = primaryContainer,
         onPrimaryContainer = onPrimaryContainer,
         inversePrimary = inversePrimary,
+        // Material 3 fixed roles also need to follow the Nothing palette; otherwise components
+        // using them (carousel, tooltips, chips, etc.) fall back to the baseline purple family.
+        primaryFixed = primaryContainer,
+        primaryFixedDim = primaryContainer,
+        onPrimaryFixed = onPrimaryContainer,
+        onPrimaryFixedVariant = onPrimaryContainer,
         secondary = secondary,
         onSecondary = onSecondary,
         secondaryContainer = secondaryContainer,
         onSecondaryContainer = onSecondaryContainer,
+        secondaryFixed = secondaryContainer,
+        secondaryFixedDim = secondaryContainer,
+        onSecondaryFixed = onSecondaryContainer,
+        onSecondaryFixedVariant = onSecondaryContainer,
         tertiary = tertiary,
         onTertiary = onTertiary,
         tertiaryContainer = tertiaryContainer,
         onTertiaryContainer = onTertiaryContainer,
+        tertiaryFixed = tertiaryContainer,
+        tertiaryFixedDim = tertiaryContainer,
+        onTertiaryFixed = onTertiaryContainer,
+        onTertiaryFixedVariant = onTertiaryContainer,
         background = background,
         onBackground = onBackground,
         surface = surface,

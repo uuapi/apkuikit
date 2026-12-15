@@ -1,6 +1,7 @@
 package com.uuapi.uikit.sample
 
 import android.app.Activity
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -110,13 +113,94 @@ import com.uuapi.uikit.theme.styleShapeLg
 import com.uuapi.uikit.theme.styleShapeTile
 import com.uuapi.uikit.theme.styleSurface
 
+private const val SAMPLE_PREFS = "uikit_sample"
+private const val PREF_STYLE = "uiStyle"
+private const val PREF_COLOR_MODE = "colorMode"
+private const val PREF_KEY_COLOR = "keyColor"
+private const val PREF_PALETTE = "paletteStyle"
+private const val PREF_SPEC = "colorSpec"
+private const val PREF_CONTRAST = "contrast"
+private const val PREF_FROSTED = "frosted"
+private const val PREF_GUIDE_SEEN = "guideSeen"
+
+private fun loadAppearance(context: Context): AppearanceSettings {
+    val p = context.getSharedPreferences(SAMPLE_PREFS, Context.MODE_PRIVATE)
+    return AppearanceSettings(
+        uiStyle = UiStyle.from(p.getString(PREF_STYLE, null)),
+        colorMode = ColorMode.from(p.getString(PREF_COLOR_MODE, null)),
+        keyColor = p.getInt(PREF_KEY_COLOR, KeyColors.DEFAULT_SEED),
+        paletteStyle = PaletteStyleOption.from(p.getString(PREF_PALETTE, null)),
+        colorSpec = ColorSpecOption.from(p.getString(PREF_SPEC, null)),
+        contrast = ContrastOption.from(p.getString(PREF_CONTRAST, null)),
+    )
+}
+
+private fun saveAppearance(context: Context, appearance: AppearanceSettings) {
+    context.getSharedPreferences(SAMPLE_PREFS, Context.MODE_PRIVATE).edit()
+        .putString(PREF_STYLE, appearance.uiStyle.key)
+        .putString(PREF_COLOR_MODE, appearance.colorMode.key)
+        .putInt(PREF_KEY_COLOR, appearance.keyColor)
+        .putString(PREF_PALETTE, appearance.paletteStyle.key)
+        .putString(PREF_SPEC, appearance.colorSpec.key)
+        .putString(PREF_CONTRAST, appearance.contrast.key)
+        .apply()
+}
+
+private fun loadFrosted(context: Context): Boolean =
+    context.getSharedPreferences(SAMPLE_PREFS, Context.MODE_PRIVATE).getBoolean(PREF_FROSTED, false)
+
+private fun saveFrosted(context: Context, frosted: Boolean) {
+    context.getSharedPreferences(SAMPLE_PREFS, Context.MODE_PRIVATE).edit()
+        .putBoolean(PREF_FROSTED, frosted)
+        .apply()
+}
+
+private fun loadGuideSeen(context: Context): Boolean =
+    context.getSharedPreferences(SAMPLE_PREFS, Context.MODE_PRIVATE).getBoolean(PREF_GUIDE_SEEN, false)
+
+private fun markGuideSeen(context: Context) {
+    context.getSharedPreferences(SAMPLE_PREFS, Context.MODE_PRIVATE).edit()
+        .putBoolean(PREF_GUIDE_SEEN, true)
+        .apply()
+}
+
+private val AppearanceSaver = listSaver<AppearanceSettings, Any>(
+    save = {
+        listOf(
+            it.uiStyle.key,
+            it.colorMode.key,
+            it.keyColor,
+            it.paletteStyle.key,
+            it.colorSpec.key,
+            it.contrast.key,
+        )
+    },
+    restore = {
+        AppearanceSettings(
+            uiStyle = UiStyle.from(it[0] as String),
+            colorMode = ColorMode.from(it[1] as String),
+            keyColor = it[2] as Int,
+            paletteStyle = PaletteStyleOption.from(it[3] as String),
+            colorSpec = ColorSpecOption.from(it[4] as String),
+            contrast = ContrastOption.from(it[5] as String),
+        )
+    },
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var appearance by remember { mutableStateOf(AppearanceSettings()) }
-            var frosted by remember { mutableStateOf(false) }
+            val context = LocalContext.current.applicationContext
+            var appearance by rememberSaveable(stateSaver = AppearanceSaver) {
+                mutableStateOf(loadAppearance(context))
+            }
+            var frosted by rememberSaveable { mutableStateOf(loadFrosted(context)) }
+            LaunchedEffect(appearance, frosted) {
+                saveAppearance(context, appearance)
+                saveFrosted(context, frosted)
+            }
             UiKitTheme(appearance = appearance) {
                 SampleApp(
                     appearance = appearance,
@@ -174,8 +258,9 @@ private fun SampleApp(
             isAppearanceLightNavigationBars = !dark
         }
     }
+    val context = LocalContext.current.applicationContext
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var showGuide by rememberSaveable { mutableStateOf(true) }
+    var showGuide by rememberSaveable { mutableStateOf(!loadGuideSeen(context)) }
     var showSheet by remember { mutableStateOf(false) }
     var taps by remember { mutableIntStateOf(3) }
     var message by remember { mutableStateOf("") }
@@ -258,7 +343,13 @@ private fun SampleApp(
     }
 
     if (showGuide) {
-        FirstRunGuide(steps = sampleGuide, onDismiss = { showGuide = false })
+        FirstRunGuide(
+            steps = sampleGuide,
+            onDismiss = {
+                markGuideSeen(context)
+                showGuide = false
+            },
+        )
     }
     if (showSheet) {
         ActionBottomSheet(
@@ -282,6 +373,18 @@ private fun SampleApp(
                     label = "查看日志",
                     description = "次级入口示例",
                     onClick = { message = "已执行：查看日志" },
+                ),
+                SheetAction(
+                    icon = R.drawable.ic_refresh,
+                    label = "重新检测",
+                    description = "第五项自动换行",
+                    onClick = { message = "已执行：重新检测" },
+                ),
+                SheetAction(
+                    icon = R.drawable.ic_report,
+                    label = "分享报告",
+                    description = "多操作不再挤压",
+                    onClick = { message = "已执行：分享报告" },
                 ),
             ),
             onDismiss = { showSheet = false },
@@ -398,7 +501,7 @@ private fun ComponentsTab(
         item { SectionHeader("轻量波线图") }
         item {
             GroupCard {
-                Column(Modifier.padding(18.dp)) {
+                GroupBlock(Modifier.padding(18.dp)) {
                     WaveChart(
                         label = "示例样本 · 12 个点，按自身范围拟合",
                         value = "24 次",
@@ -621,7 +724,7 @@ private fun AppearanceTab(
         item { SectionHeader("主色种子") }
         item {
             GroupCard {
-                Column(Modifier.padding(16.dp)) {
+                GroupBlock(Modifier.padding(16.dp)) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),

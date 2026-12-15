@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,13 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private data class ChartPoint(val x: Float, val y: Float)
+internal data class ChartPoint(val x: Float, val y: Float)
 
 private const val WaveHeightFraction = 0.85f
 private const val WaveAlpha = 0.35f
 private const val WaveStrokeWidth = 2.5f
 
-private fun normalizePoints(samples: List<Float>): List<ChartPoint> {
+internal fun normalizePoints(samples: List<Float>): List<ChartPoint> {
     if (samples.isEmpty()) return emptyList()
     val min = samples.min()
     val max = samples.max()
@@ -50,7 +49,7 @@ private fun normalizePoints(samples: List<Float>): List<ChartPoint> {
     }
 }
 
-private fun interpolatePoints(
+internal fun interpolatePoints(
     previous: List<ChartPoint>,
     current: List<ChartPoint>,
     progress: Float,
@@ -132,9 +131,9 @@ fun WaveChart(
                 color = color,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(
+            UiKitText(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
+                role = UiTextRole.ChartLabel,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
