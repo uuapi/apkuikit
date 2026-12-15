@@ -25,6 +25,7 @@ Third-party runtime dependencies retain their own licenses:
   - COUI-Kit (io.github.itoseo:coui-material3 / coui-icons), MPL-2.0
   - Miuix (top.yukonga.miuix.kmp:miuix-ui / miuix-preference / miuix-icons), Apache-2.0
   - Mochi Compose (io.github.feice11:mochi-compose / mochi-ios / mochi-nothing), Apache-2.0
+  - Mochi Icons and bundled Lucide symbols (io.github.feice11:mochi-icons), Apache-2.0 / ISC
   - MaterialKolor (com.materialkolor:material-kolor), Apache-2.0
   - Liquid (io.github.fletchmckee.liquid:liquid-android), Apache-2.0
   - AndroidX Compose, Material 3, Core, Apache-2.0

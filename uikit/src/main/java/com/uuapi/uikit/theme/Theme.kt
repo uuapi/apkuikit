@@ -23,11 +23,13 @@ import top.yukonga.miuix.kmp.theme.Colors as MiuixColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
+import ui.feice.mochi.icons.MochiLucide
 import ui.feice.mochi.ios.iosMaterials
 import ui.feice.mochi.nothing.MochiNothingTheme
 import ui.feice.mochi.nothing.nothingColorScheme
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.ProvideMochiIcons
 
 /**
  * Dynamic palette pipeline: a seed colour (wallpaper primary in Monet modes, the chosen key
@@ -302,12 +304,16 @@ fun UiKitTheme(
             CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground) {
                 when (appearance.uiStyle) {
                     UiStyle.MIUIX -> MiuixTheme(colors = miuixColors, content = themedContent)
-                    UiStyle.MOCHI -> MochiTheme(
-                        colors = mochiColors,
-                        materials = mochiMaterials,
-                        content = themedContent,
-                    )
-                    UiStyle.NOTHING -> MochiNothingTheme(isDark = dark, content = themedContent)
+                    UiStyle.MOCHI -> ProvideMochiIcons(MochiLucide.Provider) {
+                        MochiTheme(
+                            colors = mochiColors,
+                            materials = mochiMaterials,
+                            content = themedContent,
+                        )
+                    }
+                    UiStyle.NOTHING -> ProvideMochiIcons(MochiLucide.Provider) {
+                        MochiNothingTheme(isDark = dark, content = themedContent)
+                    }
                     else -> themedContent()
                 }
             }

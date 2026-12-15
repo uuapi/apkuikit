@@ -41,8 +41,8 @@
 | `StyleSwitch` | `CouiSwitch` | `MiuixSwitch` | `MochiSwitch` | Material 3 `Switch` |
 | `StyleButton` | `CouiButton` | `MiuixButton` | `MochiButton`（玻璃 / 实色降级） | `FilledTonalButton` / `OutlinedButton` |
 | `StyleRadioButton` | `CouiRadioButton` | `MiuixRadioButton` | Mochi 配色圆点指示器（上游无原生 Radio） | Material 3 RadioButton |
-| `StyleIcon` / `StyleRowIcon` | `CouiIcon` | `MiuixIcon` | Material `Icon`（随 Mochi 配色） | Material `Icon` |
-| `UiKitText` / `UiTextRole` | `CouiText(kind)` | `MiuixText(TextStyles)` | `MochiText(TextStyles)` | Material typography |
+| `StyleIcon` / `StyleRowIcon` | `CouiIcon` | `MiuixIcon` | `MochiIcon` + Lucide；宿主自定义 drawable 使用着色 `Image` | Material `Icon` |
+| `UiKitText` / `UiTextRole` | COUI 字体度量 + `BasicText`（保留字重/对齐） | `MiuixText(TextStyles)` | `MochiText(TextStyles)` | Material typography |
 | `GroupCard` | `CouiPageDefaults.shape` 表面 | 真实 `MiuixCard`（内容进入其 Column） | **真实 `MochiListCard`**（内容作为直接子项，自动绘制按压联动分隔线） | 自绘 M3 圆角表面 |
 | `RowDivider` | `CouiDivider` | `MiuixHorizontalDivider` | `MochiListCard` 自动分隔线；非卡片上下文使用 `HorizontalDivider` | `HorizontalDivider` |
 
@@ -133,7 +133,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi.uikit:uikit:0.3.4")
+    implementation("com.github.uuapi.uikit:uikit:0.3.5")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
@@ -191,7 +191,7 @@ UiKitTheme(appearance = appearance) {
 |---|---|
 | `GroupCard` / `RowDivider` / `SectionHeader` / `NoteText` | 分组列表骨架；各皮肤自动映射到对应 Card / Divider |
 | `ListRow` / `RowTitle` / `RowSummary` | 通用列表行，接受可组合标题、说明、前后插槽 |
-| `StyleIcon` / `StyleRowIcon` | 皮肤感知图标：COUI `CouiIcon`、MIUIX `MiuixIcon`、Mochi/ Material `Icon` |
+| `StyleIcon` / `StyleRowIcon` | 皮肤感知图标：COUI `CouiIcon`、MIUIX `MiuixIcon`、Mochi `MochiIcon` + Lucide、Material `Icon` |
 | `SettingsCategoryGrid` | 4 列（可调）图标分类网格，短行自动补齐权重 |
 | `SettingsSwitchRow` / `SettingsActionRow` | 设置开关行 / 动作行；Mochi 下使用真实 `MochiListRow` |
 | `FolkDropdownRow` | 左侧标题+说明，右侧当前值，菜单锚定右侧展开并可勾选 |
@@ -316,7 +316,7 @@ FirstRunGuide(
 )
 ```
 
-Mochi / Nothing 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式；`StyleSwitch` 使用真实 `MochiSwitch`；`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`；`StyleIcon` / `StyleRowIcon` 在 COUI / MIUIX 下使用各自真实图标组件。
+Mochi / Nothing 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式；`StyleSwitch` 使用真实 `MochiSwitch`；`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`；操作弹层、引导和下拉菜单分别使用 `MochiSheet`、`MochiDialog` 与 `MochiDropdown`；`StyleIcon` 使用 `MochiIcon` + Lucide，自定义宿主 drawable 使用着色 `Image`。
 
 ---
 
@@ -380,7 +380,7 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.4
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.5
 ```
 
 Maven 发布坐标：
@@ -388,11 +388,11 @@ Maven 发布坐标：
 ```text
 groupId:    com.github.uuapi.uikit
 artifactId: uikit
-version:    0.3.4
+version:    0.3.5
 ```
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.4>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.5>
 
 ---
 
@@ -413,6 +413,15 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.4>
 ---
 
 ## 八、变更记录
+
+### 0.3.5
+
+- **Mochi 原生整合**：`StyleIcon` 接入 `mochi-icons` / Lucide 符号渲染；`ActionBottomSheet` 使用 `MochiSheet` / `MochiSheetScaffold`；`FirstRunGuide` 使用 `MochiDialog`；`FolkDropdownRow` 使用可控制展开状态的 `MochiDropdown`，不再回退 Material 容器、菜单或图标。
+- **COUI 排版**：`UiKitText` 与 `UiKitStyledText` 基于 COUI 字体度量生成样式，保留调用方传入的字重、对齐和自定义文本样式。
+- **引导适配**：引导内容支持纵向滚动，大字体、小屏和横屏下按钮保持可访问；页面索引在引导步骤变化时自动纠正。
+- **底栏手势**：快速 fling 的已消费距离参与隐藏阈值，不再因结束时清零而失去隐藏机会。
+- **API 与无障碍**：玻璃效果参数限制在有效范围；图表忽略 NaN / Infinity 并提供趋势内容描述；颜色色板补充单选语义；底栏越界索引改为明确报错。
+- **验证**：新增底栏手势与图表健壮性测试，共 19 项单元测试；OPD2415 真机验证 Mochi 引导翻页、原生弹层、原生下拉菜单、Nothing 菜单及 1.5 倍字体下 COUI 引导。
 
 ### 0.3.4
 
@@ -448,7 +457,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.4>
 |---|---|---|
 | COUI-Kit `coui-material3` / `coui-icons` | ColorOS / COUI 皮肤 | MPL-2.0 |
 | Miuix `miuix-ui` / `miuix-preference` / `miuix-icons` | HyperOS / MIUIX 皮肤 | Apache-2.0 |
-| Mochi `mochi-compose` / `mochi-ios` / `mochi-nothing` | iOS 液态玻璃与 Nothing OS 皮肤 | Apache-2.0 |
+| Mochi `mochi-compose` / `mochi-ios` / `mochi-nothing` / `mochi-icons` | iOS 液态玻璃、Nothing OS 皮肤与 Lucide 符号 | Apache-2.0 / ISC |
 | MaterialKolor | 动态配色管线 | Apache-2.0 |
 | Liquid | 实时模糊玻璃 | Apache-2.0 |
 | AndroidX Compose / Material 3 | 基础 UI | Apache-2.0 |

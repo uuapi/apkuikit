@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -33,6 +38,9 @@ import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
 import com.uuapi.uikit.theme.styleShapeTile
 import com.uuapi.uikit.R
+import ui.feice.mochi.basic.MochiDropdown
+import ui.feice.mochi.basic.MochiItem
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.list.MochiListLeadingStyle
 import ui.feice.mochi.list.MochiListRow
 
@@ -57,8 +65,15 @@ fun FolkDropdownRow(
     val style = LocalUiStyle.current
     val leadingSlot: (@Composable () -> Unit)? = leading ?: icon?.let { { StyleRowIcon(it) } }
     if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
-        // Real MochiListRow gives the dropdown row iOS icon tile, typography and press highlight;
-        // the menu stays anchored to the trailing value.
+        val items = options.mapIndexed { index, label ->
+            MochiItem(
+                label = label,
+                checked = index == selectedIndex,
+                icon = if (index == selectedIndex) {
+                    { tint -> StyleIcon(R.drawable.ic_check, null, tint = tint, modifier = Modifier.size(18.dp)) }
+                } else null,
+            )
+        }.toImmutableList()
         MochiListRow(
             title = title,
             modifier = modifier,
@@ -66,14 +81,23 @@ fun FolkDropdownRow(
             leading = leadingSlot,
             leadingStyle = MochiListLeadingStyle.Tile,
             trailing = {
-                DropdownValueAnchor(
-                    value = value,
-                    options = options,
-                    selectedIndex = selectedIndex,
+                MochiDropdown(
                     expanded = expanded,
                     onExpandedChange = { expanded = it },
-                    onSelect = onSelect,
-                )
+                    items = items,
+                    selectedIndex = selectedIndex,
+                    onItemClick = { if (it != selectedIndex) onSelect(it) },
+                    buttonPadding = PaddingValues(0.dp),
+                    buttonCornerRadius = 12.dp,
+                ) {
+                    UiKitText(
+                        text = value,
+                        role = UiTextRole.ActionLabel,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             },
             onClick = { expanded = true },
         )
@@ -168,8 +192,12 @@ fun KeyColorSwatch(option: KeyColor, selected: Boolean, onClick: () -> Unit) {
     val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
     Box(
         Modifier
-            .size(44.dp)
-            .border(2.dp, ring, CircleShape)
+        .size(44.dp)
+        .semantics {
+            role = Role.RadioButton
+            this.selected = selected
+        }
+        .border(2.dp, ring, CircleShape)
             .padding(4.dp)
             .clip(CircleShape)
             .background(option.color)

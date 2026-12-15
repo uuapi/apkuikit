@@ -73,6 +73,7 @@ fun FloatingCapsuleBar(
     liquidState: LiquidState? = null,
 ) {
     if (items.isEmpty()) return
+    require(selectedIndex in items.indices) { "selectedIndex must be within items.indices" }
     val itemSize = 56.dp
     val itemSpacing = 4.dp
     val containerPadding = 7.dp

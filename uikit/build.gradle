@@ -60,6 +60,7 @@ dependencies {
     api 'io.github.feice11:mochi-compose:0.5.0'
     api 'io.github.feice11:mochi-ios:0.5.0'
     api 'io.github.feice11:mochi-nothing:0.5.0'
+    api 'io.github.feice11:mochi-icons:0.5.0'
 
     testImplementation 'junit:junit:4.13.2'
 }
@@ -71,7 +72,7 @@ afterEvaluate {
                 from components.release
                 groupId = 'com.github.uuapi.uikit'
                 artifactId = 'uikit'
-                version = project.findProperty('uikitVersion') ?: '0.3.4'
+                version = project.findProperty('uikitVersion') ?: '0.3.5'
             }
         }
     }

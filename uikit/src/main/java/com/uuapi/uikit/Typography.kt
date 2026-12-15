@@ -1,16 +1,19 @@
 package com.uuapi.uikit
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
+import com.itos.coui.text.rememberCouiTextStyle
+import com.itos.coui.theme.CouiTheme
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -141,14 +144,21 @@ fun UiKitText(
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
     when (LocalUiStyle.current) {
-        UiStyle.COUI -> CouiText(
-            modifier = modifier,
-            text = text,
-            kind = role.couiKind(),
-            color = color,
-            maxLines = maxLines,
-            overflow = overflow,
-        )
+        UiStyle.COUI -> {
+            val base = rememberCouiTextStyle(role.couiKind())
+            val style = base.copy(
+                color = color.takeOrElse { CouiTheme.contentColor },
+                fontWeight = fontWeight ?: base.fontWeight,
+                textAlign = textAlign ?: base.textAlign,
+            )
+            BasicText(
+                text = text,
+                modifier = modifier,
+                style = style,
+                maxLines = maxLines,
+                overflow = overflow,
+            )
+        }
         UiStyle.MIUIX -> MiuixText(
             text = text,
             modifier = modifier,
@@ -203,10 +213,9 @@ internal fun UiKitStyledText(
     maxLines: Int = 1,
 ) {
     when (LocalUiStyle.current) {
-        UiStyle.COUI -> CouiText(
+        UiStyle.COUI -> BasicText(
             text = text,
-            kind = CouiTextKind.ItemValue,
-            color = color,
+            style = rememberCouiTextStyle(CouiTextKind.ItemValue).merge(style).copy(color = color),
             maxLines = maxLines,
         )
         UiStyle.MIUIX -> MiuixText(

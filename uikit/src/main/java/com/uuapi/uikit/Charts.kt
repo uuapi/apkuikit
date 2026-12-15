@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -33,17 +36,29 @@ import androidx.compose.ui.unit.dp
 
 internal data class ChartPoint(val x: Float, val y: Float)
 
+internal fun chartContentDescription(label: String, value: String, samples: List<Float>): String {
+    val finite = samples.filter { it.isFinite() }
+    val trend = when {
+        finite.size < 2 -> "样本不足"
+        finite.last() > finite.first() -> "上升"
+        finite.last() < finite.first() -> "下降"
+        else -> "持平"
+    }
+    return "$label：$value，${finite.size} 个有效采样点，趋势$trend"
+}
+
 private const val WaveHeightFraction = 0.85f
 private const val WaveAlpha = 0.35f
 private const val WaveStrokeWidth = 2.5f
 
 internal fun normalizePoints(samples: List<Float>): List<ChartPoint> {
-    if (samples.isEmpty()) return emptyList()
-    val min = samples.min()
-    val max = samples.max()
+    val finite = samples.filter { it.isFinite() }
+    if (finite.isEmpty()) return emptyList()
+    val min = finite.min()
+    val max = finite.max()
     val range = max - min
-    return samples.mapIndexed { index, value ->
-        val x = if (samples.size <= 1) 0.5f else index.toFloat() / (samples.size - 1)
+    return finite.mapIndexed { index, value ->
+        val x = if (finite.size <= 1) 0.5f else index.toFloat() / (finite.size - 1)
         val y = if (range < 0.0001f) 0.5f else (value - min) / range
         ChartPoint(x = x, y = y)
     }
@@ -119,7 +134,11 @@ fun WaveChart(
         animatable.animateTo(1f, animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow))
     }
 
-    Column(modifier.fillMaxWidth()) {
+    Column(
+        modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = chartContentDescription(label, value, samples)
+        },
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

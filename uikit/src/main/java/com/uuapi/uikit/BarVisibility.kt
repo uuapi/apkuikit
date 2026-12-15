@@ -30,30 +30,33 @@ class BottomBarVisibility internal constructor(private val thresholdPx: Float) {
 
     val connection: NestedScrollConnection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            val dy = consumed.y
-            if (dy == 0f) return Offset.Zero
-            if (dy < 0f) {
-                // Content moved up (reading further): hide after the threshold.
-                accumulated = if (visible) accumulated + dy else 0f
-                if (visible && -accumulated >= thresholdPx) {
-                    visible = false
-                    accumulated = 0f
-                }
-            } else {
-                // Content moved down (back towards the top): reveal again.
-                accumulated = if (!visible) accumulated + dy else 0f
-                if (!visible && accumulated >= thresholdPx) {
-                    visible = true
-                    accumulated = 0f
-                }
-            }
+            accumulate(consumed.y)
             return Offset.Zero
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            // A fling should not carry partial accumulation into the next gesture.
+            // The consumed fling distance participates in the same threshold as the finger drag.
+            // Previously it was discarded, so a fast flick could never hide the bar.
+            accumulate(consumed.y)
             accumulated = 0f
             return Velocity.Zero
+        }
+    }
+
+    internal fun accumulate(dy: Float) {
+        if (dy == 0f) return
+        if (dy < 0f) {
+            accumulated = if (visible) accumulated + dy else 0f
+            if (visible && -accumulated >= thresholdPx) {
+                visible = false
+                accumulated = 0f
+            }
+        } else {
+            accumulated = if (!visible) accumulated + dy else 0f
+            if (!visible && accumulated >= thresholdPx) {
+                visible = true
+                accumulated = 0f
+            }
         }
     }
 

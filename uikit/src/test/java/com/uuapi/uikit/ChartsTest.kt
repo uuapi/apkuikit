@@ -33,6 +33,26 @@ class ChartsTest {
     }
 
     @Test
+    fun nonFiniteSamplesAreIgnored() {
+        val points = normalizePoints(listOf(0f, Float.NaN, 10f, Float.POSITIVE_INFINITY))
+        assertEquals(2, points.size)
+        assertEquals(listOf(0f, 1f), points.map { it.y })
+        assertTrue(points.all { it.x.isFinite() && it.y.isFinite() })
+    }
+
+    @Test
+    fun allNonFiniteSamplesProduceNoPoints() {
+        assertTrue(normalizePoints(listOf(Float.NaN, Float.NEGATIVE_INFINITY)).isEmpty())
+    }
+
+    @Test
+    fun accessibilityDescriptionIncludesValueCountAndTrend() {
+        assertEquals("请求：12，3 个有效采样点，趋势上升", chartContentDescription("请求", "12", listOf(1f, 2f, 3f)))
+        assertEquals("请求：2，2 个有效采样点，趋势下降", chartContentDescription("请求", "2", listOf(3f, 1f)))
+        assertEquals("请求：2，1 个有效采样点，趋势样本不足", chartContentDescription("请求", "2", listOf(1f)))
+    }
+
+    @Test
     fun interpolationBlendsPreviousAndCurrentPoints() {
         val previous = normalizePoints(listOf(0f, 10f))
         val current = normalizePoints(listOf(10f, 0f))

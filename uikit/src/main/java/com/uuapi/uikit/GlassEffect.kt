@@ -68,6 +68,10 @@ fun Modifier.glassEffect(
     liquidState: LiquidState? = null,
     glassAlpha: Float = 1f,
 ): Modifier {
+    val safeBlur = blurStrength.coerceIn(0f, 1f)
+    val safeTransparency = transparency.coerceIn(0f, 1f)
+    val safeHighlight = highlightStrength.coerceIn(0f, 1f)
+    val safeAlpha = glassAlpha.coerceIn(0f, 1f)
     val isDarkTheme = !(MaterialTheme.colorScheme.background.luminance() > 0.5f)
     val density = LocalDensity.current
     val oneDp = with(density) { 1.dp.toPx() }
@@ -75,24 +79,24 @@ fun Modifier.glassEffect(
     val oneAndHalfDp = with(density) { 1.5.dp.toPx() }
     val fourDp = with(density) { 4.dp.toPx() }
     val eightDp = with(density) { 8.dp.toPx() }
-    val glassBaseColor = glassFilmColor(transparency).let { it.copy(alpha = it.alpha * glassAlpha) }
+    val glassBaseColor = glassFilmColor(safeTransparency).let { it.copy(alpha = it.alpha * safeAlpha) }
     val borderColor = if (isDarkTheme) {
-        Color.White.copy(alpha = 0.08f * highlightStrength * glassAlpha)
+        Color.White.copy(alpha = 0.08f * safeHighlight * safeAlpha)
     } else {
-        Color.White.copy(alpha = 0.25f * highlightStrength * glassAlpha)
+        Color.White.copy(alpha = 0.25f * safeHighlight * safeAlpha)
     }
 
     var modifier: Modifier = this.clip(shape)
     if (isRealTimeBlurAvailable() && liquidState != null) {
-        val blurAmount = (blurStrength * 20f).dp
+        val blurAmount = (safeBlur * 20f).dp
         modifier = modifier.liquid(liquidState) {
             this.shape = shape
             this.frost = blurAmount.coerceIn(8.dp, 20.dp)
-            this.curve = if (isDarkTheme) 0.34f + blurStrength * 0.10f else 0.40f + blurStrength * 0.10f
-            this.refraction = if (isDarkTheme) 0.07f + blurStrength * 0.06f else 0.10f + blurStrength * 0.08f
-            this.dispersion = if (isDarkTheme) 0.16f + blurStrength * 0.08f else 0.20f + blurStrength * 0.10f
-            this.saturation = if (isDarkTheme) 0.38f + blurStrength * 0.12f else 0.48f + blurStrength * 0.14f
-            this.contrast = if (isDarkTheme) 1.7f + blurStrength * 0.2f else 1.55f + blurStrength * 0.2f
+            this.curve = if (isDarkTheme) 0.34f + safeBlur * 0.10f else 0.40f + safeBlur * 0.10f
+            this.refraction = if (isDarkTheme) 0.07f + safeBlur * 0.06f else 0.10f + safeBlur * 0.08f
+            this.dispersion = if (isDarkTheme) 0.16f + safeBlur * 0.08f else 0.20f + safeBlur * 0.10f
+            this.saturation = if (isDarkTheme) 0.38f + safeBlur * 0.12f else 0.48f + safeBlur * 0.14f
+            this.contrast = if (isDarkTheme) 1.7f + safeBlur * 0.2f else 1.55f + safeBlur * 0.2f
         }
     }
     modifier = modifier.drawBehind {
@@ -103,9 +107,9 @@ fun Modifier.glassEffect(
         // plain rects and stay correct for capsules, rounded rectangles and circles alike.
         drawRect(color = glassBaseColor, topLeft = Offset.Zero, size = Size(w, h))
 
-        val glassHighAlpha = if (isDarkTheme) 0.05f + 0.10f * highlightStrength else 0.08f + 0.18f * highlightStrength
-        val glassLowAlpha = if (isDarkTheme) 0.01f + 0.04f * highlightStrength else 0.03f + 0.08f * highlightStrength
-        val baseAlpha = (0.45f + (1f - transparency) * 0.35f) * glassAlpha
+        val glassHighAlpha = if (isDarkTheme) 0.05f + 0.10f * safeHighlight else 0.08f + 0.18f * safeHighlight
+        val glassLowAlpha = if (isDarkTheme) 0.01f + 0.04f * safeHighlight else 0.03f + 0.08f * safeHighlight
+        val baseAlpha = (0.45f + (1f - safeTransparency) * 0.35f) * safeAlpha
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
@@ -120,7 +124,7 @@ fun Modifier.glassEffect(
         )
 
         if (enableSpecular) {
-            val specularAlpha = (if (isDarkTheme) 0.10f + 0.12f * highlightStrength else 0.25f + 0.25f * highlightStrength) * glassAlpha
+            val specularAlpha = (if (isDarkTheme) 0.10f + 0.12f * safeHighlight else 0.25f + 0.25f * safeHighlight) * safeAlpha
             drawRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(Color.Transparent, Color.White.copy(alpha = specularAlpha), Color.Transparent),
@@ -133,7 +137,7 @@ fun Modifier.glassEffect(
         }
 
         if (enableInnerGlow) {
-            val glowAlpha = (if (isDarkTheme) 0.02f + 0.04f * highlightStrength else 0.04f + 0.08f * highlightStrength) * glassAlpha
+            val glowAlpha = (if (isDarkTheme) 0.02f + 0.04f * safeHighlight else 0.04f + 0.08f * safeHighlight) * safeAlpha
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(Color.Transparent, Color.White.copy(alpha = glowAlpha)),

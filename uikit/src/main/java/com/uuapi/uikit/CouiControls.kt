@@ -1,5 +1,6 @@
 package com.uuapi.uikit
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,8 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -68,6 +71,7 @@ import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.Text as MochiText
 import ui.feice.mochi.theme.LocalContentColor as MochiContentColor
 import ui.feice.mochi.theme.MochiTheme as MochiDesignTheme
+import ui.feice.mochi.theme.MochiIcon
 
 /**
  * Bridging layer between the five design languages:
@@ -437,10 +441,23 @@ fun StyleButton(
     }
 }
 
+private fun mochiIconKey(resourceName: String): String {
+    val name = resourceName.removePrefix("ic_").replace('_', '-')
+    return when (name) {
+        "brightness" -> "sun"
+        "dashboard" -> "layout-dashboard"
+        "apps" -> "grid-2x2"
+        "timeline" -> "chart-no-axes-combined"
+        "settings" -> "settings"
+        "check" -> "check"
+        else -> name
+    }
+}
+
 /**
- * Skin-aware icon: COUI uses CouiIcon, MIUIX uses MiuixIcon and the remaining skins use a
- * Material icon tinted with the mapped palette. Passing [Color.Unspecified] picks the skin's
- * natural row-icon tint (Mochi primary accent, otherwise Material onSurfaceVariant).
+ * Skin-aware icon: COUI uses CouiIcon, MIUIX uses MiuixIcon, Mochi uses its real symbol renderer
+ * with Lucide keys (custom host drawables use a tinted Image fallback), and Material uses Icon.
+ * Passing [Color.Unspecified] picks the skin's natural row-icon tint.
  */
 @Composable
 fun StyleIcon(
@@ -469,7 +486,26 @@ fun StyleIcon(
             tint = resolved,
             modifier = modifier,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING, UiStyle.MATERIAL -> Icon(
+        UiStyle.MOCHI, UiStyle.NOTHING -> {
+            val context = LocalContext.current
+            val resourceName = runCatching { context.resources.getResourceEntryName(icon) }.getOrDefault("")
+            val key = mochiIconKey(resourceName)
+            MochiIcon(
+                key = key,
+                contentDescription = contentDescription,
+                tint = resolved,
+                modifier = modifier,
+            ) { fallbackModifier ->
+                // Custom host drawables remain supported without falling back to a Material Icon.
+                Image(
+                    painter = painterResource(icon),
+                    contentDescription = contentDescription,
+                    colorFilter = ColorFilter.tint(resolved),
+                    modifier = fallbackModifier,
+                )
+            }
+        }
+        UiStyle.MATERIAL -> Icon(
             painter = painterResource(icon),
             contentDescription = contentDescription,
             tint = resolved,

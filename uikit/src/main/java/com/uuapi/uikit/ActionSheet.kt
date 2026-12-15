@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.folkPressScale
 import com.uuapi.uikit.theme.styleDialogShape
+import com.uuapi.uikit.theme.UiStyle
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.MochiSheetScaffold
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 private const val MaxActionsPerRow = 4
 
@@ -57,6 +63,33 @@ fun ActionBottomSheet(
     actions: List<SheetAction>,
     onDismiss: () -> Unit,
 ) {
+    val style = LocalUiStyle.current
+    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+        val sheetState = rememberMochiSheetState()
+        LaunchedEffect(Unit) { sheetState.show() }
+        MochiSheet(state = sheetState, onDismiss = onDismiss) {
+            MochiSheetScaffold(header = { MochiSheetHeader(title = title) }) {
+                actions.chunked(MaxActionsPerRow).forEachIndexed { rowIndex, rowActions ->
+                    if (rowIndex > 0) Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowActions.forEach { action ->
+                            SheetActionCell(
+                                action = action,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    sheetState.hide()
+                                    onDismiss()
+                                    action.onClick()
+                                },
+                            )
+                        }
+                        repeat(MaxActionsPerRow - rowActions.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         shape = styleDialogShape(LocalUiStyle.current),

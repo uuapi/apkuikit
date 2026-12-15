@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -36,162 +39,178 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import com.uuapi.uikit.theme.LocalUiStyle
-import com.uuapi.uikit.theme.styleDialogShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.uuapi.uikit.theme.LocalUiStyle
+import com.uuapi.uikit.theme.UiStyle
+import com.uuapi.uikit.theme.styleDialogShape
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
 
 /** One page of [FirstRunGuide]. */
-data class GuideStep(
-    val icon: Int,
-    val title: String,
-    val lines: List<String>,
-)
+data class GuideStep(val icon: Int, val title: String, val lines: List<String>)
 
-/**
- * A skippable multi-page welcome dialog. Page transitions slide
- * horizontally with AnimatedContent; every page shows a tinted icon, a title and a short list.
- */
+/** A skippable multi-page welcome dialog which scrolls on short screens and at large font scales. */
 @Composable
-fun FirstRunGuide(
-    steps: List<GuideStep>,
-    onDismiss: () -> Unit,
-    startLabel: String = "开始使用",
-) {
+fun FirstRunGuide(steps: List<GuideStep>, onDismiss: () -> Unit, startLabel: String = "开始使用") {
     if (steps.isEmpty()) return
     var page by rememberSaveable { mutableIntStateOf(0) }
+    val safePage = page.coerceIn(0, steps.lastIndex)
+    if (page != safePage) page = safePage
     val last = steps.lastIndex
 
+    if (LocalUiStyle.current == UiStyle.MOCHI || LocalUiStyle.current == UiStyle.NOTHING) {
+        MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel)
+        return
+    }
+
     Dialog(
-        onDismissRequest = {
-            if (page > 0) page-- else onDismiss()
-        },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnClickOutside = false,
-        ),
+        onDismissRequest = { if (safePage > 0) page-- else onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
         Box(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp, 16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Surface(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+                modifier = Modifier.widthIn(max = 480.dp),
                 shape = styleDialogShape(LocalUiStyle.current),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 0.dp,
             ) {
-                Column(Modifier.padding(28.dp)) {
+                Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(28.dp)) {
                     AnimatedContent(
-                        targetState = page,
+                        targetState = safePage,
                         transitionSpec = {
                             val forward = targetState > initialState
-                            (
-                                slideInHorizontally(tween(280)) { width -> if (forward) width else -width } +
-                                    fadeIn(tween(220))
-                                ) togetherWith (
-                                slideOutHorizontally(tween(240)) { width -> if (forward) -width else width } +
-                                    fadeOut(tween(180))
-                                )
+                            (slideInHorizontally(tween(280)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
+                                (slideOutHorizontally(tween(240)) { if (forward) -it else it } + fadeOut(tween(180)))
                         },
                         label = "guidePage",
-                    ) { current ->
-                        val step = steps[current.coerceIn(0, last)]
-                        Column(
-                            Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Box(
-                                Modifier.size(76.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                StyleIcon(
-                                    icon = step.icon,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(34.dp),
-                                )
-                            }
-                            Spacer(Modifier.height(20.dp))
-                            UiKitText(
-                                text = step.title,
-                                role = UiTextRole.GuideTitle,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Column(
-                                Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                step.lines.forEach { line ->
-                                    UiKitText(
-                                        text = line,
-                                        role = UiTextRole.GuideBody,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Start,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(24.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        repeat(steps.size) { index ->
-                            val active = index == page
-                            Box(
-                                Modifier
-                                    .padding(horizontal = 3.dp)
-                                    .height(8.dp)
-                                    .width(if (active) 24.dp else 8.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (active) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.outlineVariant,
-                                    ),
-                            )
-                        }
-                    }
+                    ) { current -> GuidePageBody(steps[current]) }
+                    GuideDots(steps.size, safePage)
                     Spacer(Modifier.height(18.dp))
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (page > 0) {
-                            TextButton(onClick = { page-- }) { UiKitText("上一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary) }
-                        } else {
-                            Spacer(Modifier.width(64.dp))
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            TextButton(onClick = onDismiss) { UiKitText("跳过", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary) }
-                            if (page < last) {
-                                TextButton(onClick = { page++ }) { UiKitText("下一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary) }
-                            } else {
-                                StyleButton(
-                                    text = startLabel,
-                                    onClick = onDismiss,
-                                    primary = true,
-                                )
-                            }
-                        }
-                    }
+                    GuideButtons(safePage, last, startLabel, { page = it }, onDismiss)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MochiFirstRunGuide(
+    steps: List<GuideStep>,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    startLabel: String,
+) {
+    val step = steps[page]
+    MochiDialog(
+        visible = true,
+        onDismissRequest = { if (page > 0) onPageChange(page - 1) else onDismiss() },
+        title = step.title,
+        actions = persistentListOf<MochiDialogAction>(),
+        icon = {
+            Box(
+                Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
+            }
+        },
+        dismissOnOutsideTap = false,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            step.lines.forEach { line ->
+                UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            GuideDots(steps.size, page)
+            GuideButtons(page, steps.lastIndex, startLabel, onPageChange, onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun GuidePageBody(step: GuideStep) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(34.dp))
+        }
+        Spacer(Modifier.height(20.dp))
+        UiKitText(step.title, UiTextRole.GuideTitle, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            step.lines.forEach { line ->
+                UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideDots(count: Int, page: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { index ->
+            val active = index == page
+            Box(
+                Modifier.padding(horizontal = 3.dp).height(8.dp).width(if (active) 24.dp else 8.dp)
+                    .clip(CircleShape)
+                    .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GuideButtons(
+    page: Int,
+    last: Int,
+    startLabel: String,
+    onPageChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val mochi = LocalUiStyle.current == UiStyle.MOCHI || LocalUiStyle.current == UiStyle.NOTHING
+    if (mochi) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            if (page > 0) StyleButton("上一步", { onPageChange(page - 1) })
+            StyleButton("跳过", onDismiss)
+            if (page < last) StyleButton("下一步", { onPageChange(page + 1) }, primary = true)
+            else StyleButton(startLabel, onDismiss, primary = true)
+        }
+        return
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        if (page > 0) {
+            TextButton(onClick = { onPageChange(page - 1) }) {
+                UiKitText("上一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
+            }
+        } else Spacer(Modifier.width(64.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = onDismiss) {
+                UiKitText("跳过", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
+            }
+            if (page < last) {
+                TextButton(onClick = { onPageChange(page + 1) }) {
+                    UiKitText("下一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
+                }
+            } else StyleButton(startLabel, onDismiss, primary = true)
         }
     }
 }
