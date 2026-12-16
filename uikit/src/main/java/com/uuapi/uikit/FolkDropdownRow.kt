@@ -171,9 +171,6 @@ fun FolkDropdownRow(
             MochiItem(
                 label = label,
                 checked = index == selectedIndex,
-                icon = if (index == selectedIndex) {
-                    { tint -> StyleIcon(R.drawable.ic_check, null, tint = tint, modifier = Modifier.size(18.dp)) }
-                } else null,
             )
         }.toImmutableList()
         MochiListRow(
