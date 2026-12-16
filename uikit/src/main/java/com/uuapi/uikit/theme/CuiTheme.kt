@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.annotation.StringRes
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.itos.coui.shape.CouiShape
+import com.uuapi.uikit.R
 
 /**
  * Five selectable design languages drawn on top of one palette engine:
@@ -40,6 +42,16 @@ enum class UiStyle(val key: String, val label: String, val description: String) 
     MOCHI("mochi", "Mochi", "Mochi Compose：iOS 26 液态玻璃材质 + Expressive 动效"),
     NOTHING("nothing", "Nothing", "Mochi Nothing 外观：Nothing OS 点阵、黑白与红色强调"),
     MATERIAL("material", "Material", "系统原生 Material 3 组件与外观");
+
+    @get:StringRes
+    val descriptionRes: Int
+        get() = when (this) {
+            COUI -> R.string.uikit_style_coui_desc
+            MIUIX -> R.string.uikit_style_miuix_desc
+            MOCHI -> R.string.uikit_style_mochi_desc
+            NOTHING -> R.string.uikit_style_nothing_desc
+            MATERIAL -> R.string.uikit_style_material_desc
+        }
 
     companion object {
         fun from(key: String?): UiStyle = entries.firstOrNull { it.key == key } ?: COUI

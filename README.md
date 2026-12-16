@@ -133,14 +133,14 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.3.8")
+    implementation("com.github.uuapi:uikit:0.3.9")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.8 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.8` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.9 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.9` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 
 ### 2. 最小页面
 
@@ -380,20 +380,20 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.8
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.9
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.3.8
-Maven Local：         com.github.uuapi.uikit:uikit:0.3.8
+JitPack（推荐）：       com.github.uuapi:uikit:0.3.9
+Maven Local：         com.github.uuapi.uikit:uikit:0.3.9
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.8>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.9>
 
 ---
 
@@ -409,11 +409,19 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.8>
 - **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.3.8 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.3.9 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.3.9
+
+- **资源化文案**：为配色模式、调色板说明、颜色规格、对比度、五套皮肤说明、状态等级与 15 个主色新增中英文 Android 字符串资源，并提供稳定资源 ID；旧 `label` / `description` 属性保留兼容。
+- **读屏标签**：`KeyColorSwatch` 默认读取本地化主色名称；示例状态标签与外观选项改用资源文案。
+- **Compose UI 测试**：新增仪器化语义测试，覆盖底栏页签、主色色板与图表读屏；CI 会在 Android 模拟器上实际执行。
+- **CI**：加入 Compose UI 测试 APK 构建与模拟器执行；原单测、Lint、Release/R8 验证保持不变。
+- **原生导航评估**：COUI / MIUIX / Mochi / Material 均有原生导航组件，但依赖宿主 Scaffold/Backdrop 或固定 ImageVector 图标，无法在当前公开 API 下无破坏替换，继续保留统一自定义胶囊栏。
 
 ### 0.3.8
 

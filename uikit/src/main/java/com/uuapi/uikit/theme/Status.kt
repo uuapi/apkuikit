@@ -1,11 +1,13 @@
 package com.uuapi.uikit.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.uuapi.uikit.R
 
 /** Semantic result levels shown by status tags, icons and charts. */
 enum class StatusLevel { OK, WARN, FAIL, UNKNOWN, INFO }
@@ -47,13 +49,23 @@ fun statusColor(level: StatusLevel): Color {
     }
 }
 
-/** Short Chinese label for a status level; UI strings can be replaced by callers if needed. */
+/** Short Chinese label kept for source compatibility; prefer [statusLabelRes] for UI. */
 fun statusLabel(level: StatusLevel): String = when (level) {
     StatusLevel.OK -> "正常"
     StatusLevel.WARN -> "注意"
     StatusLevel.FAIL -> "异常"
     StatusLevel.UNKNOWN -> "无法检测"
     StatusLevel.INFO -> "说明"
+}
+
+/** Localizable resource for a status level. */
+@StringRes
+fun statusLabelRes(level: StatusLevel): Int = when (level) {
+    StatusLevel.OK -> R.string.uikit_status_ok
+    StatusLevel.WARN -> R.string.uikit_status_warn
+    StatusLevel.FAIL -> R.string.uikit_status_fail
+    StatusLevel.UNKNOWN -> R.string.uikit_status_unknown
+    StatusLevel.INFO -> R.string.uikit_status_info
 }
 
 /** Theme-aware accent for a status tag: INFO follows primary, others use the semantic colour. */

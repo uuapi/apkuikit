@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -263,8 +264,10 @@ fun KeyColorSwatch(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentDescription: String? = option.label,
+    contentDescription: String? = null,
 ) {
+    val resolvedDescription = contentDescription
+        ?: if (option.labelRes != 0) stringResource(option.labelRes) else option.label
     val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
     Box(
         modifier
@@ -272,7 +275,7 @@ fun KeyColorSwatch(
         .semantics {
             role = Role.RadioButton
             this.selected = selected
-            if (contentDescription != null) this.contentDescription = contentDescription
+            this.contentDescription = resolvedDescription
         }
         .border(2.dp, ring, CircleShape)
             .padding(4.dp)

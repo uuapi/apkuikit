@@ -63,6 +63,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -108,6 +109,7 @@ import com.uuapi.uikit.theme.StatusLevel
 import com.uuapi.uikit.theme.UiStyle
 import com.uuapi.uikit.theme.folkPressScale
 import com.uuapi.uikit.theme.statusColor
+import com.uuapi.uikit.theme.statusLabelRes
 import com.uuapi.uikit.theme.stylePress
 import com.uuapi.uikit.theme.styleShapeLg
 import com.uuapi.uikit.theme.styleShapeTile
@@ -481,10 +483,10 @@ private fun ComponentsTab(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StatusTag("正常", StatusLevel.OK)
-                    StatusTag("注意", StatusLevel.WARN)
-                    StatusTag("异常", StatusLevel.FAIL)
-                    StatusTag("无法检测", StatusLevel.UNKNOWN)
+                    StatusTag(stringResource(statusLabelRes(StatusLevel.OK)), StatusLevel.OK)
+                    StatusTag(stringResource(statusLabelRes(StatusLevel.WARN)), StatusLevel.WARN)
+                    StatusTag(stringResource(statusLabelRes(StatusLevel.FAIL)), StatusLevel.FAIL)
+                    StatusTag(stringResource(statusLabelRes(StatusLevel.UNKNOWN)), StatusLevel.UNKNOWN)
                 }
                 RowDivider()
                 Row(
@@ -698,7 +700,7 @@ private fun AppearanceTab(
                 FolkDropdownRow(
                     title = "皮肤",
                     value = appearance.uiStyle.label,
-                    summary = appearance.uiStyle.description,
+                    summary = stringResource(appearance.uiStyle.descriptionRes),
                     icon = R.drawable.ic_palette,
                     options = UiStyle.entries.map { it.label },
                     selectedIndex = appearance.uiStyle.ordinal,
@@ -707,14 +709,14 @@ private fun AppearanceTab(
                 RowDivider()
                 FolkDropdownRow(
                     title = "配色模式",
-                    value = appearance.colorMode.label,
+                    value = stringResource(appearance.colorMode.labelRes),
                     summary = if (appearance.colorMode.monet) {
                         "从系统壁纸取色" + if (appearance.colorMode.followsSystem) "并跟随系统深浅色" else ""
                     } else {
                         "用主色种子生成配色"
                     },
                     icon = R.drawable.ic_brightness,
-                    options = ColorMode.entries.map { it.label },
+                    options = ColorMode.entries.map { stringResource(it.labelRes) },
                     selectedIndex = appearance.colorMode.ordinal,
                     onSelect = { onAppearanceChange(appearance.copy(colorMode = ColorMode.entries[it])) },
                 )
@@ -747,7 +749,7 @@ private fun AppearanceTab(
                 FolkDropdownRow(
                     title = "调色板样式",
                     value = appearance.paletteStyle.label,
-                    summary = appearance.paletteStyle.description,
+                    summary = stringResource(appearance.paletteStyle.descriptionRes),
                     icon = R.drawable.ic_palette,
                     options = PaletteStyleOption.entries.map { it.label },
                     selectedIndex = appearance.paletteStyle.ordinal,
@@ -756,22 +758,22 @@ private fun AppearanceTab(
                 RowDivider()
                 FolkDropdownRow(
                     title = "颜色规格",
-                    value = appearance.colorSpec.label,
+                    value = stringResource(appearance.colorSpec.labelRes),
                     summary = if (appearance.colorSpec == ColorSpecOption.SPEC_2025 && !appearance.paletteStyle.supportsSpec2025) {
                         "M3e 2025 仅支持 TonalSpot / Neutral / Vibrant / Expressive；当前样式会自动回退到 MD3 2021"
                     } else {
-                        appearance.colorSpec.description
+                        stringResource(appearance.colorSpec.descriptionRes)
                     },
-                    options = ColorSpecOption.entries.map { it.label },
+                    options = ColorSpecOption.entries.map { stringResource(it.labelRes) },
                     selectedIndex = appearance.colorSpec.ordinal,
                     onSelect = { onAppearanceChange(appearance.copy(colorSpec = ColorSpecOption.entries[it])) },
                 )
                 RowDivider()
                 FolkDropdownRow(
                     title = "对比度",
-                    value = appearance.contrast.label,
+                    value = stringResource(appearance.contrast.labelRes),
                     summary = "对比度越高，文字与控件的明暗差越大",
-                    options = ContrastOption.entries.map { it.label },
+                    options = ContrastOption.entries.map { stringResource(it.labelRes) },
                     selectedIndex = appearance.contrast.ordinal,
                     onSelect = { onAppearanceChange(appearance.copy(contrast = ContrastOption.entries[it])) },
                 )

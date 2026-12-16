@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Color modes -->
+    <string name="uikit_mode_system">跟随系统</string>
+    <string name="uikit_mode_light">浅色</string>
+    <string name="uikit_mode_dark">深色</string>
+    <string name="uikit_mode_monet_system">壁纸取色 · 跟随系统</string>
+    <string name="uikit_mode_monet_light">壁纸取色 · 浅色</string>
+    <string name="uikit_mode_monet_dark">壁纸取色 · 深色</string>
+    <string name="uikit_mode_dark_amoled">AMOLED 纯黑</string>
+
+    <!-- Palette styles -->
+    <string name="uikit_palette_tonal_spot_desc">低饱和、柔和的配色，最接近系统默认</string>
+    <string name="uikit_palette_neutral_desc">接近灰阶，只在关键处带一点颜色</string>
+    <string name="uikit_palette_vibrant_desc">高饱和主色，强调更明显</string>
+    <string name="uikit_palette_expressive_desc">对比更活泼、色相更丰富</string>
+    <string name="uikit_palette_rainbow_desc">多色相组合，主次分明</string>
+    <string name="uikit_palette_fruit_salad_desc">互补色相碰撞，个性鲜明</string>
+    <string name="uikit_palette_monochrome_desc">单一色相，极简克制</string>
+    <string name="uikit_palette_fidelity_desc">尽量保留种子色本身的色相与对比</string>
+    <string name="uikit_palette_content_desc">在种子色与内容可读性之间取平衡</string>
+
+    <!-- Color specs -->
+    <string name="uikit_spec_2021">MD3 2021</string>
+    <string name="uikit_spec_2021_desc">经典 Material Design 3（2021）色彩规范</string>
+    <string name="uikit_spec_2025">M3e 2025</string>
+    <string name="uikit_spec_2025_desc">Material 3 Expressive（2025）色彩规范</string>
+
+    <!-- Contrast -->
+    <string name="uikit_contrast_standard">Standard</string>
+    <string name="uikit_contrast_medium">Medium</string>
+    <string name="uikit_contrast_high">High</string>
+
+    <!-- Design skins -->
+    <string name="uikit_style_coui_desc">COUI-Kit 真库：连续圆角、凝光玻璃、弹性动效（ColorOS 风格）</string>
+    <string name="uikit_style_miuix_desc">Miuix 真库：小米 HyperOS 圆角卡片与弹性控件</string>
+    <string name="uikit_style_mochi_desc">Mochi Compose：iOS 26 液态玻璃材质 + Expressive 动效</string>
+    <string name="uikit_style_nothing_desc">Mochi Nothing 外观：Nothing OS 点阵、黑白与红色强调</string>
+    <string name="uikit_style_material_desc">系统原生 Material 3 组件与外观</string>
+
+    <!-- Status levels -->
+    <string name="uikit_status_ok">正常</string>
+    <string name="uikit_status_warn">注意</string>
+    <string name="uikit_status_fail">异常</string>
+    <string name="uikit_status_unknown">无法检测</string>
+    <string name="uikit_status_info">说明</string>
+
+    <!-- Key colors -->
+    <string name="uikit_key_red">红</string>
+    <string name="uikit_key_pink">粉</string>
+    <string name="uikit_key_purple">紫</string>
+    <string name="uikit_key_deep_purple">深紫</string>
+    <string name="uikit_key_indigo">靛蓝</string>
+    <string name="uikit_key_blue">蓝</string>
+    <string name="uikit_key_cyan">青</string>
+    <string name="uikit_key_teal">蓝绿</string>
+    <string name="uikit_key_green">绿</string>
+    <string name="uikit_key_yellow">黄</string>
+    <string name="uikit_key_amber">琥珀</string>
+    <string name="uikit_key_orange">橙</string>
+    <string name="uikit_key_brown">棕</string>
+    <string name="uikit_key_blue_gray">蓝灰</string>
+    <string name="uikit_key_sakura">樱花</string>
+</resources>

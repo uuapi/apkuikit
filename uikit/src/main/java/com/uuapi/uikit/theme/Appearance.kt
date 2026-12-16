@@ -1,8 +1,10 @@
 package com.uuapi.uikit.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.PaletteStyle
+import com.uuapi.uikit.R
 import com.materialkolor.dynamiccolor.ColorSpec
 
 /**
@@ -27,6 +29,18 @@ enum class ColorMode(
     MONET_DARK("monet_dark", "壁纸取色 · 深色", followsSystem = false, forcedDark = true, amoled = false, monet = true),
     DARK_AMOLED("dark_amoled", "AMOLED 纯黑", followsSystem = false, forcedDark = true, amoled = true, monet = false);
 
+    @get:StringRes
+    val labelRes: Int
+        get() = when (this) {
+            SYSTEM -> R.string.uikit_mode_system
+            LIGHT -> R.string.uikit_mode_light
+            DARK -> R.string.uikit_mode_dark
+            MONET_SYSTEM -> R.string.uikit_mode_monet_system
+            MONET_LIGHT -> R.string.uikit_mode_monet_light
+            MONET_DARK -> R.string.uikit_mode_monet_dark
+            DARK_AMOLED -> R.string.uikit_mode_dark_amoled
+        }
+
     companion object {
         fun from(key: String?): ColorMode = entries.firstOrNull { it.key == key } ?: MONET_SYSTEM
     }
@@ -50,6 +64,20 @@ enum class PaletteStyleOption(val key: String, val label: String, val descriptio
     val supportsSpec2025: Boolean
         get() = this == TONAL_SPOT || this == NEUTRAL || this == VIBRANT || this == EXPRESSIVE
 
+    @get:StringRes
+    val descriptionRes: Int
+        get() = when (this) {
+            TONAL_SPOT -> R.string.uikit_palette_tonal_spot_desc
+            NEUTRAL -> R.string.uikit_palette_neutral_desc
+            VIBRANT -> R.string.uikit_palette_vibrant_desc
+            EXPRESSIVE -> R.string.uikit_palette_expressive_desc
+            RAINBOW -> R.string.uikit_palette_rainbow_desc
+            FRUIT_SALAD -> R.string.uikit_palette_fruit_salad_desc
+            MONOCHROME -> R.string.uikit_palette_monochrome_desc
+            FIDELITY -> R.string.uikit_palette_fidelity_desc
+            CONTENT -> R.string.uikit_palette_content_desc
+        }
+
     companion object {
         fun from(key: String?): PaletteStyleOption = entries.firstOrNull { it.key == key } ?: TONAL_SPOT
     }
@@ -63,6 +91,20 @@ enum class ColorSpecOption(val key: String, val label: String, val description: 
     fun toMaterialKolor(): ColorSpec.SpecVersion =
         runCatching { ColorSpec.SpecVersion.valueOf(key) }.getOrDefault(ColorSpec.SpecVersion.SPEC_2025)
 
+    @get:StringRes
+    val labelRes: Int
+        get() = when (this) {
+            SPEC_2021 -> R.string.uikit_spec_2021
+            SPEC_2025 -> R.string.uikit_spec_2025
+        }
+
+    @get:StringRes
+    val descriptionRes: Int
+        get() = when (this) {
+            SPEC_2021 -> R.string.uikit_spec_2021_desc
+            SPEC_2025 -> R.string.uikit_spec_2025_desc
+        }
+
     companion object {
         fun from(key: String?): ColorSpecOption = entries.firstOrNull { it.key == key } ?: SPEC_2025
     }
@@ -74,33 +116,41 @@ enum class ContrastOption(val key: String, val label: String, val level: Double)
     MEDIUM("MEDIUM", "Medium", 0.5),
     HIGH("HIGH", "High", 1.0);
 
+    @get:StringRes
+    val labelRes: Int
+        get() = when (this) {
+            STANDARD -> R.string.uikit_contrast_standard
+            MEDIUM -> R.string.uikit_contrast_medium
+            HIGH -> R.string.uikit_contrast_high
+        }
+
     companion object {
         fun from(key: String?): ContrastOption = entries.firstOrNull { it.key == key } ?: STANDARD
     }
 }
 
 /** A seed colour swatch (the 15 Material key colours). */
-data class KeyColor(val argb: Int, val label: String) {
+data class KeyColor(val argb: Int, val label: String, @StringRes val labelRes: Int = 0) {
     val color: Color get() = Color(argb)
 }
 
 object KeyColors {
     val all: List<KeyColor> = listOf(
-        KeyColor(0xFFF44336.toInt(), "红"),
-        KeyColor(0xFFE91E63.toInt(), "粉"),
-        KeyColor(0xFF9C27B0.toInt(), "紫"),
-        KeyColor(0xFF673AB7.toInt(), "深紫"),
-        KeyColor(0xFF3F51B5.toInt(), "靛蓝"),
-        KeyColor(0xFF2196F3.toInt(), "蓝"),
-        KeyColor(0xFF00BCD4.toInt(), "青"),
-        KeyColor(0xFF009688.toInt(), "蓝绿"),
-        KeyColor(0xFF4FAF50.toInt(), "绿"),
-        KeyColor(0xFFFFEB3B.toInt(), "黄"),
-        KeyColor(0xFFFFC107.toInt(), "琥珀"),
-        KeyColor(0xFFFF9800.toInt(), "橙"),
-        KeyColor(0xFF795548.toInt(), "棕"),
-        KeyColor(0xFF607D8F.toInt(), "蓝灰"),
-        KeyColor(0xFFFF9CA8.toInt(), "樱花"),
+        KeyColor(0xFFF44336.toInt(), "红", R.string.uikit_key_red),
+        KeyColor(0xFFE91E63.toInt(), "粉", R.string.uikit_key_pink),
+        KeyColor(0xFF9C27B0.toInt(), "紫", R.string.uikit_key_purple),
+        KeyColor(0xFF673AB7.toInt(), "深紫", R.string.uikit_key_deep_purple),
+        KeyColor(0xFF3F51B5.toInt(), "靛蓝", R.string.uikit_key_indigo),
+        KeyColor(0xFF2196F3.toInt(), "蓝", R.string.uikit_key_blue),
+        KeyColor(0xFF00BCD4.toInt(), "青", R.string.uikit_key_cyan),
+        KeyColor(0xFF009688.toInt(), "蓝绿", R.string.uikit_key_teal),
+        KeyColor(0xFF4FAF50.toInt(), "绿", R.string.uikit_key_green),
+        KeyColor(0xFFFFEB3B.toInt(), "黄", R.string.uikit_key_yellow),
+        KeyColor(0xFFFFC107.toInt(), "琥珀", R.string.uikit_key_amber),
+        KeyColor(0xFFFF9800.toInt(), "橙", R.string.uikit_key_orange),
+        KeyColor(0xFF795548.toInt(), "棕", R.string.uikit_key_brown),
+        KeyColor(0xFF607D8F.toInt(), "蓝灰", R.string.uikit_key_blue_gray),
+        KeyColor(0xFFFF9CA8.toInt(), "樱花", R.string.uikit_key_sakura),
     )
     const val DEFAULT_SEED: Int = 0xFF4338CA.toInt()
 }
