@@ -23,6 +23,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,8 @@ import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.folkPressScale
 import com.uuapi.uikit.theme.styleDialogShape
 import com.uuapi.uikit.theme.UiStyle
+import com.itos.coui.sheet.BottomSheet as CouiBottomSheet
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSheet
@@ -73,30 +76,66 @@ fun ActionBottomSheet(
         LaunchedEffect(Unit) { sheetState.show() }
         MochiSheet(state = sheetState, onDismiss = onDismiss) {
             MochiSheetScaffold(header = { MochiSheetHeader(title = title) }) {
-                actions.chunked(MaxActionsPerRow).forEachIndexed { rowIndex, rowActions ->
-                    if (rowIndex > 0) Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowActions.forEach { action ->
-                            SheetActionCell(
-                                action = action,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    sheetState.hide()
-                                    onDismiss()
-                                    action.onClick()
-                                },
-                            )
-                        }
-                        repeat(MaxActionsPerRow - rowActions.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+                SheetActionRows(
+                    actions = actions,
+                    onAction = { action ->
+                        sheetState.hide()
+                        onDismiss()
+                        action.onClick()
+                    },
+                )
             }
         }
         return
     }
+    if (style == UiStyle.COUI) {
+        val visible = remember { mutableStateOf(true) }
+        CouiBottomSheet(
+            visible = visible,
+            onDismissRequest = onDismiss,
+            titleContent = {
+                UiKitText(
+                    text = title,
+                    role = UiTextRole.SheetTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                )
+            },
+            content = {
+                SheetActionRows(
+                    actions = actions,
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                    onAction = { action ->
+                        visible.value = false
+                        onDismiss()
+                        action.onClick()
+                    },
+                )
+            },
+        )
+        return
+    }
+    if (style == UiStyle.MIUIX) {
+        WindowBottomSheet(
+            show = true,
+            title = title,
+            onDismissRequest = onDismiss,
+            content = {
+                SheetActionRows(
+                    actions = actions,
+                    modifier = Modifier.fillMaxWidth(),
+                    onAction = { action ->
+                        onDismiss()
+                        action.onClick()
+                    },
+                )
+            },
+        )
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = styleDialogShape(LocalUiStyle.current),
+        shape = styleDialogShape(style),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(
@@ -112,28 +151,40 @@ fun ActionBottomSheet(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             )
             Spacer(Modifier.height(8.dp))
-            // Lay actions out four per row; extra actions wrap into another full-width row instead
-            // of squeezing every cell into one unreadably narrow strip. The sheet scrolls if the
-            // wrapped rows exceed the available height.
-            actions.chunked(MaxActionsPerRow).forEachIndexed { rowIndex, rowActions ->
-                if (rowIndex > 0) Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    rowActions.forEach { action ->
-                        SheetActionCell(
-                            action = action,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                onDismiss()
-                                action.onClick()
-                            },
-                        )
-                    }
-                    repeat(MaxActionsPerRow - rowActions.size) {
-                        Spacer(Modifier.weight(1f))
-                    }
+            SheetActionRows(
+                actions = actions,
+                onAction = { action ->
+                    onDismiss()
+                    action.onClick()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SheetActionRows(
+    actions: List<SheetAction>,
+    onAction: (SheetAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        // Lay actions out four per row; extra actions wrap instead of squeezing every cell.
+        actions.chunked(MaxActionsPerRow).forEachIndexed { rowIndex, rowActions ->
+            if (rowIndex > 0) Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowActions.forEach { action ->
+                    SheetActionCell(
+                        action = action,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onAction(action) },
+                    )
+                }
+                repeat(MaxActionsPerRow - rowActions.size) {
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }

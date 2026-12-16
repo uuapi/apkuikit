@@ -2,6 +2,9 @@ package com.uuapi.uikit
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,17 +24,30 @@ class UiSemanticsTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun themedContent(style: UiStyle = UiStyle.MATERIAL, content: @Composable () -> Unit) {
+    private fun themedContent(
+        style: UiStyle = UiStyle.MATERIAL,
+        dark: Boolean = false,
+        rtl: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
         composeTestRule.setContent {
-            UiKitTheme(
-                appearance = AppearanceSettings(uiStyle = style, colorMode = ColorMode.LIGHT),
-                darkTheme = false,
-                content = content,
-            )
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                UiKitTheme(
+                    appearance = AppearanceSettings(
+                        uiStyle = style,
+                        colorMode = if (dark) ColorMode.DARK else ColorMode.LIGHT,
+                    ),
+                    darkTheme = dark,
+                    content = content,
+                )
+            }
         }
     }
 
-    private fun materialContent(content: @Composable () -> Unit) = themedContent(UiStyle.MATERIAL, content)
+    private fun materialContent(content: @Composable () -> Unit) =
+        themedContent(style = UiStyle.MATERIAL, content = content)
 
     @Test
     fun floatingCapsuleBarExposesTabsAndSelection() {
@@ -70,6 +86,22 @@ class UiSemanticsTest {
         composeTestRule
             .onNodeWithContentDescription("请求：12，3 个有效采样点，趋势上升，范围 1.0–3.0")
             .assertExists()
+    }
+
+    @Test
+    fun rtlDarkFloatingBarKeepsSelectionSemantics() {
+        themedContent(dark = true, rtl = true) {
+            FloatingCapsuleBar(
+                items = listOf(
+                    FloatingNavItem(android.R.drawable.ic_menu_view, "组件"),
+                    FloatingNavItem(android.R.drawable.ic_menu_manage, "设置"),
+                ),
+                selectedIndex = 1,
+                onSelect = {},
+            )
+        }
+        composeTestRule.onNodeWithText("设置").assertIsSelected()
+        composeTestRule.onNodeWithText("组件").assertExists()
     }
 
     @Test

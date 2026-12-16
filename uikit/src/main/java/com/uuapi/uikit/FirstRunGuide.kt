@@ -48,7 +48,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
 import com.uuapi.uikit.theme.styleDialogShape
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.CouiDialogActionStyle
+import com.itos.coui.dialog.CouiDialogPlacement
+import com.itos.coui.dialog.Dialog as CouiDialog
 import kotlinx.collections.immutable.persistentListOf
+import top.yukonga.miuix.kmp.window.WindowDialog
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 
@@ -74,6 +79,14 @@ fun FirstRunGuide(
 
     if (LocalUiStyle.current == UiStyle.MOCHI) {
         MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel, pageDescriptionFormat)
+        return
+    }
+    if (LocalUiStyle.current == UiStyle.COUI) {
+        CouiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel, pageDescriptionFormat)
+        return
+    }
+    if (LocalUiStyle.current == UiStyle.MIUIX) {
+        MiuixFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel, pageDescriptionFormat)
         return
     }
 
@@ -106,6 +119,108 @@ fun FirstRunGuide(
                     GuideButtons(safePage, last, startLabel, previousLabel, skipLabel, nextLabel, { page = it }, onDismiss)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CouiFirstRunGuide(
+    steps: List<GuideStep>,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    startLabel: String,
+    previousLabel: String,
+    skipLabel: String,
+    nextLabel: String,
+    pageDescriptionFormat: (Int, Int) -> String,
+) {
+    val step = steps[page]
+    val last = steps.lastIndex
+    val rows = buildList {
+        if (page == 0) {
+            add(listOf(CouiDialogAction(skipLabel, onClick = onDismiss, style = CouiDialogActionStyle.Transparent)))
+        } else {
+            add(listOf(
+                CouiDialogAction(previousLabel, onClick = { onPageChange(page - 1) }, style = CouiDialogActionStyle.Transparent),
+                CouiDialogAction(skipLabel, onClick = onDismiss, style = CouiDialogActionStyle.Transparent),
+            ))
+        }
+        add(listOf(
+            CouiDialogAction(
+                text = if (page == last) startLabel else nextLabel,
+                onClick = { if (page == last) onDismiss() else onPageChange(page + 1) },
+                style = CouiDialogActionStyle.Primary,
+            ),
+        ))
+    }
+    CouiDialog(
+        onDismissRequest = { if (page > 0) onPageChange(page - 1) else onDismiss() },
+        actionRows = rows,
+        title = step.title,
+        placement = CouiDialogPlacement.Center,
+        content = {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                GuideIcon(step)
+                GuideLines(step)
+                GuideDots(steps.size, page, pageDescriptionFormat)
+            }
+        },
+    )
+}
+
+@Composable
+private fun MiuixFirstRunGuide(
+    steps: List<GuideStep>,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    startLabel: String,
+    previousLabel: String,
+    skipLabel: String,
+    nextLabel: String,
+    pageDescriptionFormat: (Int, Int) -> String,
+) {
+    val step = steps[page]
+    WindowDialog(
+        show = true,
+        title = step.title,
+        onDismissRequest = { if (page > 0) onPageChange(page - 1) else onDismiss() },
+        content = {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                GuideIcon(step)
+                GuideLines(step)
+                GuideDots(steps.size, page, pageDescriptionFormat)
+                Spacer(Modifier.height(8.dp))
+                GuideButtons(page, steps.lastIndex, startLabel, previousLabel, skipLabel, nextLabel, onPageChange, onDismiss)
+            }
+        },
+    )
+}
+
+@Composable
+private fun GuideIcon(step: GuideStep) {
+    Box(
+        Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(34.dp))
+    }
+}
+
+@Composable
+private fun GuideLines(step: GuideStep) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        step.lines.forEach { line ->
+            UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
         }
     }
 }
