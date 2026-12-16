@@ -55,7 +55,14 @@ data class GuideStep(val icon: Int, val title: String, val lines: List<String>)
 
 /** A skippable multi-page welcome dialog which scrolls on short screens and at large font scales. */
 @Composable
-fun FirstRunGuide(steps: List<GuideStep>, onDismiss: () -> Unit, startLabel: String = "开始使用") {
+fun FirstRunGuide(
+    steps: List<GuideStep>,
+    onDismiss: () -> Unit,
+    startLabel: String = "开始使用",
+    previousLabel: String = "上一步",
+    skipLabel: String = "跳过",
+    nextLabel: String = "下一步",
+) {
     if (steps.isEmpty()) return
     var page by rememberSaveable { mutableIntStateOf(0) }
     val safePage = page.coerceIn(0, steps.lastIndex)
@@ -63,7 +70,7 @@ fun FirstRunGuide(steps: List<GuideStep>, onDismiss: () -> Unit, startLabel: Str
     val last = steps.lastIndex
 
     if (LocalUiStyle.current == UiStyle.MOCHI || LocalUiStyle.current == UiStyle.NOTHING) {
-        MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel)
+        MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel)
         return
     }
 
@@ -93,7 +100,7 @@ fun FirstRunGuide(steps: List<GuideStep>, onDismiss: () -> Unit, startLabel: Str
                     ) { current -> GuidePageBody(steps[current]) }
                     GuideDots(steps.size, safePage)
                     Spacer(Modifier.height(18.dp))
-                    GuideButtons(safePage, last, startLabel, { page = it }, onDismiss)
+                    GuideButtons(safePage, last, startLabel, previousLabel, skipLabel, nextLabel, { page = it }, onDismiss)
                 }
             }
         }
@@ -107,6 +114,9 @@ private fun MochiFirstRunGuide(
     onPageChange: (Int) -> Unit,
     onDismiss: () -> Unit,
     startLabel: String,
+    previousLabel: String,
+    skipLabel: String,
+    nextLabel: String,
 ) {
     val step = steps[page]
     MochiDialog(
@@ -132,7 +142,7 @@ private fun MochiFirstRunGuide(
                 UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             GuideDots(steps.size, page)
-            GuideButtons(page, steps.lastIndex, startLabel, onPageChange, onDismiss)
+            GuideButtons(page, steps.lastIndex, startLabel, previousLabel, skipLabel, nextLabel, onPageChange, onDismiss)
         }
     }
 }
@@ -180,6 +190,9 @@ private fun GuideButtons(
     page: Int,
     last: Int,
     startLabel: String,
+    previousLabel: String,
+    skipLabel: String,
+    nextLabel: String,
     onPageChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -189,9 +202,9 @@ private fun GuideButtons(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
-            if (page > 0) StyleButton("上一步", { onPageChange(page - 1) })
-            StyleButton("跳过", onDismiss)
-            if (page < last) StyleButton("下一步", { onPageChange(page + 1) }, primary = true)
+            if (page > 0) StyleButton(previousLabel, { onPageChange(page - 1) })
+            StyleButton(skipLabel, onDismiss)
+            if (page < last) StyleButton(nextLabel, { onPageChange(page + 1) }, primary = true)
             else StyleButton(startLabel, onDismiss, primary = true)
         }
         return
@@ -199,16 +212,16 @@ private fun GuideButtons(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         if (page > 0) {
             TextButton(onClick = { onPageChange(page - 1) }) {
-                UiKitText("上一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
+                UiKitText(previousLabel, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
             }
         } else Spacer(Modifier.width(64.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = onDismiss) {
-                UiKitText("跳过", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
+                UiKitText(skipLabel, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
             }
             if (page < last) {
                 TextButton(onClick = { onPageChange(page + 1) }) {
-                    UiKitText("下一步", UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
+                    UiKitText(nextLabel, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
                 }
             } else StyleButton(startLabel, onDismiss, primary = true)
         }

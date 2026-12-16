@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +62,7 @@ fun FolkDropdownRow(
     leading: (@Composable () -> Unit)? = null,
     leadingSize: Dp = 24.dp,
 ) {
+    validateDropdownState(options.size, selectedIndex)
     var expanded by remember { mutableStateOf(false) }
     val style = LocalUiStyle.current
     val leadingSlot: (@Composable () -> Unit)? = leading ?: icon?.let { { StyleRowIcon(it) } }
@@ -123,6 +125,11 @@ fun FolkDropdownRow(
             onClick = { expanded = true },
         )
     }
+}
+
+internal fun validateDropdownState(optionCount: Int, selectedIndex: Int) {
+    require(optionCount > 0) { "options must not be empty" }
+    require(selectedIndex in 0 until optionCount) { "selectedIndex must be within options.indices" }
 }
 
 @Composable
@@ -188,14 +195,21 @@ private fun DropdownValueAnchor(
 
 /** A seed colour swatch with a selection ring. */
 @Composable
-fun KeyColorSwatch(option: KeyColor, selected: Boolean, onClick: () -> Unit) {
+fun KeyColorSwatch(
+    option: KeyColor,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = option.label,
+) {
     val ring = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent
     Box(
-        Modifier
+        modifier
         .size(44.dp)
         .semantics {
             role = Role.RadioButton
             this.selected = selected
+            if (contentDescription != null) this.contentDescription = contentDescription
         }
         .border(2.dp, ring, CircleShape)
             .padding(4.dp)

@@ -36,15 +36,30 @@ import androidx.compose.ui.unit.dp
 
 internal data class ChartPoint(val x: Float, val y: Float)
 
-internal fun chartContentDescription(label: String, value: String, samples: List<Float>): String {
+/** Overridable accessibility wording so the library is not locked to Chinese screen readers. */
+data class ChartAccessibilityLabels(
+    val insufficientSamples: String = "样本不足",
+    val rising: String = "上升",
+    val falling: String = "下降",
+    val steady: String = "持平",
+    val descriptionFormat: (label: String, value: String, sampleCount: Int, trend: String) -> String =
+        { label, value, count, trend -> "$label：$value，$count 个有效采样点，趋势$trend" },
+)
+
+internal fun chartContentDescription(
+    label: String,
+    value: String,
+    samples: List<Float>,
+    labels: ChartAccessibilityLabels = ChartAccessibilityLabels(),
+): String {
     val finite = samples.filter { it.isFinite() }
     val trend = when {
-        finite.size < 2 -> "样本不足"
-        finite.last() > finite.first() -> "上升"
-        finite.last() < finite.first() -> "下降"
-        else -> "持平"
+        finite.size < 2 -> labels.insufficientSamples
+        finite.last() > finite.first() -> labels.rising
+        finite.last() < finite.first() -> labels.falling
+        else -> labels.steady
     }
-    return "$label：$value，${finite.size} 个有效采样点，趋势$trend"
+    return labels.descriptionFormat(label, value, finite.size, trend)
 }
 
 private const val WaveHeightFraction = 0.85f
@@ -119,6 +134,7 @@ fun WaveChart(
     color: Color,
     modifier: Modifier = Modifier,
     height: Dp = 72.dp,
+    accessibilityLabels: ChartAccessibilityLabels = ChartAccessibilityLabels(),
 ) {
     val animatable = remember { Animatable(0f) }
     var previous by remember { mutableStateOf<List<ChartPoint>>(emptyList()) }
@@ -136,7 +152,7 @@ fun WaveChart(
 
     Column(
         modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = chartContentDescription(label, value, samples)
+            contentDescription = chartContentDescription(label, value, samples, accessibilityLabels)
         },
     ) {
         Row(

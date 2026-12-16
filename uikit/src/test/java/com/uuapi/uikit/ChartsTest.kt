@@ -53,6 +53,19 @@ class ChartsTest {
     }
 
     @Test
+    fun accessibilityDescriptionSupportsCustomWording() {
+        val labels = ChartAccessibilityLabels(
+            insufficientSamples = "Not enough",
+            rising = "Up",
+            falling = "Down",
+            steady = "Flat",
+            descriptionFormat = { label, value, count, trend -> "$label: $value, $count samples, $trend" },
+        )
+        assertEquals("Requests: 12, 3 samples, Up", chartContentDescription("Requests", "12", listOf(1f, 2f, 3f), labels))
+        assertEquals("Requests: 2, 1 samples, Not enough", chartContentDescription("Requests", "2", listOf(1f), labels))
+    }
+
+    @Test
     fun interpolationBlendsPreviousAndCurrentPoints() {
         val previous = normalizePoints(listOf(0f, 10f))
         val current = normalizePoints(listOf(10f, 0f))

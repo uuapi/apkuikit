@@ -11,8 +11,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         // JitPack rewrites mavenCentral() to its own mirror, which may lag new releases
-        // such as Mochi 0.5.0. Keep an independent Central mirror ahead of it.
-        maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
+        // such as Mochi 0.5.0. Keep an independent Central mirror ahead of it, but only
+        // for that group so every other dependency still resolves through the canonical path.
+        maven {
+            url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public")
+            content { includeGroup("io.github.feice11") }
+        }
         mavenCentral()
     }
 }

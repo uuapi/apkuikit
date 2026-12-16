@@ -68,10 +68,10 @@ fun Modifier.glassEffect(
     liquidState: LiquidState? = null,
     glassAlpha: Float = 1f,
 ): Modifier {
-    val safeBlur = blurStrength.coerceIn(0f, 1f)
-    val safeTransparency = transparency.coerceIn(0f, 1f)
-    val safeHighlight = highlightStrength.coerceIn(0f, 1f)
-    val safeAlpha = glassAlpha.coerceIn(0f, 1f)
+    val safeBlur = blurStrength.safeUnit(DEFAULT_BLUR_STRENGTH)
+    val safeTransparency = transparency.safeUnit(DEFAULT_TRANSPARENCY)
+    val safeHighlight = highlightStrength.safeUnit(DEFAULT_HIGHLIGHT_STRENGTH)
+    val safeAlpha = glassAlpha.safeUnit(1f)
     val isDarkTheme = !(MaterialTheme.colorScheme.background.luminance() > 0.5f)
     val density = LocalDensity.current
     val oneDp = with(density) { 1.dp.toPx() }

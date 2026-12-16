@@ -133,14 +133,14 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi.uikit:uikit:0.3.5")
+    implementation("com.github.uuapi.uikit:uikit:0.3.6")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.5 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.5` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.6 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.6` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 
 ### 2. 最小页面
 
@@ -345,7 +345,7 @@ uikit/
 │       ├── Charts.kt                    WaveChart
 │       ├── ActionSheet.kt               底部操作面板
 │       └── FirstRunGuide.kt             首次引导
-│   └── src/test/java/com/uuapi/uikit/  19 项单测：外观、Nothing 色板、图表数据、底栏手势
+│   └── src/test/java/com/uuapi/uikit/  32 项单测：外观、色板、图表、手势、参数边界、API 校验
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -380,7 +380,7 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.5
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.6
 ```
 
 Maven 发布坐标：
@@ -388,11 +388,11 @@ Maven 发布坐标：
 ```text
 groupId:    com.github.uuapi.uikit
 artifactId: uikit
-version:    0.3.5
+version:    0.3.6
 ```
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.5>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.6>
 
 ---
 
@@ -408,19 +408,28 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.5>
 - **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.3.5 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.3.6 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.3.6
+
+- **底栏手势**：fling 改为按独立速度阈值判断，并合并 `consumed` / `available` 速度；不再把 px/s 当作 px 距离参与拖拽阈值，避免轻扫误隐藏。
+- **玻璃参数**：`glassEffect` 对 NaN / Infinity 使用安全默认值，再将所有强度限制到 `[0, 1]`；新增单元测试覆盖非有限输入。
+- **API 边界**：`FolkDropdownRow` 明确拒绝空选项和越界 `selectedIndex`；`KeyColorSwatch` 默认提供颜色标签的读屏描述。
+- **国际化**：`FirstRunGuide` 的上一步/跳过/下一步/开始按钮文案可覆盖；`WaveChart` 的 `ChartAccessibilityLabels` 可覆盖完整读屏描述模板和趋势词。
+- **仓库工程化**：新增 GitHub Actions，自动运行单测、Lint、UiKit Release 与示例 R8 构建；第三方镜像仅解析 `io.github.feice11`，其余依赖继续走 Maven Central。
+- **验证**：单元测试增至 32 项，全部通过；Lint、AAR、示例 Debug/Release 与 R8 构建通过。
 
 ### 0.3.5
 
 - **Mochi 原生整合**：`StyleIcon` 接入 `mochi-icons` / Lucide 符号渲染；`ActionBottomSheet` 使用 `MochiSheet` / `MochiSheetScaffold`；`FirstRunGuide` 使用 `MochiDialog`；`FolkDropdownRow` 使用可控制展开状态的 `MochiDropdown`，不再回退 Material 容器、菜单或图标。
 - **COUI 排版**：`UiKitText` 与 `UiKitStyledText` 基于 COUI 字体度量生成样式，保留调用方传入的字重、对齐和自定义文本样式。
 - **引导适配**：引导内容支持纵向滚动，大字体、小屏和横屏下按钮保持可访问；页面索引在引导步骤变化时自动纠正。
-- **底栏手势**：快速 fling 的已消费距离参与隐藏阈值，不再因结束时清零而失去隐藏机会。
-- **API 与无障碍**：玻璃效果参数限制在有效范围；图表忽略 NaN / Infinity 并提供趋势内容描述；颜色色板补充单选语义；底栏越界索引改为明确报错。
+- **底栏手势**：快速 fling 参与隐藏阈值（0.3.6 已改用正确的速度语义）。
+- **API 与无障碍**：图表忽略 NaN / Infinity 并提供趋势内容描述；颜色色板补充单选语义；底栏越界索引改为明确报错。
 - **验证**：新增底栏手势与图表健壮性测试，共 19 项单元测试；OPD2415 真机验证 Mochi 引导翻页、原生弹层、原生下拉菜单、Nothing 菜单及 1.5 倍字体下 COUI 引导。
 
 ### 0.3.4
