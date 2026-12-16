@@ -515,8 +515,8 @@ fun StyleIcon(
 
 /** Leading/trailing row icon per skin. */
 @Composable
-fun StyleRowIcon(icon: Int, tint: Color = Color.Unspecified) {
-    StyleIcon(icon = icon, contentDescription = null, tint = tint)
+fun StyleRowIcon(icon: Int, tint: Color = Color.Unspecified, modifier: Modifier = Modifier.size(24.dp)) {
+    StyleIcon(icon = icon, contentDescription = null, tint = tint, modifier = modifier)
 }
 
 
