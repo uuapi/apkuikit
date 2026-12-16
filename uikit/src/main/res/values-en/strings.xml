@@ -35,7 +35,6 @@
     <string name="uikit_style_coui_desc">Real COUI-Kit: continuous corners, frosted glass and springy motion</string>
     <string name="uikit_style_miuix_desc">Real Miuix: HyperOS rounded cards and spring controls</string>
     <string name="uikit_style_mochi_desc">Mochi Compose: iOS 26 liquid glass and Expressive motion</string>
-    <string name="uikit_style_nothing_desc">Mochi Nothing: dot matrix, monochrome and red accent</string>
     <string name="uikit_style_material_desc">Stock Material 3 components and appearance</string>
 
     <!-- Status levels -->

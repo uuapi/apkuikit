@@ -59,11 +59,9 @@ dependencies {
     api 'top.yukonga.miuix.kmp:miuix-preference:0.9.4'
     api 'top.yukonga.miuix.kmp:miuix-icons:0.9.4'
 
-    // Mochi Compose (Apache-2.0): iOS 26 liquid glass + MD3 Expressive motion; optional iOS
-    // materials and Nothing OS appearance modules back the MOCHI and NOTHING skins.
+    // Mochi Compose (Apache-2.0): iOS 26 liquid glass + MD3 Expressive motion.
     api 'io.github.feice11:mochi-compose:0.5.0'
     api 'io.github.feice11:mochi-ios:0.5.0'
-    api 'io.github.feice11:mochi-nothing:0.5.0'
     api 'io.github.feice11:mochi-icons:0.5.0'
 
     testImplementation 'junit:junit:4.13.2'
@@ -80,7 +78,7 @@ afterEvaluate {
                 from components.release
                 groupId = 'com.github.uuapi.uikit'
                 artifactId = 'uikit'
-                version = project.findProperty('uikitVersion') ?: '0.3.9'
+                version = project.findProperty('uikitVersion') ?: '0.4.0'
             }
         }
     }

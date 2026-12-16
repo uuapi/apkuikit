@@ -29,18 +29,16 @@ import com.itos.coui.shape.CouiShape
 import com.uuapi.uikit.R
 
 /**
- * Five selectable design languages drawn on top of one palette engine:
+ * Four selectable design languages drawn on top of one palette engine:
  *  - COUI     : ColorOS — real COUI-Kit components (continuous corners, expressive motion).
  *  - MIUIX    : Xiaomi HyperOS — real Miuix components (squircle cards, spring controls).
  *  - MOCHI    : iOS 26-inspired liquid glass + MD3 Expressive motion, backed by Mochi Compose.
- *  - NOTHING   : Nothing OS monochrome / red-accent appearance from Mochi's Nothing module.
  *  - MATERIAL : stock Material 3 look.
  */
 enum class UiStyle(val key: String, val label: String, val description: String) {
     COUI("coui", "COUI", "COUI-Kit 真库：连续圆角、凝光玻璃、弹性动效（ColorOS 风格）"),
     MIUIX("miuix", "MIUIX", "Miuix 真库：小米 HyperOS 圆角卡片与弹性控件"),
     MOCHI("mochi", "Mochi", "Mochi Compose：iOS 26 液态玻璃材质 + Expressive 动效"),
-    NOTHING("nothing", "Nothing", "Mochi Nothing 外观：Nothing OS 点阵、黑白与红色强调"),
     MATERIAL("material", "Material", "系统原生 Material 3 组件与外观");
 
     @get:StringRes
@@ -49,12 +47,14 @@ enum class UiStyle(val key: String, val label: String, val description: String) 
             COUI -> R.string.uikit_style_coui_desc
             MIUIX -> R.string.uikit_style_miuix_desc
             MOCHI -> R.string.uikit_style_mochi_desc
-            NOTHING -> R.string.uikit_style_nothing_desc
             MATERIAL -> R.string.uikit_style_material_desc
         }
 
     companion object {
-        fun from(key: String?): UiStyle = entries.firstOrNull { it.key == key } ?: COUI
+        fun from(key: String?): UiStyle = when (key) {
+            "nothing" -> MOCHI // legacy 0.3.x preference: closest remaining glass skin
+            else -> entries.firstOrNull { it.key == key } ?: COUI
+        }
     }
 }
 
@@ -111,13 +111,6 @@ private fun surfaceSpec(base: Shape, style: UiStyle, dark: Boolean): SurfaceSpec
         pressScale = 0.975f,
         pressLight = 0.08f,
     )
-    UiStyle.NOTHING -> SurfaceSpec(
-        shape = base,
-        glowStrength = 0f,
-        borderAlpha = if (dark) 0.18f else 0.32f,
-        pressScale = 0.975f,
-        pressLight = 0f,
-    )
     UiStyle.MATERIAL -> SurfaceSpec(
         shape = base,
         glowStrength = 0f,
@@ -131,7 +124,7 @@ private fun surfaceSpec(base: Shape, style: UiStyle, dark: Boolean): SurfaceSpec
 fun styleShapeLg(style: UiStyle): Shape = when (style) {
     UiStyle.COUI -> CuiShapes.lg
     UiStyle.MIUIX -> MiuixShapes.lg
-    UiStyle.MOCHI, UiStyle.NOTHING -> RoundedCornerShape(26.dp)
+    UiStyle.MOCHI -> RoundedCornerShape(26.dp)
     UiStyle.MATERIAL -> RoundedCornerShape(16.dp)
 }
 
@@ -139,7 +132,7 @@ fun styleShapeLg(style: UiStyle): Shape = when (style) {
 fun styleDialogShape(style: UiStyle): Shape = when (style) {
     UiStyle.COUI -> CuiShapes.xl
     UiStyle.MIUIX -> RoundedCornerShape(24.dp)
-    UiStyle.MOCHI, UiStyle.NOTHING -> RoundedCornerShape(28.dp)
+    UiStyle.MOCHI -> RoundedCornerShape(28.dp)
     UiStyle.MATERIAL -> RoundedCornerShape(28.dp)
 }
 
@@ -147,7 +140,7 @@ fun styleDialogShape(style: UiStyle): Shape = when (style) {
 fun styleShapeTile(style: UiStyle): Shape = when (style) {
     UiStyle.COUI -> CuiShapes.md
     UiStyle.MIUIX -> MiuixShapes.md
-    UiStyle.MOCHI, UiStyle.NOTHING -> RoundedCornerShape(20.dp)
+    UiStyle.MOCHI -> RoundedCornerShape(20.dp)
     UiStyle.MATERIAL -> RoundedCornerShape(16.dp)
 }
 

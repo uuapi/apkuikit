@@ -25,8 +25,6 @@ import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 import ui.feice.mochi.icons.MochiLucide
 import ui.feice.mochi.ios.iosMaterials
-import ui.feice.mochi.nothing.MochiNothingTheme
-import ui.feice.mochi.nothing.nothingColorScheme
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.ProvideMochiIcons
@@ -197,70 +195,12 @@ private fun ColorScheme.toMochiColors(dark: Boolean): MochiColorScheme = MochiCo
     surfaceContainerHighest = surfaceContainerHighest,
 )
 
-/** Maps the Nothing OS palette onto Material tokens so shared chrome follows the same colours. */
-internal fun MochiColorScheme.toMaterialScheme(): ColorScheme {
-    val base = if (isDark) darkColorScheme() else lightColorScheme()
-    return base.copy(
-        primary = primary,
-        onPrimary = onPrimary,
-        primaryContainer = primaryContainer,
-        onPrimaryContainer = onPrimaryContainer,
-        inversePrimary = inversePrimary,
-        // Material 3 fixed roles also need to follow the Nothing palette; otherwise components
-        // using them (carousel, tooltips, chips, etc.) fall back to the baseline purple family.
-        primaryFixed = primaryContainer,
-        primaryFixedDim = primaryContainer,
-        onPrimaryFixed = onPrimaryContainer,
-        onPrimaryFixedVariant = onPrimaryContainer,
-        secondary = secondary,
-        onSecondary = onSecondary,
-        secondaryContainer = secondaryContainer,
-        onSecondaryContainer = onSecondaryContainer,
-        secondaryFixed = secondaryContainer,
-        secondaryFixedDim = secondaryContainer,
-        onSecondaryFixed = onSecondaryContainer,
-        onSecondaryFixedVariant = onSecondaryContainer,
-        tertiary = tertiary,
-        onTertiary = onTertiary,
-        tertiaryContainer = tertiaryContainer,
-        onTertiaryContainer = onTertiaryContainer,
-        tertiaryFixed = tertiaryContainer,
-        tertiaryFixedDim = tertiaryContainer,
-        onTertiaryFixed = onTertiaryContainer,
-        onTertiaryFixedVariant = onTertiaryContainer,
-        background = background,
-        onBackground = onBackground,
-        surface = surface,
-        onSurface = onSurface,
-        surfaceVariant = surfaceVariant,
-        onSurfaceVariant = onSurfaceVariant,
-        surfaceTint = surfaceTint,
-        inverseSurface = inverseSurface,
-        inverseOnSurface = inverseOnSurface,
-        error = error,
-        onError = onError,
-        errorContainer = errorContainer,
-        onErrorContainer = onErrorContainer,
-        outline = outline,
-        outlineVariant = outlineVariant,
-        scrim = scrim,
-        surfaceBright = surfaceBright,
-        surfaceDim = surfaceDim,
-        surfaceContainerLowest = surfaceContainerLowest,
-        surfaceContainerLow = surfaceContainerLow,
-        surfaceContainer = surfaceContainer,
-        surfaceContainerHigh = surfaceContainerHigh,
-        surfaceContainerHighest = surfaceContainerHighest,
-    )
-}
-
 /**
  * The theme entry point. Call [com.uuapi.uikit.UiKit.initialize] once in
  * `Application.onCreate()`, then wrap the Compose tree in this theme.
  *
  * Under the MIUIX skin the tree is wrapped in a real MiuixTheme with mapped colours; under
  * MOCHI it is wrapped in MochiTheme with MD3-Expressive colours and iOS liquid-glass materials;
- * under NOTHING it uses Mochi's real Nothing Os theme and palette.
  */
 @Composable
 fun UiKitTheme(
@@ -277,12 +217,7 @@ fun UiKitTheme(
         else -> mode.forcedDark
     }
     val baseScheme = rememberAppColorScheme(appearance, dark)
-    val nothingColors = remember(dark) { nothingColorScheme(dark) }
-    val colorScheme = if (appearance.uiStyle == UiStyle.NOTHING) {
-        remember(nothingColors) { nothingColors.toMaterialScheme() }
-    } else {
-        baseScheme
-    }
+    val colorScheme = baseScheme
     val miuixColors = remember(baseScheme, dark) { baseScheme.toMiuixColors(dark) }
     val mochiColors = remember(baseScheme, dark) { baseScheme.toMochiColors(dark) }
     val mochiMaterials = remember { iosMaterials(glass = true, blur = true) }
@@ -310,9 +245,6 @@ fun UiKitTheme(
                             materials = mochiMaterials,
                             content = themedContent,
                         )
-                    }
-                    UiStyle.NOTHING -> ProvideMochiIcons(MochiLucide.Provider) {
-                        MochiNothingTheme(isDark = dark, content = themedContent)
                     }
                     else -> themedContent()
                 }

@@ -68,7 +68,7 @@ fun ActionBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val style = LocalUiStyle.current
-    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+    if (style == UiStyle.MOCHI) {
         val sheetState = rememberMochiSheetState()
         LaunchedEffect(Unit) { sheetState.show() }
         MochiSheet(state = sheetState, onDismiss = onDismiss) {
@@ -147,7 +147,7 @@ private fun SheetActionCell(
     modifier: Modifier = Modifier,
 ) {
     val style = LocalUiStyle.current
-    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+    if (style == UiStyle.MOCHI) {
         MochiButton(
             onClick = onClick,
             modifier = modifier.clip(RoundedCornerShape(18.dp)),

@@ -21,7 +21,7 @@ fun SettingsSwitchRow(
     onChange: (Boolean) -> Unit,
 ) {
     val style = LocalUiStyle.current
-    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+    if (style == UiStyle.MOCHI) {
         // Real Mochi inset-grouped row: iOS-style leading tile + MochiSwitch + native tap haptic.
         MochiListRow(
             title = title,
@@ -55,7 +55,7 @@ fun SettingsActionRow(
     onClick: () -> Unit,
 ) {
     val style = LocalUiStyle.current
-    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+    if (style == UiStyle.MOCHI) {
         MochiListRow(
             title = title,
             subtitle = summary,

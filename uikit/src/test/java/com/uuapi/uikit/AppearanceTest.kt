@@ -19,7 +19,8 @@ import org.junit.Test
 class AppearanceTest {
     @Test
     fun enumsRestoreFromPersistedKeysAndFallBackSafely() {
-        assertEquals(UiStyle.NOTHING, UiStyle.from("nothing"))
+        assertEquals(UiStyle.MOCHI, UiStyle.from("nothing")) // legacy 0.3.x key
+        assertEquals(4, UiStyle.entries.size)
         assertEquals(UiStyle.COUI, UiStyle.from("missing"))
         assertEquals(ColorMode.DARK_AMOLED, ColorMode.from("dark_amoled"))
         assertEquals(ColorMode.MONET_SYSTEM, ColorMode.from(null))

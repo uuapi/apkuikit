@@ -130,7 +130,7 @@ private fun UiTextRole.materialStyle(): TextStyle = with(MaterialTheme.typograph
 
 /**
  * Shared text primitive that resolves [role] through the active design language: real COUI
- * `CouiText` kinds, Miuix `TextStyles`, Mochi `TextStyles` (including Nothing) or Material
+ * `CouiText` kinds, Miuix `TextStyles`, Mochi `TextStyles` or Material
  * typography. Pass `Color.Unspecified` to inherit the skin-aware content colour.
  */
 @Composable
@@ -185,7 +185,7 @@ fun UiKitText(
             maxLines = maxLines,
             style = role.miuixStyle(),
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> {
+        UiStyle.MOCHI -> {
             val base = role.mochiStyle()
             val style = if (fontWeight != null || textAlign != null) {
                 base.copy(
@@ -240,7 +240,7 @@ internal fun UiKitStyledText(
             maxLines = maxLines,
             style = MiuixTheme.textStyles.title4.merge(style),
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> MochiText(
+        UiStyle.MOCHI -> MochiText(
             text = text,
             color = color,
             maxLines = maxLines,

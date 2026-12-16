@@ -78,11 +78,10 @@ import ui.feice.mochi.theme.MochiIcon
  *  - COUI    : real COUI-Kit components (CouiItem, CouiSwitch, CouiButton, CouiText, CouiIcon).
  *  - MIUIX   : real Miuix components (BasicComponent, Switch, Button, RadioButton, Text, Icon).
  *  - MOCHI   : real Mochi theme/components (iOS 26 liquid glass, spring buttons and switches).
- *  - NOTHING : Mochi's real Nothing OS appearance (monochrome palette, red accent, Mochi controls).
  *  - MATERIAL: stock Material 3 controls styled by [com.uuapi.uikit.theme.UiKitTheme].
  */
 
-private fun UiStyle.isMochiFamily(): Boolean = this == UiStyle.MOCHI || this == UiStyle.NOTHING
+private fun UiStyle.isMochiFamily(): Boolean = this == UiStyle.MOCHI
 
 /** List headline text per skin. */
 @Composable
@@ -111,7 +110,7 @@ fun RowTitle(
             style = MiuixTheme.textStyles.title4,
             fontWeight = FontWeight.Medium,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> MochiText(
+        UiStyle.MOCHI -> MochiText(
             text = text,
             modifier = modifier,
             color = color,
@@ -164,7 +163,7 @@ fun RowSummary(
             overflow = overflow,
             style = if (small) MiuixTheme.textStyles.footnote1 else MiuixTheme.textStyles.body2,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> MochiText(
+        UiStyle.MOCHI -> MochiText(
             text = text,
             modifier = modifier,
             color = resolved,
@@ -227,7 +226,7 @@ fun ListRow(
             headline()
             supporting?.invoke()
         }
-        UiStyle.MOCHI, UiStyle.NOTHING -> {
+        UiStyle.MOCHI -> {
             val interaction = remember { MutableInteractionSource() }
             val haptic = LocalHapticFeedback.current
             val click = if (onClick != null) {
@@ -321,7 +320,7 @@ fun StyleSwitch(
             modifier = modifier,
             enabled = enabled,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> MochiSwitch(
+        UiStyle.MOCHI -> MochiSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             modifier = modifier,
@@ -347,7 +346,7 @@ fun StyleRadioButton(selected: Boolean, modifier: Modifier = Modifier, enabled: 
             modifier = modifier,
             enabled = enabled,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> MochiStyleRadioButton(
+        UiStyle.MOCHI -> MochiStyleRadioButton(
             selected = selected,
             modifier = modifier,
             enabled = enabled,
@@ -407,7 +406,7 @@ fun StyleButton(
             }
             MiuixText(text = text, style = MiuixTheme.textStyles.button)
         }
-        UiStyle.MOCHI, UiStyle.NOTHING -> MochiButton(
+        UiStyle.MOCHI -> MochiButton(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
@@ -486,7 +485,7 @@ fun StyleIcon(
             tint = resolved,
             modifier = modifier,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> {
+        UiStyle.MOCHI -> {
             val context = LocalContext.current
             val resourceName = runCatching { context.resources.getResourceEntryName(icon) }.getOrDefault("")
             val key = mochiIconKey(resourceName)
@@ -523,7 +522,7 @@ fun StyleRowIcon(icon: Int, tint: Color = Color.Unspecified) {
 
 /**
  * Mochi has no radio component, so this draws the small radio indicator with the Mochi colour
- * scheme instead of falling back to Material's radio in the Mochi / Nothing skins.
+ * scheme instead of falling back to Material's radio in the Mochi skin.
  */
 @Composable
 private fun MochiStyleRadioButton(

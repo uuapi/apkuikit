@@ -113,7 +113,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
 /**
  * Receiver for [GroupCard] content.
  *
- * Under MOCHI / NOTHING the card is a real `MochiListCard`, which reads each direct child's
+ * Under MOCHI the card is a real `MochiListCard`, which reads each direct child's
  * layout geometry to draw press-linked dividers and concentric group corners. Wrapping rows in
  * a plain `Column` silently breaks that, so the scope shadows `Column` with a compile-time error
  * and offers [GroupBlockColumn] / [GroupBlock] for genuine block-level content instead.
@@ -162,7 +162,7 @@ class GroupCardScope internal constructor() {
 /**
  * Grouped rows, styled per the active design language.
  *
- * Mochi / Nothing render a real MochiListCard: rows are passed as direct children so Mochi can
+ * Mochi renders a real MochiListCard: rows are passed as direct children so Mochi can
  * measure them, round the group corners and draw its own press-aware dividers between them.
  * Miuix renders a real MiuixCard; COUI and Material render a styled surface.
  */
@@ -181,7 +181,7 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable GroupCardScope
         }
         return
     }
-    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+    if (style == UiStyle.MOCHI) {
         // Direct children matter here: MochiListCard reads each row's geometry for dividers and
         // rounded group edges, so wrapping the content in a Column would disable that behavior.
         CompositionLocalProvider(LocalInsideMochiListCard provides true) {
@@ -213,7 +213,7 @@ fun RowDivider(startIndent: Dp = 72.dp) {
             modifier = Modifier.padding(start = startIndent),
             color = MaterialTheme.colorScheme.outlineVariant,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> {
+        UiStyle.MOCHI -> {
             // MochiListCard already draws a divider between every pair of direct children; adding
             // another one here would double the line. Outside a Mochi card this still works.
             if (!LocalInsideMochiListCard.current) {
@@ -396,7 +396,7 @@ fun Modifier.groupItem(index: Int, count: Int, color: Color): Modifier {
             topStart = if (first) 20.dp else 0.dp, topEnd = if (first) 20.dp else 0.dp,
             bottomStart = if (last) 20.dp else 0.dp, bottomEnd = if (last) 20.dp else 0.dp,
         )
-        UiStyle.MOCHI, UiStyle.NOTHING -> RoundedCornerShape(
+        UiStyle.MOCHI -> RoundedCornerShape(
             topStart = if (first) 26.dp else 0.dp, topEnd = if (first) 26.dp else 0.dp,
             bottomStart = if (last) 26.dp else 0.dp, bottomEnd = if (last) 26.dp else 0.dp,
         )

@@ -72,7 +72,7 @@ fun FirstRunGuide(
     if (page != safePage) page = safePage
     val last = steps.lastIndex
 
-    if (LocalUiStyle.current == UiStyle.MOCHI || LocalUiStyle.current == UiStyle.NOTHING) {
+    if (LocalUiStyle.current == UiStyle.MOCHI) {
         MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel, pageDescriptionFormat)
         return
     }
@@ -221,7 +221,7 @@ private fun GuideButtons(
     onPageChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val mochi = LocalUiStyle.current == UiStyle.MOCHI || LocalUiStyle.current == UiStyle.NOTHING
+    val mochi = LocalUiStyle.current == UiStyle.MOCHI
     if (mochi) {
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

@@ -21,15 +21,17 @@ class UiSemanticsTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun materialContent(content: @Composable () -> Unit) {
+    private fun themedContent(style: UiStyle = UiStyle.MATERIAL, content: @Composable () -> Unit) {
         composeTestRule.setContent {
             UiKitTheme(
-                appearance = AppearanceSettings(uiStyle = UiStyle.MATERIAL, colorMode = ColorMode.LIGHT),
+                appearance = AppearanceSettings(uiStyle = style, colorMode = ColorMode.LIGHT),
                 darkTheme = false,
                 content = content,
             )
         }
     }
+
+    private fun materialContent(content: @Composable () -> Unit) = themedContent(UiStyle.MATERIAL, content)
 
     @Test
     fun floatingCapsuleBarExposesTabsAndSelection() {
@@ -68,5 +70,19 @@ class UiSemanticsTest {
         composeTestRule
             .onNodeWithContentDescription("请求：12，3 个有效采样点，趋势上升，范围 1.0–3.0")
             .assertExists()
+    }
+
+    @Test
+    fun miuixDropdownShowsCallerProvidedValue() {
+        themedContent(UiStyle.MIUIX) {
+            FolkDropdownRow(
+                title = "皮肤",
+                value = "自定义当前值",
+                options = listOf("选项 A", "选项 B"),
+                selectedIndex = 0,
+                onSelect = {},
+            )
+        }
+        composeTestRule.onNodeWithText("自定义当前值").assertExists()
     }
 }

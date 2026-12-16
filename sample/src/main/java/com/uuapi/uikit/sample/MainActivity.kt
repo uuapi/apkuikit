@@ -226,10 +226,10 @@ private val sampleGuide = listOf(
     ),
     GuideStep(
         icon = R.drawable.ic_palette,
-        title = "五套真实组件皮肤",
+        title = "四套真实组件皮肤",
         lines = listOf(
-            "COUI / MIUIX / Mochi / Nothing / Material：分别接入真实 COUI-Kit、Miuix、Mochi 与 Material 3。",
-            "Mochi 皮肤使用 iOS 液态玻璃材质；Nothing 皮肤使用黑白与红色强调。",
+            "COUI / MIUIX / Mochi / Material：分别接入真实 COUI-Kit、Miuix、Mochi 与 Material 3。",
+            "Mochi 皮肤使用 iOS 液态玻璃材质与 Expressive 动效。",
         ),
     ),
     GuideStep(
@@ -406,7 +406,7 @@ private fun ComponentsTab(
     PageColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp)) {
-                TopBarTitle("UI Kit", "五套设计皮肤 · 可组合组件")
+                TopBarTitle("UI Kit", "四套设计皮肤 · 可组合组件")
             }
         }
         item {
@@ -642,7 +642,7 @@ private fun SettingsTab(onOpenAppearance: () -> Unit) {
                 onOpenAppearance = onOpenAppearance,
             )
         }
-        item { NoteText("点击网格中的分类会更新当前卡片；分组列表在 Mochi / Nothing 下使用真实 MochiListRow 与 MochiListCard。") }
+        item { NoteText("点击网格中的分类会更新当前卡片；分组列表在 Mochi 下使用真实 MochiListRow 与 MochiListCard。") }
         item { Spacer(Modifier.height(12.dp)) }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +44,18 @@ import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu as CouiMenu
 import com.itos.coui.menu.couiMenuAnchor
 import com.itos.coui.menu.rememberCouiMenuAnchor
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
+import top.yukonga.miuix.kmp.basic.DropdownColors
+import top.yukonga.miuix.kmp.basic.DropdownDefaults
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.popup.WindowDropdownPopup
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.uuapi.uikit.theme.styleShapeTile
 import com.uuapi.uikit.R
 import ui.feice.mochi.basic.MochiDropdown
@@ -74,15 +86,56 @@ fun FolkDropdownRow(
     val style = LocalUiStyle.current
     val leadingSlot: (@Composable () -> Unit)? = leading ?: icon?.let { { StyleRowIcon(it) } }
     if (style == UiStyle.MIUIX) {
-        WindowDropdownPreference(
-            items = options,
-            selectedIndex = selectedIndex,
-            title = title,
+        val interaction = remember { MutableInteractionSource() }
+        val haptics = LocalHapticFeedback.current
+        val dropdownColors = DropdownDefaults.dropdownColors()
+        val currentOnSelect by rememberUpdatedState(onSelect)
+        val entry = remember(options, selectedIndex) {
+            DropdownEntry(
+                options.mapIndexed { index, label ->
+                    DropdownItem(
+                        text = label,
+                        selected = index == selectedIndex,
+                        onClick = { if (index != selectedIndex) currentOnSelect(index) },
+                    )
+                },
+            )
+        }
+        BasicComponent(
             modifier = modifier,
+            title = title,
             summary = summary,
             startAction = leadingSlot,
-            showValue = true,
-            onSelectedIndexChange = onSelect,
+            interactionSource = interaction,
+            onClick = {
+                val opening = !expanded
+                expanded = opening
+                if (opening) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+            },
+            endActions = {
+                if (value.isNotEmpty()) {
+                    MiuixText(
+                        text = value,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .align(Alignment.CenterVertically)
+                            .weight(1f, fill = false),
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        textAlign = TextAlign.End,
+                    )
+                }
+                DropdownArrowEndAction(actionColor = MiuixTheme.colorScheme.onSurfaceVariantActions)
+                WindowDropdownPopup(
+                    entry = entry,
+                    show = expanded,
+                    onDismiss = { expanded = false },
+                    onDismissFinished = {},
+                    maxHeight = null,
+                    dropdownColors = dropdownColors,
+                    collapseOnSelection = true,
+                )
+            },
         )
         return
     }
@@ -113,7 +166,7 @@ fun FolkDropdownRow(
         )
         return
     }
-    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+    if (style == UiStyle.MOCHI) {
         val items = options.mapIndexed { index, label ->
             MochiItem(
                 label = label,

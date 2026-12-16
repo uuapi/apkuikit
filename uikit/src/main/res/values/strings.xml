@@ -35,7 +35,6 @@
     <string name="uikit_style_coui_desc">COUI-Kit 真库：连续圆角、凝光玻璃、弹性动效（ColorOS 风格）</string>
     <string name="uikit_style_miuix_desc">Miuix 真库：小米 HyperOS 圆角卡片与弹性控件</string>
     <string name="uikit_style_mochi_desc">Mochi Compose：iOS 26 液态玻璃材质 + Expressive 动效</string>
-    <string name="uikit_style_nothing_desc">Mochi Nothing 外观：Nothing OS 点阵、黑白与红色强调</string>
     <string name="uikit_style_material_desc">系统原生 Material 3 组件与外观</string>
 
     <!-- Status levels -->
