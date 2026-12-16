@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -37,6 +38,11 @@ import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.theme.KeyColor
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
+import com.itos.coui.menu.CouiMenuItem
+import com.itos.coui.menu.Menu as CouiMenu
+import com.itos.coui.menu.couiMenuAnchor
+import com.itos.coui.menu.rememberCouiMenuAnchor
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import com.uuapi.uikit.theme.styleShapeTile
 import com.uuapi.uikit.R
 import ui.feice.mochi.basic.MochiDropdown
@@ -66,6 +72,46 @@ fun FolkDropdownRow(
     var expanded by remember { mutableStateOf(false) }
     val style = LocalUiStyle.current
     val leadingSlot: (@Composable () -> Unit)? = leading ?: icon?.let { { StyleRowIcon(it) } }
+    if (style == UiStyle.MIUIX) {
+        WindowDropdownPreference(
+            items = options,
+            selectedIndex = selectedIndex,
+            title = title,
+            modifier = modifier,
+            summary = summary,
+            startAction = leadingSlot,
+            showValue = true,
+            onSelectedIndexChange = onSelect,
+        )
+        return
+    }
+    if (style == UiStyle.COUI) {
+        val anchor = rememberCouiMenuAnchor()
+        val items = options.mapIndexed { index, label ->
+            CouiMenuItem(value = index, text = label, selected = index == selectedIndex)
+        }
+        CouiMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            items = items,
+            onItemClick = { item ->
+                expanded = false
+                if (item.value != selectedIndex) onSelect(item.value)
+            },
+            showSelectionCheckmark = true,
+            anchor = anchor,
+        )
+        ListRow(
+            modifier = modifier.couiMenuAnchor(anchor),
+            leading = leadingSlot,
+            leadingSize = leadingSize,
+            headline = { RowTitle(title) },
+            supporting = summary?.let { { RowSummary(it) } },
+            trailing = { DropdownValueText(value) },
+            onClick = { anchor.open { expanded = true } },
+        )
+        return
+    }
     if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
         val items = options.mapIndexed { index, label ->
             MochiItem(
@@ -133,6 +179,19 @@ internal fun validateDropdownState(optionCount: Int, selectedIndex: Int) {
 }
 
 @Composable
+private fun DropdownValueText(value: String) {
+    UiKitText(
+        text = value,
+        role = UiTextRole.ActionLabel,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(max = 150.dp),
+    )
+}
+
+@Composable
 private fun DropdownValueAnchor(
     value: String,
     options: List<String>,
@@ -193,6 +252,10 @@ private fun DropdownValueAnchor(
     }
 }
 
+/** Picks a high-contrast selection dot for both light and dark seed colours. */
+internal fun keySwatchIndicatorColor(color: Color): Color =
+    if (color.luminance() > 0.5f) Color.Black.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.9f)
+
 /** A seed colour swatch with a selection ring. */
 @Composable
 fun KeyColorSwatch(
@@ -223,7 +286,7 @@ fun KeyColorSwatch(
                 Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.9f)),
+                    .background(keySwatchIndicatorColor(option.color)),
             )
         }
     }

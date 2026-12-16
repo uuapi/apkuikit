@@ -37,7 +37,7 @@
 |---|---|---|---|---|
 | `RowTitle` / `RowSummary` | `CouiText(ItemTitle/ItemSummary)` | `MiuixText` | Mochi `Text` + `MochiTheme.textStyles` | Material `Text` |
 | `ListRow` | 真实 `CouiItem` | 真实 `MiuixBasicComponent` | 弹簧按压行 + Mochi 排版 | `ListItem` + 按压缩放 |
-| `SettingsSwitchRow` / `SettingsActionRow` / `FolkDropdownRow` | 通用列表行 | 通用列表行 | **真实 `MochiListRow`**（含 iOS 图标块、chevron 与下拉锚点） | 通用列表行 |
+| `SettingsSwitchRow` / `SettingsActionRow` / `FolkDropdownRow` | 真实 `CouiMenu` 下拉 | 真实 Miuix `WindowDropdownPreference` 下拉 | **真实 `MochiListRow` + `MochiDropdown`**（含 iOS 图标块、chevron 与下拉锚点） | 通用列表行 + Material `DropdownMenu` |
 | `StyleSwitch` | `CouiSwitch` | `MiuixSwitch` | `MochiSwitch` | Material 3 `Switch` |
 | `StyleButton` | `CouiButton` | `MiuixButton` | `MochiButton`（玻璃 / 实色降级） | `FilledTonalButton` / `OutlinedButton` |
 | `StyleRadioButton` | `CouiRadioButton` | `MiuixRadioButton` | Mochi 配色圆点指示器（上游无原生 Radio） | Material 3 RadioButton |
@@ -133,14 +133,14 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.3.6")
+    implementation("com.github.uuapi:uikit:0.3.7")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.6 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.6` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.7 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.7` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 
 ### 2. 最小页面
 
@@ -194,7 +194,7 @@ UiKitTheme(appearance = appearance) {
 | `StyleIcon` / `StyleRowIcon` | 皮肤感知图标：COUI `CouiIcon`、MIUIX `MiuixIcon`、Mochi `MochiIcon` + Lucide、Material `Icon` |
 | `SettingsCategoryGrid` | 4 列（可调）图标分类网格，短行自动补齐权重 |
 | `SettingsSwitchRow` / `SettingsActionRow` | 设置开关行 / 动作行；Mochi 下使用真实 `MochiListRow` |
-| `FolkDropdownRow` | 左侧标题+说明，右侧当前值，菜单锚定右侧展开并可勾选 |
+| `FolkDropdownRow` | 左侧标题+说明，右侧当前值；COUI 使用原生 `Menu`，MIUIX 使用 `WindowDropdownPreference`，Mochi 使用 `MochiDropdown`，Material 使用 `DropdownMenu` |
 | `KeyColorSwatch` / `KeyColors` | 15 个主色种子色板 |
 
 ```kotlin
@@ -316,7 +316,7 @@ FirstRunGuide(
 )
 ```
 
-Mochi / Nothing 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式；`StyleSwitch` 使用真实 `MochiSwitch`；`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`；操作弹层、引导和下拉菜单分别使用 `MochiSheet`、`MochiDialog` 与 `MochiDropdown`；`StyleIcon` 使用 `MochiIcon` + Lucide，自定义宿主 drawable 使用着色 `Image`。
+COUI 皮肤的 `FolkDropdownRow` 使用真实 `CouiMenu` 并按触点定位；MIUIX 使用真实的 `WindowDropdownPreference`；Mochi / Nothing 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式，`StyleSwitch` 使用真实 `MochiSwitch`，`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`，操作弹层、引导和下拉菜单分别使用 `MochiSheet`、`MochiDialog` 与 `MochiDropdown`；`StyleIcon` 使用 `MochiIcon` + Lucide，自定义宿主 drawable 使用着色 `Image`。
 
 ---
 
@@ -345,7 +345,7 @@ uikit/
 │       ├── Charts.kt                    WaveChart
 │       ├── ActionSheet.kt               底部操作面板
 │       └── FirstRunGuide.kt             首次引导
-│   └── src/test/java/com/uuapi/uikit/  32 项单测：外观、色板、图表、手势、参数边界、API 校验
+│   └── src/test/java/com/uuapi/uikit/  37 项单测：外观、色板、图表、手势、参数边界、API 校验
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -380,20 +380,20 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.6
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.7
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.3.6
-Maven Local：         com.github.uuapi.uikit:uikit:0.3.6
+JitPack（推荐）：       com.github.uuapi:uikit:0.3.7
+Maven Local：         com.github.uuapi.uikit:uikit:0.3.7
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.6>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.7>
 
 ---
 
@@ -409,11 +409,20 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.6>
 - **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.3.6 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.3.7 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.3.7
+
+- **数字动画**：`MorphDigits` 改用数值比较判断升降，负数、小数和带符号数值不再按字符串误判方向。
+- **图表读屏**：`WaveChart` 增加波动趋势识别与采样范围描述，不再仅凭首尾值判断趋势；描述模板和范围格式均可覆盖。
+- **引导**：Mochi / Nothing 引导补齐与其他皮肤一致的横向翻页动画；页码指示器增加读屏描述并可自定义文案。
+- **主色色板**：选中点按种子色亮度自动选黑/白，浅色主色上不再出现低对比度指示点。
+- **原生下拉**：COUI 接入真实 `Menu`，MIUIX 接入真实 `WindowDropdownPreference`；Material 仍使用 `DropdownMenu`，Mochi / Nothing 继续使用 `MochiDropdown`。
+- **验证**：单元测试增至 37 项；Lint、AAR、示例 Debug/Release 与 R8 构建通过。
 
 ### 0.3.6
 

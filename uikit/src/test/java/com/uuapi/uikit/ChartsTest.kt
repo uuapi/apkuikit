@@ -46,10 +46,19 @@ class ChartsTest {
     }
 
     @Test
-    fun accessibilityDescriptionIncludesValueCountAndTrend() {
-        assertEquals("请求：12，3 个有效采样点，趋势上升", chartContentDescription("请求", "12", listOf(1f, 2f, 3f)))
-        assertEquals("请求：2，2 个有效采样点，趋势下降", chartContentDescription("请求", "2", listOf(3f, 1f)))
-        assertEquals("请求：2，1 个有效采样点，趋势样本不足", chartContentDescription("请求", "2", listOf(1f)))
+    fun accessibilityDescriptionIncludesValueCountTrendAndRange() {
+        assertEquals("请求：12，3 个有效采样点，趋势上升，范围 1.0–3.0", chartContentDescription("请求", "12", listOf(1f, 2f, 3f)))
+        assertEquals("请求：2，2 个有效采样点，趋势下降，范围 1.0–3.0", chartContentDescription("请求", "2", listOf(3f, 1f)))
+        assertEquals("请求：2，1 个有效采样点，趋势样本不足，范围 1.0–1.0", chartContentDescription("请求", "2", listOf(1f)))
+    }
+
+    @Test
+    fun trendIsClassifiedFromShapeNotOnlyEndpoints() {
+        assertEquals(ChartTrend.Rising, sampleTrend(listOf(1f, 2f, 3f)))
+        assertEquals(ChartTrend.Falling, sampleTrend(listOf(3f, 2f, 1f)))
+        assertEquals(ChartTrend.Steady, sampleTrend(listOf(2f, 2f, 2f)))
+        assertEquals(ChartTrend.Fluctuating, sampleTrend(listOf(1f, 3f, 2f, 4f)))
+        assertEquals(ChartTrend.Insufficient, sampleTrend(listOf(1f)))
     }
 
     @Test
@@ -60,6 +69,7 @@ class ChartsTest {
             falling = "Down",
             steady = "Flat",
             descriptionFormat = { label, value, count, trend -> "$label: $value, $count samples, $trend" },
+            rangeFormat = { _, _ -> "" },
         )
         assertEquals("Requests: 12, 3 samples, Up", chartContentDescription("Requests", "12", listOf(1f, 2f, 3f), labels))
         assertEquals("Requests: 2, 1 samples, Not enough", chartContentDescription("Requests", "2", listOf(1f), labels))

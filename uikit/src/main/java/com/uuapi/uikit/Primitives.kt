@@ -251,6 +251,15 @@ fun Pill(text: String, container: Color, content: Color, modifier: Modifier = Mo
     )
 }
 
+/** Numeric-aware direction check; falls back to length/lexicographic comparison for labels. */
+internal fun numericTextRises(previous: String, current: String): Boolean {
+    val oldValue = previous.toFloatOrNull()
+    val newValue = current.toFloatOrNull()
+    if (oldValue != null && newValue != null) return newValue > oldValue
+    return current.length > previous.length ||
+        (current.length == previous.length && current > previous)
+}
+
 /**
  * `MorphDigits`: each character slides up/down when the metric changes, giving counters
  * a lively but compact transition without changing the row's height.
@@ -266,10 +275,7 @@ fun MorphDigits(
     val previous = remember { mutableStateOf(value) }
     // Compute direction once per new value from the previous snapshot, so the follow-up
     // recomposition that records the new value cannot flip an in-flight transition.
-    val rising = remember(value) {
-        val old = previous.value
-        value.length > old.length || (value.length == old.length && value > old)
-    }
+    val rising = remember(value) { numericTextRises(previous.value, value) }
     LaunchedEffect(value) { previous.value = value }
     val resolved = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
     LayoutRow(modifier = modifier.clearAndSetSemantics { contentDescription = value }) {

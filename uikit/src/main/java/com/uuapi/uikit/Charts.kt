@@ -33,8 +33,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 internal data class ChartPoint(val x: Float, val y: Float)
+
+internal enum class ChartTrend {
+    Insufficient,
+    Rising,
+    Falling,
+    Steady,
+    Fluctuating,
+}
 
 /** Overridable accessibility wording so the library is not locked to Chinese screen readers. */
 data class ChartAccessibilityLabels(
@@ -42,9 +51,30 @@ data class ChartAccessibilityLabels(
     val rising: String = "上升",
     val falling: String = "下降",
     val steady: String = "持平",
+    val fluctuating: String = "波动",
     val descriptionFormat: (label: String, value: String, sampleCount: Int, trend: String) -> String =
         { label, value, count, trend -> "$label：$value，$count 个有效采样点，趋势$trend" },
+    val rangeFormat: (min: Float, max: Float) -> String =
+        { min, max -> "，范围 $min–$max" },
 )
+
+/**
+ * Classifies the overall direction while ignoring reversals smaller than 2% of the sample range.
+ * A net move with meaningful reversals is reported as fluctuation instead of a false straight line.
+ */
+internal fun sampleTrend(samples: List<Float>): ChartTrend {
+    val finite = samples.filter { it.isFinite() }
+    if (finite.size < 2) return ChartTrend.Insufficient
+    val min = finite.min()
+    val max = finite.max()
+    val epsilon = maxOf((max - min) * 0.02f, 0.0001f)
+    val delta = finite.last() - finite.first()
+    if (abs(delta) <= epsilon) return ChartTrend.Steady
+    val direction = if (delta > 0f) 1 else -1
+    val hasReversal = finite.zipWithNext().any { (first, second) -> (second - first) * direction < -epsilon }
+    if (hasReversal) return ChartTrend.Fluctuating
+    return if (direction > 0) ChartTrend.Rising else ChartTrend.Falling
+}
 
 internal fun chartContentDescription(
     label: String,
@@ -53,13 +83,16 @@ internal fun chartContentDescription(
     labels: ChartAccessibilityLabels = ChartAccessibilityLabels(),
 ): String {
     val finite = samples.filter { it.isFinite() }
-    val trend = when {
-        finite.size < 2 -> labels.insufficientSamples
-        finite.last() > finite.first() -> labels.rising
-        finite.last() < finite.first() -> labels.falling
-        else -> labels.steady
+    val trend = when (sampleTrend(finite)) {
+        ChartTrend.Insufficient -> labels.insufficientSamples
+        ChartTrend.Rising -> labels.rising
+        ChartTrend.Falling -> labels.falling
+        ChartTrend.Steady -> labels.steady
+        ChartTrend.Fluctuating -> labels.fluctuating
     }
-    return labels.descriptionFormat(label, value, finite.size, trend)
+    val base = labels.descriptionFormat(label, value, finite.size, trend)
+    if (finite.isEmpty()) return base
+    return base + labels.rangeFormat(finite.min(), finite.max())
 }
 
 private const val WaveHeightFraction = 0.85f

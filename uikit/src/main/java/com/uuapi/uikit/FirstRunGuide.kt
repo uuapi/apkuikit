@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,7 @@ fun FirstRunGuide(
     previousLabel: String = "上一步",
     skipLabel: String = "跳过",
     nextLabel: String = "下一步",
+    pageDescriptionFormat: (page: Int, count: Int) -> String = { page, count -> "第 $page 页，共 $count 页" },
 ) {
     if (steps.isEmpty()) return
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -70,7 +73,7 @@ fun FirstRunGuide(
     val last = steps.lastIndex
 
     if (LocalUiStyle.current == UiStyle.MOCHI || LocalUiStyle.current == UiStyle.NOTHING) {
-        MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel)
+        MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel, pageDescriptionFormat)
         return
     }
 
@@ -98,7 +101,7 @@ fun FirstRunGuide(
                         },
                         label = "guidePage",
                     ) { current -> GuidePageBody(steps[current]) }
-                    GuideDots(steps.size, safePage)
+                    GuideDots(steps.size, safePage, pageDescriptionFormat)
                     Spacer(Modifier.height(18.dp))
                     GuideButtons(safePage, last, startLabel, previousLabel, skipLabel, nextLabel, { page = it }, onDismiss)
                 }
@@ -117,6 +120,7 @@ private fun MochiFirstRunGuide(
     previousLabel: String,
     skipLabel: String,
     nextLabel: String,
+    pageDescriptionFormat: (Int, Int) -> String,
 ) {
     val step = steps[page]
     MochiDialog(
@@ -138,10 +142,22 @@ private fun MochiFirstRunGuide(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            step.lines.forEach { line ->
-                UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AnimatedContent(
+                targetState = page,
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    (slideInHorizontally(tween(280)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(240)) { if (forward) -it else it } + fadeOut(tween(180)))
+                },
+                label = "mochiGuidePage",
+            ) { current ->
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    steps[current].lines.forEach { line ->
+                        UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
-            GuideDots(steps.size, page)
+            GuideDots(steps.size, page, pageDescriptionFormat)
             GuideButtons(page, steps.lastIndex, startLabel, previousLabel, skipLabel, nextLabel, onPageChange, onDismiss)
         }
     }
@@ -168,9 +184,18 @@ private fun GuidePageBody(step: GuideStep) {
 }
 
 @Composable
-private fun GuideDots(count: Int, page: Int) {
+private fun GuideDots(
+    count: Int,
+    page: Int,
+    pageDescriptionFormat: (Int, Int) -> String,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 20.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp)
+            .clearAndSetSemantics {
+                contentDescription = pageDescriptionFormat(page + 1, count)
+            },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
