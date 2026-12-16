@@ -791,7 +791,7 @@ private fun AppearanceTab(
                 )
             }
         }
-        item { NoteText("底栏在页面上滑时自动隐藏，向下滑或切换页签时重新出现。全部设置仅保存在当前示例进程内。") }
+        item { NoteText("底栏在页面上滑时自动隐藏，向下滑或切换页签时重新出现。外观、底栏开关与引导已读状态会持久化保存。") }
         item { Spacer(Modifier.height(12.dp)) }
     }
 }
