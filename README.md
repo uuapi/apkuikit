@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | `coui` | COUI | **COUI-Kit 17.0.1**：`CouiItem` / `CouiSwitch` / `CouiButton` / `CouiText` / `CouiIcon` / `CouiDivider` / `CouiShape` | MaterialKolor → `CouiMaterial3Style` 桥接 | ColorOS 连续圆角、凝光表面、弹性按压 |
 | `miuix` | MIUIX | **Miuix 0.9.4**：`BasicComponent` / `Switch` / `Button` / `RadioButton` / `Text` / `Icon` / `Card` / `HorizontalDivider` | MaterialKolor → `MiuixTheme` 的 `Colors` token 映射 | HyperOS 大圆角卡片、响应曲线与触感 |
-| `mochi` | Mochi | **Mochi Compose 0.5.2**：`MochiButton` / `MochiSwitch` / `MochiTheme` / `MochiListRow` / `MochiListCard` + `mochi-ios` 材质 | MaterialKolor → `MochiColorScheme` 映射 | iOS 26 液态玻璃、弹簧跟手形变、G2 连续圆角 |
+| `mochi` | Mochi | **Mochi Compose 0.5.3**：`MochiButton` / `MochiSwitch` / `MochiTheme` / `MochiListRow` / `MochiListCard` + `mochi-ios` 材质 | MaterialKolor → `MochiColorScheme` 映射 | iOS 26 液态玻璃、弹簧跟手形变、G2 连续圆角 |
 | `material` | Material | AndroidX **Material 3 1.5.0** 原生控件 | MaterialKolor | 原生 `ListItem` / `Switch` / `FilledTonalButton` / `OutlinedButton` |
 
 ### 皮肤切换如何保持页面状态
@@ -130,16 +130,16 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.5.2")
+    implementation("com.github.uuapi:uikit:0.5.3")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.5.2 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.5.2` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.5.3 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.5.3` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
-> **0.5.2 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
+> **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
 
 ### 2. 最小页面
 
@@ -380,20 +380,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.5.2
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.5.3
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.5.2
-Maven Local：         com.github.uuapi.uikit:uikit:0.5.2
+JitPack（推荐）：       com.github.uuapi:uikit:0.5.3
+Maven Local：         com.github.uuapi.uikit:uikit:0.5.3
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.5.2>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.5.3>
 
 ---
 
@@ -401,18 +401,22 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.5.2>
 
 - **Android**：minSdk 31（Android 12），compileSdk 37.2；COUI-Kit 与 Miuix 的底层要求抬高了编译 SDK。
 - **Kotlin**：2.4.x；AGP 9.1.0 + 内置 Kotlin，配合 `org.jetbrains.kotlin.plugin.compose`。
-- **Mochi 液态玻璃**：依赖 AGSL / RuntimeShader，Android 13+ 效果最完整；低版本由 Mochi 自身分级回退。Mochi 0.5.2 要求 Kotlin 2.3+、minSdk 23，本库 minSdk 31 满足。
+- **Mochi 液态玻璃**：依赖 AGSL / RuntimeShader，Android 13+ 效果最完整；低版本由 Mochi 自身分级回退。Mochi 0.5.3 要求 Kotlin 2.3+、minSdk 23，本库 minSdk 31 满足。
 - **Mochi 状态栏/窗口效果**：`MochiTheme` / `MochiTheme` 自带窗口效果处理；如果宿主自行管理 edge-to-edge 与系统栏，请在宿主层统一处理 insets，避免重复。
 - **COUI-Kit 初始化**：`UiKit.initialize()` 只能通过 Application 调用一次，不要在 Activity 重建时再次初始化。
 - **Mochi `Glass` 按钮**：在未提供玻璃材质时自动回退为 Tonal/Filled，不会出现空按钮。
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.5.2 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.2。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.5.3 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.3。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.5.3
+
+- **引导页版式**：图标缩到 64dp、正文居中并增加水平留白、页码点与内容统一间距；COUI 操作合并为单行，其余皮肤统一为等宽原生按钮行，避免纵向堆叠与长文案被裁切。
 
 ### 0.5.2
 
@@ -480,7 +484,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.5.2>
 
 ### 0.3.4
 
-- **发布构建**：加入独立 Central 公共镜像，避免 JitPack 改写后的内置镜像尚未同步 Mochi 0.5.2 时误报依赖缺失。
+- **发布构建**：加入独立 Central 公共镜像，避免 JitPack 改写后的内置镜像尚未同步 Mochi 0.5.3 时误报依赖缺失。
 - **示例持久化**：`MainActivity` 用 `rememberSaveable` + `SharedPreferences` 保存外观六项、磨砂底栏开关与引导已读状态，配置变更和进程重启后不再丢失。
 - **GroupCard 防护**：新增 `GroupCardScope`，`Column` 在 `GroupCard` 内变为编译期错误；提供 `GroupBlock` / `GroupBlockColumn` 用于块级内容。
 - **多操作弹层**：`ActionBottomSheet` 每行 4 项自动换行并支持纵向滚动，不再挤压成窄条。

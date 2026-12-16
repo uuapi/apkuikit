@@ -137,23 +137,20 @@ private fun CouiFirstRunGuide(
 ) {
     val step = steps[page]
     val last = steps.lastIndex
-    val rows = buildList {
-        if (page == 0) {
-            add(listOf(CouiDialogAction(skipLabel, onClick = onDismiss, style = CouiDialogActionStyle.Transparent)))
-        } else {
-            add(listOf(
-                CouiDialogAction(previousLabel, onClick = { onPageChange(page - 1) }, style = CouiDialogActionStyle.Transparent),
-                CouiDialogAction(skipLabel, onClick = onDismiss, style = CouiDialogActionStyle.Transparent),
-            ))
+    val actions = buildList {
+        if (page > 0) {
+            add(CouiDialogAction(previousLabel, onClick = { onPageChange(page - 1) }, style = CouiDialogActionStyle.Transparent))
         }
-        add(listOf(
+        add(CouiDialogAction(skipLabel, onClick = onDismiss, style = CouiDialogActionStyle.Transparent))
+        add(
             CouiDialogAction(
                 text = if (page == last) startLabel else nextLabel,
                 onClick = { if (page == last) onDismiss() else onPageChange(page + 1) },
                 style = CouiDialogActionStyle.Primary,
             ),
-        ))
+        )
     }
+    val rows = listOf(actions)
     CouiDialog(
         onDismissRequest = { if (page > 0) onPageChange(page - 1) else onDismiss() },
         actionRows = rows,
@@ -161,9 +158,9 @@ private fun CouiFirstRunGuide(
         placement = CouiDialogPlacement.Center,
         content = {
             Column(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 GuideIcon(step)
                 GuideLines(step)
@@ -194,12 +191,12 @@ private fun MiuixFirstRunGuide(
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 GuideIcon(step)
                 GuideLines(step)
                 GuideDots(steps.size, page, pageDescriptionFormat)
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(4.dp))
                 GuideButtons(page, steps.lastIndex, startLabel, previousLabel, skipLabel, nextLabel, onPageChange, onDismiss)
             }
         },
@@ -209,18 +206,18 @@ private fun MiuixFirstRunGuide(
 @Composable
 private fun GuideIcon(step: GuideStep) {
     Box(
-        Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+        Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(34.dp))
+        StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
     }
 }
 
 @Composable
 private fun GuideLines(step: GuideStep) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         step.lines.forEach { line ->
-            UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
+            UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 }
@@ -282,17 +279,17 @@ private fun MochiFirstRunGuide(
 private fun GuidePageBody(step: GuideStep) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(34.dp))
+            StyleIcon(step.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
         }
         Spacer(Modifier.height(20.dp))
         UiKitText(step.title, UiTextRole.GuideTitle, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             step.lines.forEach { line ->
-                UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
+                UiKitText(line, UiTextRole.GuideBody, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }
@@ -307,7 +304,7 @@ private fun GuideDots(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 20.dp)
+            .padding(top = 16.dp)
             .clearAndSetSemantics {
                 contentDescription = pageDescriptionFormat(page + 1, count)
             },
@@ -336,34 +333,37 @@ private fun GuideButtons(
     onPageChange: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val mochi = LocalUiStyle.current == UiStyle.MOCHI
-    if (mochi) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) {
-            if (page > 0) StyleButton(previousLabel, { onPageChange(page - 1) })
-            StyleButton(skipLabel, onDismiss)
-            if (page < last) StyleButton(nextLabel, { onPageChange(page + 1) }, primary = true)
-            else StyleButton(startLabel, onDismiss, primary = true)
-        }
-        return
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (page > 0) {
-            TextButton(onClick = { onPageChange(page - 1) }) {
-                UiKitText(previousLabel, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
-            }
-        } else Spacer(Modifier.width(64.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = onDismiss) {
-                UiKitText(skipLabel, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
-            }
-            if (page < last) {
-                TextButton(onClick = { onPageChange(page + 1) }) {
-                    UiKitText(nextLabel, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.primary)
-                }
-            } else StyleButton(startLabel, onDismiss, primary = true)
+            StyleButton(
+                text = previousLabel,
+                onClick = { onPageChange(page - 1) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        StyleButton(
+            text = skipLabel,
+            onClick = onDismiss,
+            modifier = Modifier.weight(1f),
+        )
+        if (page < last) {
+            StyleButton(
+                text = nextLabel,
+                onClick = { onPageChange(page + 1) },
+                primary = true,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            StyleButton(
+                text = startLabel,
+                onClick = onDismiss,
+                primary = true,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
