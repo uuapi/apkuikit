@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +38,8 @@ import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.folkPressScale
 import com.uuapi.uikit.theme.styleDialogShape
 import com.uuapi.uikit.theme.UiStyle
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSheetScaffold
@@ -142,6 +146,49 @@ private fun SheetActionCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val style = LocalUiStyle.current
+    if (style == UiStyle.MOCHI || style == UiStyle.NOTHING) {
+        MochiButton(
+            onClick = onClick,
+            modifier = modifier.clip(RoundedCornerShape(18.dp)),
+            style = if (action.primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+            cornerRadius = 18.dp,
+            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
+            minHeight = 112.dp,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    StyleIcon(
+                        icon = action.icon,
+                        contentDescription = null,
+                        tint = LocalContentColor.current,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                UiKitText(
+                    text = action.label,
+                    role = UiTextRole.ActionLabel,
+                    color = LocalContentColor.current,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!action.description.isNullOrBlank()) {
+                    Spacer(Modifier.height(2.dp))
+                    UiKitText(
+                        text = action.description,
+                        role = UiTextRole.ActionDescription,
+                        color = LocalContentColor.current.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
     val container = if (action.primary) {

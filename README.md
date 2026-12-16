@@ -42,7 +42,7 @@
 | `StyleButton` | `CouiButton` | `MiuixButton` | `MochiButton`（玻璃 / 实色降级） | `FilledTonalButton` / `OutlinedButton` |
 | `StyleRadioButton` | `CouiRadioButton` | `MiuixRadioButton` | Mochi 配色圆点指示器（上游无原生 Radio） | Material 3 RadioButton |
 | `StyleIcon` / `StyleRowIcon` | `CouiIcon` | `MiuixIcon` | `MochiIcon` + Lucide；宿主自定义 drawable 使用着色 `Image` | Material `Icon` |
-| `UiKitText` / `UiTextRole` | COUI 字体度量 + `BasicText`（保留字重/对齐） | `MiuixText(TextStyles)` | `MochiText(TextStyles)` | Material typography |
+| `UiKitText` / `UiTextRole` | COUI `CouiText`（自定义字重时用 COUI 度量 + `BasicText`） | `MiuixText(TextStyles)` | `MochiText(TextStyles)` | Material typography |
 | `GroupCard` | `CouiPageDefaults.shape` 表面 | 真实 `MiuixCard`（内容进入其 Column） | **真实 `MochiListCard`**（内容作为直接子项，自动绘制按压联动分隔线） | 自绘 M3 圆角表面 |
 | `RowDivider` | `CouiDivider` | `MiuixHorizontalDivider` | `MochiListCard` 自动分隔线；非卡片上下文使用 `HorizontalDivider` | `HorizontalDivider` |
 
@@ -133,14 +133,14 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.3.7")
+    implementation("com.github.uuapi:uikit:0.3.8")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.7 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.7` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.3.8 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.8` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 
 ### 2. 最小页面
 
@@ -380,20 +380,20 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.7
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.8
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.3.7
-Maven Local：         com.github.uuapi.uikit:uikit:0.3.7
+JitPack（推荐）：       com.github.uuapi:uikit:0.3.8
+Maven Local：         com.github.uuapi.uikit:uikit:0.3.8
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.3.7>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.3.8>
 
 ---
 
@@ -409,11 +409,17 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.7>
 - **Mochi/Nothing 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.3.7 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.3.8 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.3.8
+
+- **COUI 文本**：`UiKitText` 在不需要自定义字重时直接调用真实 `CouiText(Text)`；仅调用方传入字重时，才用 COUI 度量后的样式交给 `BasicText`，以保留 API 参数。
+- **Mochi 操作格**：`ActionBottomSheet` 在 Mochi / Nothing 下改用真实 `MochiButton` 承载整个操作格，获得原生按压、圆角与玻璃/实色样式。
+- **验证**：单元测试 37 项；Lint、AAR、示例 Debug/Release 与 R8 构建通过。
 
 ### 0.3.7
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text as CouiText
 import com.itos.coui.text.rememberCouiTextStyle
 import com.itos.coui.theme.CouiTheme
 import com.uuapi.uikit.theme.LocalUiStyle
@@ -145,19 +146,34 @@ fun UiKitText(
 ) {
     when (LocalUiStyle.current) {
         UiStyle.COUI -> {
-            val base = rememberCouiTextStyle(role.couiKind())
-            val style = base.copy(
-                color = color.takeOrElse { CouiTheme.contentColor },
-                fontWeight = fontWeight ?: base.fontWeight,
-                textAlign = textAlign ?: base.textAlign,
-            )
-            BasicText(
-                text = text,
-                modifier = modifier,
-                style = style,
-                maxLines = maxLines,
-                overflow = overflow,
-            )
+            val kind = role.couiKind()
+            if (fontWeight == null) {
+                // Use the real COUI renderer whenever its supported parameters are enough.
+                CouiText(
+                    text = text,
+                    kind = kind,
+                    modifier = modifier,
+                    color = color,
+                    textAlign = textAlign,
+                    maxLines = maxLines,
+                    overflow = overflow,
+                )
+            } else {
+                // COUI Text has no fontWeight parameter; merge the caller's weight into the
+                // measured COUI style and render with BasicText only for that case.
+                val base = rememberCouiTextStyle(kind)
+                BasicText(
+                    text = text,
+                    modifier = modifier,
+                    style = base.copy(
+                        color = color.takeOrElse { CouiTheme.contentColor },
+                        fontWeight = fontWeight,
+                        textAlign = textAlign ?: base.textAlign,
+                    ),
+                    maxLines = maxLines,
+                    overflow = overflow,
+                )
+            }
         }
         UiStyle.MIUIX -> MiuixText(
             text = text,
