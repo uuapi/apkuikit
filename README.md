@@ -380,6 +380,7 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
+ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
 ./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.9
 ```
 
@@ -419,8 +420,8 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.3.9>
 
 - **资源化文案**：为配色模式、调色板说明、颜色规格、对比度、五套皮肤说明、状态等级与 15 个主色新增中英文 Android 字符串资源，并提供稳定资源 ID；旧 `label` / `description` 属性保留兼容。
 - **读屏标签**：`KeyColorSwatch` 默认读取本地化主色名称；示例状态标签与外观选项改用资源文案。
-- **Compose UI 测试**：新增仪器化语义测试，覆盖底栏页签、主色色板与图表读屏；CI 会在 Android 模拟器上实际执行。
-- **CI**：加入 Compose UI 测试 APK 构建与模拟器执行；原单测、Lint、Release/R8 验证保持不变。
+- **Compose UI 测试**：新增仪器化语义测试，覆盖底栏页签、主色色板与图表读屏；已在 OPD2415（API 36）通过 `am instrument` 实际执行，3 项全部通过。
+- **CI**：CI 构建并校验 Compose UI 测试 APK；连接设备后可运行 `ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest`。云 Runner 无硬件虚拟化，不再强行启动模拟器。
 - **原生导航评估**：COUI / MIUIX / Mochi / Material 均有原生导航组件，但依赖宿主 Scaffold/Backdrop 或固定 ImageVector 图标，无法在当前公开 API 下无破坏替换，继续保留统一自定义胶囊栏。
 
 ### 0.3.8
