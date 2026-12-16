@@ -133,7 +133,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi.uikit:uikit:0.3.6")
+    implementation("com.github.uuapi:uikit:0.3.6")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
@@ -383,13 +383,14 @@ adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 ./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.3.6
 ```
 
-Maven 发布坐标：
+发布坐标：
 
 ```text
-groupId:    com.github.uuapi.uikit
-artifactId: uikit
-version:    0.3.6
+JitPack（推荐）：       com.github.uuapi:uikit:0.3.6
+Maven Local：         com.github.uuapi.uikit:uikit:0.3.6
 ```
+
+JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
 Release：<https://github.com/uuapi/uikit/releases/tag/0.3.6>
