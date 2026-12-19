@@ -951,6 +951,35 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 
 > 地图、无障碍自动化（Accessibility Test Framework 2024 后少更新）、模板脚手架仍属于「没有活跃高星开源方案」的缺口：能官方 API / 自研就别强行找库。
 
+### 9.12 P0 缺口推荐实现方案（四皮肤原生优先）
+
+> 结论：输入/反馈/页面壳/异步状态这些 P0 缺口，**不需要再找第三方库**；四套皮肤依赖里已经有原生控件，缺的是 UiKit 的统一桥接层。以下为 2026-12-19 在本地 Gradle 缓存中核对过的实际类位置。
+
+| 缺口 | 推荐方案（首选） | 已存在的原生来源 | 说明 |
+|---|---|---|---|
+| `StyleTextField`（单行/密码/搜索/多行/错误） | **UiKit 桥接四皮肤原生 + Material3 兜底** | COUI：`com.itos.coui.textfield`；Miuix：`top.yukonga.miuix.kmp.basic.TextFieldKt`；Mochi：`ui.feice.mochi.basic.MochiTextFieldKt`；Material：`OutlinedTextField` | 零新依赖；统一 `value/onValueChange/label/error/enabled/singleLine/keyboardOptions`，内部按 `LocalUiStyle` 分发 |
+| Checkbox / Radio / Switch / Chip | 同上 | COUI：`checkbox/radiobutton/chip`；Miuix：`CheckboxKt/RadioButtonKt/SwitchKt`；Mochi：`MochiCheckboxKt/MochiChipKt`；Material3 原生 | `StyleCheckbox`、`StyleChip` 包 `StyleSwitch`/`StyleRadioButton` 已有模式 |
+| Segmented / 筛选 Tab | 同上 | COUI：`com.itos.coui.segmentbutton.SegmentedControlKt`；Mochi：`MochiSegmentedControlKt`；Material3：`SingleChoiceSegmentedButtonRow`；Miuix：`TabRow`（无原生 Segmented 时用 TabRow 或 Material3 样式适配） | `SegmentedTabs` 优先四皮肤原生；`AnimatedTabs` 仅做指示器动效 |
+| SearchBar | 同上 | COUI：`com.itos.coui.search.SearchBarKt`；Miuix：`SearchBarKt`；Mochi：`MochiSearchBarKt`；Material3：`SearchBar` | 封装 `StyleSearchBar`；键盘搜索 action / 清空按钮 / 语音等按需 |
+| Slider | 同上 | COUI：`com.itos.coui.slider.SliderKt`；Miuix：`SliderKt`；Mochi：`MochiSliderKt`；Material3：`Slider` | 统一 `value/onValueChange/valueRange/steps/enabled`；保留皮肤原生手感 |
+| Toast / 轻提示 | **UiKit `ToastHost` 自研**（队列/滑走/可打断） | Material3 `Snackbar` 作兜底；Miuix `Snackbar`；COUI `CouiDialog`/`SingleChoiceDialog` 用于确认而非 Toast；Mochi `MochiProgressRing` 可做 loading toast | 不引第三方；把 `motion` 的弹簧/滑入复用在 ToastHost 上；同一操作不要同时弹系统 Toast + Snackbar |
+| 确认对话框 | **UiKit `ConfirmDialog` 桥接原生 Dialog** | COUI `Dialog/SingleChoiceDialog`；Miuix `WindowDialog`（已有 `FirstRunGuide` 用法）；Mochi `MochiDialog`；Material3 `AlertDialog` | 统一 `title/text/confirm/dismiss/destructive`；危险操作用错误色 |
+| Skeleton 加载 | **UiKit `SkeletonBlock` 自研**（复用 `ShimmerText` 渐变循环） | 无原生 skeleton；可参考 `valentinilk/compose-shimmer`（1.1k★ Apache-2.0）但不新增依赖 | 统一 skeleton 形状/动画 token，和骨架文本/卡片/头像尺寸对齐 |
+| 下拉刷新 | **Material3 `PullToRefreshBox` + 皮肤适配** | Miuix：`PullToRefresh`；Mochi：`MochiPullRefreshKt`；COUI 无独立组件可用 Material3 外壳适配；Material3：`PullToRefreshBox` | 与 `PageColumn`/Lazy 列表统一封装；不要混用 SmartRefreshLayout（Views/旧） |
+| 页面壳 / TopAppBar | **UiKit `UiScaffold` 薄封装** | COUI：`com.itos.coui.topappbar`；Miuix：`Scaffold/TopAppBar/NavigationBar/NavigationRail`；Material3：`Scaffold/TopAppBar`；Mochi：沿用 `TopBarTitle` + 内容布局 | 统一处理 insets、底部 `LocalBottomContentInset`、TopBarTitle；不要引 `NavigationSuiteScaffold` |
+| 响应式/宽屏 | **官方 `androidx.compose.material3.adaptive:adaptive` 1.3.0 稳定版** | `currentWindowAdaptiveInfo()` / `WindowSizeClass`；`FlowRow`、Lazy Adaptive Grid | 只取窗口尺寸类与官方断点；`ListDetailPaneScaffold` 等真正做双栏再开；`Calf`/`compose-unstyled` 观望 |
+| 异步状态 | **UiKit `UiState` + `AsyncContent` 自研** | 无第三方；ViewModel + `StateFlow` + `Paging 3` | `sealed interface UiState<out T> { Loading; Empty; Error; Content }`；统一 loading skeleton / 错误重试 / 空状态 |
+| 图片链路 | **Coil 3 + Android Photo Picker + CanHub（裁剪时）** | Coil `AsyncImage`；Photo Picker `PickVisualMedia`；CameraX 拍照/扫码；ML Kit 条码 | 头像/圆角图/占位/失败图封装进 UiKit；裁剪仅在需要时加 CanHub |
+| 模板 / 脚手架 | **自建 UiKit `template` 模块** | 参考 Now in Android / Compose Samples / Architecture Samples；FlowMVI/Mavericks 仅观望 | 先做 6 模板：启动引导、登录、首页仪表盘、列表详情、设置、关于；每页四皮肤 + 状态容器 |
+| 验收基线 | **官方 Compose Preview Screenshot Testing** | `@PreviewTest` + 多宽度/大字号/RTL/深浅色；Maestro 可选 E2E；Macrobenchmark/Baseline Profile 官方 | 先锁四皮肤截图回归，再接真机 UI 测试与启动/滚动性能基线 |
+
+**推荐落地顺序（每步零/低新依赖）：**
+1. `StyleTextField`/`StyleSearchBar`/`StyleCheckbox`/`StyleSlider`/`SegmentedTabs` 桥接（四皮肤原生）
+2. `ToastHost`、`ConfirmDialog`、`SkeletonBlock`、`AsyncContent`、`PullToRefresh` 适配
+3. `UiScaffold` + `WindowSizeClass` + 间距/圆角/动效 token
+4. `template` 模块 6 套页面 + 四皮肤/大字号/RTL 截图基线
+5. 按需再接外部库：Coil、AboutLibraries、CanHub、Calendar、Maps Compose、Apollo Kotlin、Maestro
+
 ---
 
 ## 十、许可证与第三方组件
