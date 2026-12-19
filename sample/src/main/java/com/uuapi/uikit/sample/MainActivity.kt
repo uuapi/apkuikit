@@ -312,6 +312,7 @@ private fun SampleApp(
         FloatingNavItem(R.drawable.ic_nav_status, "组件", R.drawable.ic_nav_status_filled, badge = 2),
         FloatingNavItem(R.drawable.ic_nav_apps, "设置"),
         FloatingNavItem(R.drawable.ic_palette, "外观"),
+        FloatingNavItem(R.drawable.ic_nav_timeline, "模板"),
     )
 
     Box(
@@ -355,6 +356,7 @@ private fun SampleApp(
                             onResetEmpty = { taps = 3 },
                         )
                         1 -> SettingsTab(onOpenAppearance = { tab = 2 })
+                        3 -> TemplatesTab()
                         else -> AppearanceTab(
                             appearance = appearance,
                             onAppearanceChange = onAppearanceChange,

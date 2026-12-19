@@ -89,4 +89,26 @@
 
     <string name="uikit_load_more">加载更多</string>
     <string name="uikit_load_no_more">没有更多了</string>
+
+    <!-- Page templates -->
+    <string name="uikit_tpl_login_title">欢迎回来</string>
+    <string name="uikit_tpl_login_subtitle">登录后继续使用</string>
+    <string name="uikit_tpl_username">账号</string>
+    <string name="uikit_tpl_password">密码</string>
+    <string name="uikit_tpl_sign_in">登录</string>
+    <string name="uikit_tpl_forgot">忘记密码？</string>
+    <string name="uikit_tpl_verify_title">输入验证码</string>
+    <string name="uikit_tpl_verify_subtitle">请输入发送到手机的验证码</string>
+    <string name="uikit_tpl_code">验证码</string>
+    <string name="uikit_tpl_verify">验证</string>
+    <string name="uikit_tpl_resend">重新发送</string>
+    <string name="uikit_tpl_resend_wait">%d 秒后重发</string>
+    <string name="uikit_tpl_recent">最近动态</string>
+    <string name="uikit_tpl_list_title">列表</string>
+    <string name="uikit_tpl_back">返回</string>
+    <string name="uikit_tpl_empty_title">暂无数据</string>
+    <string name="uikit_tpl_empty_desc">这里还没有内容</string>
+    <string name="uikit_tpl_no_selection">选择一项查看详情</string>
+    <string name="uikit_tpl_licenses">开源许可</string>
+    <string name="uikit_tpl_about_note">应用信息与相关链接</string>
 </resources>

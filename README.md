@@ -132,18 +132,20 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.9.0")
+    implementation("com.github.uuapi:uikit:0.10.0")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.9.0 为修细节、补皮肤字体、分页/头像与设计 token 的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.9.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.10.0 为四皮肤原生输入桥接与页面模板的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.10.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
 > **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
 >
 > **0.6.0 变更**：纯新增 `com.uuapi.uikit.motion` 包，既有 API 与数据类无破坏性修改。
+>
+> **0.10.0 新增**：`StyleTextField` / `StyleCheckbox` / `SegmentedTabs` / `StyleSlider` 按皮肤分发到 COUI / Miuix / Mochi 原生控件（不支持的特性自动回落 Material 实现）；新增 `com.uuapi.uikit.templates` 六套页面模板（登录、验证码、仪表盘、列表详情、设置、关于）；示例新增「模板」页签。
 >
 > **0.9.0 新增**：皮肤字体 `uiKitTextStyle`/`skinInputTextStyle` 接入输入控件；`StyleStepper` 越界夹紧、`UiNotice`/`StyleChip` 48dp 热区与语义、`StyleDropdownField` 锚点等宽与展开状态、`StyleSearchField` 统一清除按钮、`StyleFilterChipRow(allowDeselect)`；`StyleButton(loading)` 保持启用观感与静态环；`UiLinearProgress(indeterminate)`、`UiStepIndicator` 动画与进度语义；`UiScaffold(imePadding)`；`UiTokens`、`UiAvatar`/`UiAvatarGroup`/`UiImagePlaceholder`、`UiLoadMoreFooter`、`UiState.Content` 分页字段。
 >
@@ -401,6 +403,51 @@ ConfirmDialog(visible = showClear, title = "清除本地缓存？", message = "�
 sealed interface UiState<out T> // Loading / Content(data, refreshing) / Empty / Error(message) / Offline
 ```
 
+### 四皮肤原生输入桥接（0.10.0）
+
+`StyleTextField`、`StyleCheckbox`、`SegmentedTabs`、`StyleSlider` 现在按 `LocalUiStyle` 分发到各皮肤真实控件，缺少的能力自动回落到统一 Material 实现：
+
+| 控件 | COUI | Miuix | Mochi | Material 兜底条件 |
+|---|---|---|---|---|
+| `StyleTextField` | `CouiTextField`（title/placeholder/leading/prefix/trailing + 外框错误态） | `MiuixTextField`（String 重载，label/leading/trailing） | `MochiTextField`（error/supportingText/maxLength/clearButton/secure 全支持） | COUI：传 `focusRequester`；MIUIX：传 `prefix`/`suffix`；MOCHI：`prefix`/`suffix`/`focusRequester`/`readOnly`；`StyleSearchField` 复用 `StyleTextField` |
+| `StyleCheckbox` | `CouiCheckbox` 视觉 + 外层整行 toggleable | `MiuixCheckbox`（`onClick = null`） | `MochiCheckbox`（`onCheckedChange = null`） | MATERIAL 使用自绘勾选动画；整行语义与 48dp 热区统一 |
+| `SegmentedTabs` | `CouiSegmentedControl` | `MiuixTabRow` | `MochiSegmentedControl` | MATERIAL 使用自研弹簧指示器实现 |
+| `StyleSlider` | `CouiSlider` | `MiuixSlider` | `MochiSlider` | MATERIAL 使用 Material 3 `Slider` |
+
+> 原生控件的字体通过 `skinInputTextStyle()` / `skinCaptionTextStyle()` 对齐；辅助/错误/计数行在 COUI/MIUix 原生输入框下方统一渲染，Mochi 由 `MochiTextField` 自带。点击清除、`clearable` 与展开状态语义在三种原生实现中保持一致。
+
+### 页面模板（`com.uuapi.uikit.templates`，0.10.0）
+
+| 模板 | 用途 | 关键参数 / 数据 |
+|---|---|---|
+| `LoginTemplate` | 登录页：标题/副标题、账号密码、错误提示、加载提交、忘记密码 | `username/password`、`onSubmit`、`loading`、`errorMessage`、`onForgot` |
+| `VerifyCodeTemplate` | 验证码页：纯数字过滤、长度限制、倒计时重发 | `code/codeLength`、`resendRemainingSeconds`、`onResend` |
+| `DashboardTemplate` | 仪表盘：滚动容器、双列指标卡片、最近动态、骨架加载 | `DashboardMetric`、`DashboardItem`、`loading` |
+| `ListDetailTemplate` | 自适应列表详情：宽屏双栏、窄屏列表↔详情切换 | `ListDetailEntry`、`selectedId/onSelect`、`detail` 槽 |
+| `SettingsTemplate` | 设置页：`UiScaffold` + 分组开关/跳转行 | `TemplateSettingSection` / `TemplateSetting`、`onToggle`、`onItemClick` |
+| `AboutTemplate` | 关于页：头像、名称版本、描述、链接与开源许可入口 | `AboutLink`、`onLicenses`、`icon`（可传图片） |
+
+```kotlin
+// 登录示例
+var user by rememberSaveable { mutableStateOf("") }
+var pass by rememberSaveable { mutableStateOf("") }
+LoginTemplate(
+    username = user, onUsernameChange = { user = it },
+    password = pass, onPasswordChange = { pass = it },
+    onSubmit = viewModel::login,
+    loading = ui.loading,
+    errorMessage = ui.error,
+)
+
+// 列表详情
+ListDetailTemplate(
+    entries = entries, selectedId = selected, onSelect = { selected = it },
+    detail = { entry -> DeviceDetail(entry) },
+)
+```
+
+示例 App 新增「模板」页签，可在四皮肤下切换查看六套模板（SegmentedTabs 选择子页）。
+
 ### 动效与微交互（0.6.0 新增）
 
 `com.uuapi.uikit.motion` 把截图里 React Bits / Aceternity UI / Motion Primitives / Cult UI / Animate UI 这类现代 Web 动效的交互模式，做成 **纯 Jetpack Compose 的原创实现**（不引入 WebView、JS 或额外第三方依赖，颜色默认跟随 Material 主题与四套皮肤）。所有装饰画布对无障碍隐藏，交互组件保留按钮语义与点击动作。
@@ -488,6 +535,8 @@ uikit/
 │       ├── Media.kt                     0.9.0：UiAvatar/UiAvatarGroup/UiImagePlaceholder
 │       ├── SkinTypography.kt            0.9.0：皮肤字体 TextStyle helper
 │       ├── Tokens.kt                    0.9.0：UiTokens 间距/尺寸/时长
+│       ├── NativeInputs.kt              0.10.0：StyleTextField 三皮肤原生桥接与兜底
+│       ├── templates/Templates.kt       0.10.0：登录/验证码/仪表盘/列表详情/设置/关于模板
 │       ├── Feedback.kt                  0.7.0：ToastHost/ConfirmDialog/Skeleton/AsyncContent/UiState
 │       ├── Layout.kt                    0.7.0：UiScaffold/UiPullRefresh/WindowWidthClass
 │       ├── MotionSettings.kt            0.7.0：LocalMotionEnabled 与系统动画缩放
@@ -498,7 +547,7 @@ uikit/
 │           ├── MotionSurfaces.kt        SpotlightCard / MovingBorderBox / MagneticBox / TiltCard3D / ClickSparkBox
 │           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
 │   └── src/test/java/com/uuapi/uikit/  62 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态、断点与扩展
-│   └── src/androidTest/...             19 项 Compose UI 语义测试（需真机/模拟器执行）
+│   └── src/androidTest/...             24 项 Compose UI 语义测试（需真机/模拟器执行）
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -534,20 +583,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.9.0
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.10.0
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.9.0
-Maven Local：         com.github.uuapi.uikit:uikit:0.9.0
+JitPack（推荐）：       com.github.uuapi:uikit:0.10.0
+Maven Local：         com.github.uuapi.uikit:uikit:0.10.0
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.9.0>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.10.0>
 
 ---
 
@@ -562,11 +611,17 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.9.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.9.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.10.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.10.0
+
+- **原生输入桥接**：新增 `NativeInputs.kt`；`StyleTextField` 按皮肤分发 `CouiTextField` / `MiuixTextField` / `MochiTextField`，不支持的特性（前缀后缀、只读、外部 focusRequester 等组合）自动回落 Material 实现；`StyleCheckbox` 使用 `CouiCheckbox` / `MiuixCheckbox` / `MochiCheckbox` 视觉；`SegmentedTabs` 使用 `CouiSegmentedControl` / `MiuixTabRow` / `MochiSegmentedControl`；`StyleSlider` 使用 `CouiSlider` / `MiuixSlider` / `MochiSlider`；`StyleSearchField` 继承原生文本输入。
+- **页面模板**：新增 `com.uuapi.uikit.templates` 包：`LoginTemplate`、`VerifyCodeTemplate`、`DashboardTemplate`、`ListDetailTemplate`、`SettingsTemplate`、`AboutTemplate` 及其数据类；统一使用 UiTokens、皮肤形状与资源文案（中/英）。
+- **示例与测试**：示例新增「模板」页签展示六套模板；新增 5 项模板 Compose UI 测试（累计 24 项）。
 
 ### 0.9.0
 
@@ -978,7 +1033,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.9.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `UiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.9.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
+2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.10.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `UiState`（Loading / Content / Empty / Error）与事件；UI 层用 UiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。

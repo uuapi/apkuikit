@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -62,6 +63,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -74,16 +76,25 @@ import com.uuapi.uikit.theme.LocalAppDark
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
 import com.uuapi.uikit.theme.styleShapeLg
+import com.itos.coui.checkbox.Checkbox as CouiCheckbox
+import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
+import com.itos.coui.slider.Slider as CouiSlider
+import kotlinx.collections.immutable.toImmutableList
+import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
+import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
+import top.yukonga.miuix.kmp.basic.TabRow as MiuixTabRow
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSlider
 
 private val FieldShape get() = RoundedCornerShape(50)
 
 /**
- * Skin-aware text field with label, placeholder, helper/error text, password and multiline
- * support. Validation stays in the caller: pass [errorText] to show an error state and keep
- * [onValueChange] as the single source of truth.
+ * Material 3 fallback implementation of [StyleTextField]. Kept internal so the public
+ * composable can dispatch to each skin's native text field first.
  */
 @Composable
-fun StyleTextField(
+internal fun MaterialStyleTextField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -251,7 +262,7 @@ fun StyleSearchField(
 }
 
 @Composable
-private fun FieldClearButton(
+internal fun FieldClearButton(
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -319,25 +330,44 @@ fun StyleCheckbox(
     )
     val markColor = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = 0.38f)
     val content: @Composable () -> Unit = {
-        Box(
-            Modifier
-                .size(24.dp)
-                .clip(shape)
-                .background(fill)
-                .border(1.5.dp, borderColor, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.size(16.dp)) {
-                val path = Path().apply {
-                    moveTo(size.width * 0.12f, size.height * 0.52f)
-                    lineTo(size.width * 0.40f, size.height * 0.78f)
-                    lineTo(size.width * 0.90f, size.height * 0.22f)
+        when (LocalUiStyle.current) {
+            UiStyle.COUI -> CouiCheckbox(
+                modifier = Modifier.size(24.dp),
+                checked = checked,
+                enabled = enabled,
+            )
+            UiStyle.MIUIX -> MiuixCheckbox(
+                state = ToggleableState(checked),
+                onClick = null,
+                modifier = Modifier.size(24.dp),
+                enabled = enabled,
+            )
+            UiStyle.MOCHI -> MochiCheckbox(
+                checked = checked,
+                onCheckedChange = null,
+                modifier = Modifier.size(24.dp),
+                enabled = enabled,
+            )
+            UiStyle.MATERIAL -> Box(
+                Modifier
+                    .size(24.dp)
+                    .clip(shape)
+                    .background(fill)
+                    .border(1.5.dp, borderColor, shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.size(16.dp)) {
+                    val path = Path().apply {
+                        moveTo(size.width * 0.12f, size.height * 0.52f)
+                        lineTo(size.width * 0.40f, size.height * 0.78f)
+                        lineTo(size.width * 0.90f, size.height * 0.22f)
+                    }
+                    drawPath(
+                        path = path,
+                        color = markColor.copy(alpha = checkAlpha),
+                        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
+                    )
                 }
-                drawPath(
-                    path = path,
-                    color = markColor.copy(alpha = checkAlpha),
-                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
-                )
             }
         }
         if (label != null) {
@@ -466,6 +496,39 @@ fun SegmentedTabs(
     enabled: Boolean = true,
 ) {
     if (options.isEmpty()) return
+    val selected = selectedIndex.coerceIn(0, options.lastIndex)
+    when (LocalUiStyle.current) {
+        UiStyle.COUI -> {
+            CouiSegmentedControl(
+                modifier = modifier.fillMaxWidth(),
+                labels = options,
+                selectedIndex = selected,
+                onSelected = onSelect,
+                enabled = enabled,
+            )
+            return
+        }
+        UiStyle.MIUIX -> {
+            MiuixTabRow(
+                tabs = options,
+                selectedTabIndex = selected,
+                onTabSelected = { if (enabled) onSelect(it) },
+                modifier = modifier.alpha(if (enabled) 1f else 0.5f),
+            )
+            return
+        }
+        UiStyle.MOCHI -> {
+            MochiSegmentedControl(
+                selectedIndex = selected,
+                onSelect = onSelect,
+                items = options.toImmutableList(),
+                modifier = modifier.fillMaxWidth(),
+                enabled = enabled,
+            )
+            return
+        }
+        UiStyle.MATERIAL -> Unit
+    }
     val scheme = MaterialTheme.colorScheme
     val style = LocalUiStyle.current
     val containerShape = when (style) {
@@ -479,7 +542,7 @@ fun SegmentedTabs(
         UiStyle.MOCHI -> RoundedCornerShape(10.dp)
         else -> RoundedCornerShape(50)
     }
-    val safeSelected = selectedIndex.coerceIn(0, options.lastIndex)
+    val safeSelected = selected
     val animatedFraction by animateFloatAsState(
         targetValue = safeSelected.toFloat(),
         animationSpec = if (motionEnabled()) {
@@ -569,25 +632,56 @@ fun StyleSlider(
     val scheme = MaterialTheme.colorScheme
     val dark = LocalAppDark.current
     val clamped = value.coerceIn(valueRange.start, valueRange.endInclusive)
-    Slider(
-        value = clamped,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-        valueRange = valueRange,
-        steps = steps.coerceAtLeast(0),
-        onValueChangeFinished = onValueChangeFinished,
-        colors = SliderDefaults.colors(
-            thumbColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.38f),
-            activeTrackColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.24f),
-            inactiveTrackColor = if (dark) scheme.surfaceContainerHighest else scheme.surfaceVariant,
-            activeTickColor = scheme.onPrimary.copy(alpha = 0.7f),
-            inactiveTickColor = scheme.onSurfaceVariant.copy(alpha = 0.4f),
-            disabledThumbColor = scheme.onSurface.copy(alpha = 0.38f),
-            disabledActiveTrackColor = scheme.onSurface.copy(alpha = 0.24f),
-            disabledInactiveTrackColor = scheme.onSurface.copy(alpha = 0.12f),
-        ),
-    )
+    val safeSteps = steps.coerceAtLeast(0)
+    when (LocalUiStyle.current) {
+        UiStyle.COUI -> CouiSlider(
+            modifier = modifier.fillMaxWidth(),
+            value = clamped,
+            onValueChange = onValueChange,
+            dark = dark,
+            valueRange = valueRange,
+            steps = safeSteps,
+            enabled = enabled,
+            onValueChangeFinished = { onValueChangeFinished?.invoke() },
+        )
+        UiStyle.MIUIX -> MiuixSlider(
+            value = clamped,
+            onValueChange = onValueChange,
+            modifier = modifier.fillMaxWidth(),
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = safeSteps,
+            onValueChangeFinished = onValueChangeFinished,
+        )
+        UiStyle.MOCHI -> MochiSlider(
+            value = clamped,
+            onValueChange = onValueChange,
+            modifier = modifier.fillMaxWidth(),
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = safeSteps,
+            onValueChangeFinished = onValueChangeFinished,
+        )
+        UiStyle.MATERIAL -> Slider(
+            value = clamped,
+            onValueChange = onValueChange,
+            modifier = modifier.fillMaxWidth(),
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = safeSteps,
+            onValueChangeFinished = onValueChangeFinished,
+            colors = SliderDefaults.colors(
+                thumbColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.38f),
+                activeTrackColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.24f),
+                inactiveTrackColor = if (dark) scheme.surfaceContainerHighest else scheme.surfaceVariant,
+                activeTickColor = scheme.onPrimary.copy(alpha = 0.7f),
+                inactiveTickColor = scheme.onSurfaceVariant.copy(alpha = 0.4f),
+                disabledThumbColor = scheme.onSurface.copy(alpha = 0.38f),
+                disabledActiveTrackColor = scheme.onSurface.copy(alpha = 0.24f),
+                disabledInactiveTrackColor = scheme.onSurface.copy(alpha = 0.12f),
+            ),
+        )
+    }
 }
 
 /** Small label + trailing value shown above a [StyleSlider]. */

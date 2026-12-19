@@ -89,4 +89,26 @@
 
     <string name="uikit_load_more">Load more</string>
     <string name="uikit_load_no_more">No more items</string>
+
+    <!-- Page templates -->
+    <string name="uikit_tpl_login_title">Welcome back</string>
+    <string name="uikit_tpl_login_subtitle">Sign in to continue</string>
+    <string name="uikit_tpl_username">Username</string>
+    <string name="uikit_tpl_password">Password</string>
+    <string name="uikit_tpl_sign_in">Sign in</string>
+    <string name="uikit_tpl_forgot">Forgot password?</string>
+    <string name="uikit_tpl_verify_title">Enter verification code</string>
+    <string name="uikit_tpl_verify_subtitle">Enter the code sent to your phone</string>
+    <string name="uikit_tpl_code">Code</string>
+    <string name="uikit_tpl_verify">Verify</string>
+    <string name="uikit_tpl_resend">Resend</string>
+    <string name="uikit_tpl_resend_wait">Resend in %ds</string>
+    <string name="uikit_tpl_recent">Recent activity</string>
+    <string name="uikit_tpl_list_title">Items</string>
+    <string name="uikit_tpl_back">Back</string>
+    <string name="uikit_tpl_empty_title">No data</string>
+    <string name="uikit_tpl_empty_desc">Nothing here yet</string>
+    <string name="uikit_tpl_no_selection">Select an item to view details</string>
+    <string name="uikit_tpl_licenses">Open source licenses</string>
+    <string name="uikit_tpl_about_note">App info and related links</string>
 </resources>
