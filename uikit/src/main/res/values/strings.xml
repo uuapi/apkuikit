@@ -73,4 +73,12 @@
     <string name="uikit_action_retry">重试</string>
     <string name="uikit_action_confirm">确定</string>
     <string name="uikit_action_cancel">取消</string>
+
+    <string name="uikit_action_clear">清除</string>
+
+    <string name="uikit_dropdown_placeholder">请选择</string>
+    <string name="uikit_stepper_decrease">减少</string>
+    <string name="uikit_stepper_increase">增加</string>
+
+    <string name="uikit_action_close">关闭</string>
 </resources>

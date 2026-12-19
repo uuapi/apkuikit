@@ -147,6 +147,22 @@ class ToastHostState {
         current = null
     }
 
+    /** Shows a success toast. */
+    fun success(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) =
+        show(message, ToastTone.SUCCESS, actionLabel, onAction)
+
+    /** Shows an error toast. */
+    fun error(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) =
+        show(message, ToastTone.ERROR, actionLabel, onAction)
+
+    /** Shows a warning toast. */
+    fun warning(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) =
+        show(message, ToastTone.WARNING, actionLabel, onAction)
+
+    /** Shows an info toast. */
+    fun info(message: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) =
+        show(message, ToastTone.INFO, actionLabel, onAction)
+
     val hasPending: Boolean
         get() = current != null || queue.isNotEmpty()
 
@@ -263,6 +279,7 @@ fun ConfirmDialog(
     dismissLabel: String? = null,
     destructive: Boolean = false,
     dismissOnOutside: Boolean = true,
+    confirmEnabled: Boolean = true,
 ) {
     if (!visible) return
     val style = LocalUiStyle.current
@@ -316,9 +333,14 @@ fun ConfirmDialog(
                     ) {
                         StyleButton(text = dismissText, onClick = onDismiss, primary = false)
                         if (destructive) {
-                            DestructiveConfirmButton(text = confirmText, onClick = onConfirm, motion = motion)
+                            DestructiveConfirmButton(
+                                text = confirmText,
+                                onClick = onConfirm,
+                                motion = motion,
+                                enabled = confirmEnabled,
+                            )
                         } else {
-                            StyleButton(text = confirmText, onClick = onConfirm, primary = true)
+                            StyleButton(text = confirmText, onClick = onConfirm, primary = true, enabled = confirmEnabled)
                         }
                     }
                 }
@@ -332,6 +354,7 @@ private fun DestructiveConfirmButton(
     text: String,
     onClick: () -> Unit,
     motion: Boolean,
+    enabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val capsule = RoundedCornerShape(50)
@@ -341,8 +364,9 @@ private fun DestructiveConfirmButton(
             .height(40.dp)
             .folkPressScale(interaction, motion)
             .clip(capsule)
-            .background(scheme.errorContainer)
+            .background(if (enabled) scheme.errorContainer else scheme.errorContainer.copy(alpha = 0.45f))
             .clickable(
+                enabled = enabled,
                 role = androidx.compose.ui.semantics.Role.Button,
                 interactionSource = interaction,
                 indication = null,
@@ -354,7 +378,7 @@ private fun DestructiveConfirmButton(
         UiKitText(
             text = text,
             role = UiTextRole.ActionLabel,
-            color = scheme.onErrorContainer,
+            color = if (enabled) scheme.onErrorContainer else scheme.onErrorContainer.copy(alpha = 0.55f),
             fontWeight = FontWeight.SemiBold,
         )
     }

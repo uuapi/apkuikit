@@ -1,0 +1,297 @@
+package com.uuapi.uikit
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.R
+import com.uuapi.uikit.theme.LocalUiStyle
+import com.uuapi.uikit.theme.styleShapeLg
+import com.uuapi.uikit.theme.styleShapeTile
+
+/**
+ * Read-only select field backed by a dropdown menu. Keeps the same outline/shape language as
+ * [StyleTextField] while avoiding the focus/keyboard quirks of a disabled text input.
+ */
+@Composable
+fun StyleDropdownField(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String? = null,
+    enabled: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val style = LocalUiStyle.current
+    val shape = styleShapeLg(style)
+    val safeSelected = selectedIndex.takeIf { it in options.indices }
+    var expanded by remember { mutableStateOf(false) }
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(motionDuration(160)),
+        label = "dropdownChevron",
+    )
+    val hint = placeholder ?: stringResource(R.string.uikit_dropdown_placeholder)
+    val alpha = if (enabled) 1f else 0.5f
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(shape)
+                .background(scheme.surfaceContainerHigh.copy(alpha = alpha))
+                .border(1.dp, if (expanded) scheme.primary else scheme.outlineVariant, shape)
+                .clickable(enabled = enabled, role = Role.DropdownList) { expanded = true }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                if (!label.isNullOrEmpty()) {
+                    UiKitText(
+                        text = label,
+                        role = UiTextRole.Note,
+                        color = scheme.onSurfaceVariant.copy(alpha = alpha),
+                        maxLines = 1,
+                    )
+                }
+                UiKitText(
+                    text = safeSelected?.let { options.getOrNull(it) } ?: hint,
+                    role = UiTextRole.ActionLabel,
+                    color = (if (safeSelected != null) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.7f))
+                        .copy(alpha = alpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .graphicsLayer { rotationZ = rotation },
+                contentAlignment = Alignment.Center,
+            ) {
+                ChevronGlyph(color = scheme.onSurfaceVariant.copy(alpha = alpha))
+            }
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.background(scheme.surfaceContainerHigh),
+        ) {
+            options.forEachIndexed { index, option ->
+                DropdownMenuItem(
+                    text = {
+                        UiKitText(
+                            text = option,
+                            role = UiTextRole.ActionLabel,
+                            color = if (index == safeSelected) scheme.primary else scheme.onSurface,
+                            fontWeight = if (index == safeSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(index)
+                    },
+                    trailingIcon = if (index == safeSelected) {
+                        {
+                            Text(
+                                text = "✓",
+                                color = scheme.primary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChevronGlyph(color: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
+        val w = size.width
+        val h = size.height
+        drawLine(
+            color = color,
+            start = androidx.compose.ui.geometry.Offset(w * 0.15f, h * 0.36f),
+            end = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.70f),
+            strokeWidth = 1.8.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = color,
+            start = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.70f),
+            end = androidx.compose.ui.geometry.Offset(w * 0.85f, h * 0.36f),
+            strokeWidth = 1.8.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * Wrapping row of [StyleChip]s for filters and multi-select tags. [multiSelect] = false replaces
+ * the selection with the tapped chip; multi-select toggles membership.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StyleFilterChipRow(
+    options: List<String>,
+    selected: Set<String>,
+    onSelectionChange: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    multiSelect: Boolean = true,
+    enabled: Boolean = true,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            val isSelected = option in selected
+            StyleChip(
+                text = option,
+                selected = isSelected,
+                enabled = enabled,
+                onClick = {
+                    if (multiSelect) {
+                        onSelectionChange(if (isSelected) selected - option else selected + option)
+                    } else {
+                        onSelectionChange(setOf(option))
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Compact numeric stepper for quantities and step values. Clamps to [min]..[max] and disables
+ * the corresponding button at the boundary.
+ */
+@Composable
+fun StyleStepper(
+    value: Int,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    min: Int = 0,
+    max: Int = Int.MAX_VALUE,
+    step: Int = 1,
+    enabled: Boolean = true,
+    valueFormatter: (Int) -> String = { it.toString() },
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = styleShapeTile(LocalUiStyle.current)
+    val safeStep = step.coerceAtLeast(1)
+    val safeMin = minOf(min, max)
+    val safeMax = maxOf(min, max)
+    val canDecrease = enabled && value > safeMin
+    val canIncrease = enabled && value < safeMax
+    val decreaseDesc = stringResource(R.string.uikit_stepper_decrease)
+    val increaseDesc = stringResource(R.string.uikit_stepper_increase)
+    Row(
+        modifier
+            .clip(shape)
+            .background(scheme.surfaceContainerHigh)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), shape)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepperButton(
+            label = "−",
+            description = decreaseDesc,
+            enabled = canDecrease,
+            container = scheme.secondaryContainer,
+            content = scheme.onSecondaryContainer,
+            onClick = { onValueChange((value - safeStep).coerceAtLeast(safeMin)) },
+        )
+        UiKitText(
+            text = valueFormatter(value),
+            role = UiTextRole.ActionLabel,
+            color = if (enabled) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f),
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.width(52.dp),
+            maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        StepperButton(
+            label = "+",
+            description = increaseDesc,
+            enabled = canIncrease,
+            container = scheme.secondaryContainer,
+            content = scheme.onSecondaryContainer,
+            onClick = { onValueChange((value + safeStep).coerceAtMost(safeMax)) },
+        )
+    }
+}
+
+@Composable
+private fun StepperButton(
+    label: String,
+    description: String,
+    enabled: Boolean,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit,
+) {
+    val shape = CircleShape
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(shape)
+            .background(if (enabled) container else container.copy(alpha = 0.4f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium,
+            color = if (enabled) content else content.copy(alpha = 0.38f),
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}

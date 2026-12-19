@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,6 +95,13 @@ fun StyleTextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     shape: Shape? = null,
+    prefix: String? = null,
+    suffix: String? = null,
+    maxLength: Int? = null,
+    showCounter: Boolean = false,
+    clearable: Boolean = false,
+    onClear: (() -> Unit)? = null,
+    focusRequester: FocusRequester? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
@@ -103,10 +113,41 @@ fun StyleTextField(
     } else {
         keyboardOptions
     }
+    val limit = maxLength?.takeIf { it > 0 }
+    val handleChange: (String) -> Unit = { next ->
+        if (limit == null || next.length <= limit) onValueChange(next) else onValueChange(next.take(limit))
+    }
+    val clearDescription = stringResource(R.string.uikit_action_clear)
+    val hasSupporting = errorText != null || helperText != null || (showCounter && limit != null)
+    val effectiveTrailing: (@Composable () -> Unit)? = if (trailingIcon != null || (clearable && value.isNotEmpty())) {
+        {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                trailingIcon?.invoke()
+                if (clearable && value.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(50))
+                            .clickable(enabled = enabled, role = Role.Button) {
+                                if (onClear != null) onClear() else onValueChange("")
+                            }
+                            .semantics { contentDescription = clearDescription },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("×", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    } else {
+        null
+    }
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        onValueChange = handleChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
@@ -114,12 +155,29 @@ fun StyleTextField(
         placeholder = placeholder?.let { text ->
             { Text(text, color = scheme.onSurfaceVariant.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         },
-        supportingText = (errorText ?: helperText)?.let { text ->
-            { Text(text, color = if (errorText != null) scheme.error else scheme.onSurfaceVariant) }
+        supportingText = if (hasSupporting) {
+            {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        text = errorText ?: helperText ?: "",
+                        color = if (errorText != null) scheme.error else scheme.onSurfaceVariant,
+                    )
+                    if (showCounter && limit != null) {
+                        Text(
+                            text = "${value.length}/$limit",
+                            color = if (value.length >= limit) scheme.error else scheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            null
         },
         isError = errorText != null,
         leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
+        trailingIcon = effectiveTrailing,
+        prefix = prefix?.let { text -> { Text(text, color = scheme.onSurfaceVariant) } },
+        suffix = suffix?.let { text -> { Text(text, color = scheme.onSurfaceVariant) } },
         singleLine = singleLine,
         minLines = if (singleLine) 1 else minLines.coerceAtLeast(1),
         visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
@@ -464,7 +522,7 @@ fun SegmentedTabs(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }

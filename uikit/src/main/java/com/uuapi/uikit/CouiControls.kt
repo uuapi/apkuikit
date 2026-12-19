@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -372,15 +373,21 @@ fun StyleButton(
     enabled: Boolean = true,
     primary: Boolean = false,
     icon: Int? = null,
+    loading: Boolean = false,
 ) {
+    val active = enabled && !loading
+    val scheme = MaterialTheme.colorScheme
     when (LocalUiStyle.current) {
         UiStyle.COUI -> CouiButton(
             modifier = modifier,
             onClick = onClick,
-            enabled = enabled,
+            enabled = active,
             style = if (primary) CouiButtonStyle.Primary else CouiButtonStyle.Secondary,
         ) {
-            if (icon != null) {
+            if (loading) {
+                LoadingGlyph(if (primary) scheme.onPrimary else scheme.primary)
+                Spacer(Modifier.width(8.dp))
+            } else if (icon != null) {
                 CouiIcon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
             }
@@ -389,14 +396,17 @@ fun StyleButton(
         UiStyle.MIUIX -> MiuixButton(
             onClick = onClick,
             modifier = modifier,
-            enabled = enabled,
+            enabled = active,
             colors = if (primary) {
                 MiuixButtonDefaults.buttonColorsPrimary()
             } else {
                 MiuixButtonDefaults.buttonColors()
             },
         ) {
-            if (icon != null) {
+            if (loading) {
+                LoadingGlyph(if (primary) scheme.onPrimary else scheme.primary)
+                Spacer(Modifier.width(8.dp))
+            } else if (icon != null) {
                 MiuixIcon(
                     painter = painterResource(icon),
                     contentDescription = null,
@@ -409,10 +419,13 @@ fun StyleButton(
         UiStyle.MOCHI -> MochiButton(
             onClick = onClick,
             modifier = modifier,
-            enabled = enabled,
+            enabled = active,
             style = if (primary) MochiButtonStyle.ProminentGlass else MochiButtonStyle.Glass,
         ) {
-            if (icon != null) {
+            if (loading) {
+                LoadingGlyph(MochiContentColor.current)
+                Spacer(Modifier.width(8.dp))
+            } else if (icon != null) {
                 StyleIcon(
                     icon = icon,
                     contentDescription = null,
@@ -425,19 +438,31 @@ fun StyleButton(
         }
         UiStyle.MATERIAL -> {
             val content: @Composable RowScope.() -> Unit = {
-                if (icon != null) {
+                if (loading) {
+                    LoadingGlyph(if (primary) scheme.onSecondaryContainer else scheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                } else if (icon != null) {
                     Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(text)
             }
             if (primary) {
-                FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+                FilledTonalButton(onClick = onClick, modifier = modifier, enabled = active, content = content)
             } else {
-                OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, content = content)
+                OutlinedButton(onClick = onClick, modifier = modifier, enabled = active, content = content)
             }
         }
     }
+}
+
+@Composable
+private fun LoadingGlyph(color: Color) {
+    CircularProgressIndicator(
+        modifier = Modifier.size(16.dp),
+        color = color,
+        strokeWidth = 2.dp,
+    )
 }
 
 private fun mochiIconKey(resourceName: String): String {

@@ -1,10 +1,17 @@
 package com.uuapi.uikit
 
 import android.animation.ValueAnimator
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 
@@ -15,17 +22,44 @@ import androidx.compose.ui.platform.LocalInspectionMode
  */
 val LocalMotionEnabled = compositionLocalOf { true }
 
-/** Reads whether system animator duration scale is non-zero. Preview always assumes enabled. */
+private fun readSystemMotionEnabled(context: android.content.Context): Boolean {
+    val scale = runCatching {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }.getOrDefault(1f)
+    return scale != 0f && ValueAnimator.areAnimatorsEnabled()
+}
+
+/**
+ * Reads whether system animator duration scale is non-zero and keeps observing changes, so
+ * toggling "Remove animations" in system settings updates the UI without recreating it.
+ * Preview always assumes enabled.
+ */
 @Composable
 fun rememberSystemMotionEnabled(): Boolean {
     if (LocalInspectionMode.current) return true
     val context = LocalContext.current
-    return remember(context) {
-        val scale = runCatching {
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        }.getOrDefault(1f)
-        scale != 0f && ValueAnimator.areAnimatorsEnabled()
+    var enabled by remember(context) { mutableStateOf(readSystemMotionEnabled(context)) }
+    DisposableEffect(context) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                enabled = readSystemMotionEnabled(context)
+            }
+        }
+        val registered = runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                observer,
+            )
+            true
+        }.getOrDefault(false)
+        onDispose {
+            if (registered) {
+                runCatching { context.contentResolver.unregisterContentObserver(observer) }
+            }
+        }
     }
+    return enabled
 }
 
 /** True when animations should run, combining the system setting with a local override. */

@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -46,6 +49,28 @@ enum class WindowWidthClass(val key: String, val minWidthDp: Int) {
 
     fun isAtLeast(other: WindowWidthClass): Boolean = minWidthDp >= other.minWidthDp
 
+    /** Material 3 responsive grid column count for this window class. */
+    val gridColumns: Int
+        get() = when (this) {
+            COMPACT -> 4
+            MEDIUM -> 8
+            else -> 12
+        }
+
+    /** Recommended page horizontal margin in dp. */
+    val horizontalMarginDp: Int
+        get() = when (this) {
+            COMPACT -> 16
+            MEDIUM -> 24
+            EXPANDED -> 24
+            LARGE -> 32
+            XLARGE -> 40
+        }
+
+    /** Number of list/detail panes that fit comfortably at this width. */
+    val paneCount: Int
+        get() = if (this >= EXPANDED) 2 else 1
+
     companion object {
         /** Pure mapping so tests and previews can verify breakpoints without a device. */
         fun fromWidth(widthDp: Int): WindowWidthClass =
@@ -81,6 +106,7 @@ fun UiScaffold(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: (@Composable BoxScope.() -> Unit)? = null,
+    floatingActionButton: (@Composable () -> Unit)? = null,
     maxContentWidth: Dp = 900.dp,
     contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -147,7 +173,40 @@ fun UiScaffold(
                 content = bottomBar,
             )
         }
+        if (floatingActionButton != null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                floatingActionButton()
+            }
+        }
     }
+}
+
+/**
+ * Adaptive LazyVerticalGrid that adds columns as the window grows. Use for card galleries and
+ * dashboard tiles so phones show one column and tablets/desktops fill the width sensibly.
+ */
+@Composable
+fun UiAdaptiveGrid(
+    modifier: Modifier = Modifier,
+    minCellWidth: Dp = 180.dp,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(12.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(12.dp),
+    content: LazyGridScope.() -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minCellWidth),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        horizontalArrangement = horizontalArrangement,
+        verticalArrangement = verticalArrangement,
+        content = content,
+    )
 }
 
 /**

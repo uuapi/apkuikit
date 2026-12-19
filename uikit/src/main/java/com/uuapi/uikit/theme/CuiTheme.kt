@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.itos.coui.shape.CouiShape
 import com.uuapi.uikit.R
+import com.uuapi.uikit.motionEnabled
 
 /**
  * Four selectable design languages drawn on top of one palette engine:
@@ -185,16 +186,17 @@ fun Modifier.stylePress(
     style: UiStyle = LocalUiStyle.current,
 ): Modifier = composed {
     val spec = surfaceSpec(shape, style, dark)
+    val motion = motionEnabled()
     val pressed by source.collectIsPressedAsState()
     val targetScale = if (pressed) spec.pressScale else 1f
     val s by animateFloatAsState(
         targetValue = if (spec.pressScale == 1f) 1f else targetScale,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = if (motion) spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium) else tween(0),
         label = "stylePressScale",
     )
     val glow by animateFloatAsState(
         targetValue = if (pressed) spec.pressLight else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        animationSpec = if (motion) spring(stiffness = Spring.StiffnessMedium) else tween(0),
         label = "stylePressGlow",
     )
     this
@@ -225,13 +227,15 @@ fun Modifier.folkPressScale(
     source: InteractionSource,
     enabled: Boolean = true,
 ): Modifier = composed {
+    val motion = motionEnabled()
     val pressed by source.collectIsPressedAsState()
+    val active = pressed && enabled && motion
     val s by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.97f else 1f,
-        animationSpec = if (pressed && enabled) {
-            tween(durationMillis = 80)
-        } else {
-            spring(dampingRatio = 0.7f, stiffness = 700f)
+        targetValue = if (active) 0.97f else 1f,
+        animationSpec = when {
+            !motion -> tween(0)
+            active -> tween(durationMillis = 80)
+            else -> spring(dampingRatio = 0.7f, stiffness = 700f)
         },
         label = "folkPressScale",
     )

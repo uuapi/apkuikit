@@ -99,6 +99,13 @@ import com.uuapi.uikit.SegmentedTabs
 import com.uuapi.uikit.SkeletonBlock
 import com.uuapi.uikit.StyleCheckbox
 import com.uuapi.uikit.StyleChip
+import com.uuapi.uikit.NoticeTone
+import com.uuapi.uikit.StyleDropdownField
+import com.uuapi.uikit.StyleFilterChipRow
+import com.uuapi.uikit.StyleStepper
+import com.uuapi.uikit.UiBadge
+import com.uuapi.uikit.UiLinearProgress
+import com.uuapi.uikit.UiNotice
 import com.uuapi.uikit.StyleSearchField
 import com.uuapi.uikit.StyleSliderRow
 import com.uuapi.uikit.StyleTextField
@@ -1066,8 +1073,18 @@ private fun P0Showcase() {
     var segment by rememberSaveable { mutableIntStateOf(1) }
     var volume by rememberSaveable { mutableFloatStateOf(0.4f) }
     var showConfirm by rememberSaveable { mutableStateOf(false) }
+    var dropdownIndex by rememberSaveable { mutableIntStateOf(0) }
+    var stepValue by rememberSaveable { mutableIntStateOf(2) }
+    var submitting by remember { mutableStateOf(false) }
     var asyncState by remember { mutableStateOf<UiState<String>>(UiState.Content("已连接 · 延迟 42 ms")) }
     val toastState = rememberToastHostState()
+    LaunchedEffect(submitting) {
+        if (submitting) {
+            kotlinx.coroutines.delay(900)
+            submitting = false
+            toastState.success("已提交")
+        }
+    }
 
     Box(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1102,6 +1119,35 @@ private fun P0Showcase() {
                 label = "密码",
                 isPassword = true,
                 singleLine = true,
+            )
+            StyleTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "设备名称",
+                prefix = "FCM-",
+                suffix = "号机",
+                maxLength = 12,
+                showCounter = true,
+                clearable = true,
+                helperText = "最多 12 个字符",
+            )
+            StyleDropdownField(
+                options = listOf("自动", "Wi-Fi 优先", "仅移动网络"),
+                selectedIndex = dropdownIndex,
+                onSelect = { dropdownIndex = it },
+                label = "网络模式",
+            )
+            StyleFilterChipRow(
+                options = listOf("全部", "推送", "连接", "断线"),
+                selected = setOf(selectedFilter),
+                onSelectionChange = { selection -> selection.firstOrNull()?.let { selectedFilter = it } },
+                multiSelect = false,
+            )
+            StyleStepper(
+                value = stepValue,
+                onValueChange = { stepValue = it },
+                min = 0,
+                max = 10,
             )
             StyleCheckbox(
                 checked = agreed,
@@ -1151,6 +1197,31 @@ private fun P0Showcase() {
                     primary = true,
                 )
                 StyleButton(text = "确认弹窗", onClick = { showConfirm = true })
+                StyleButton(
+                    text = if (submitting) "提交中" else "提交",
+                    onClick = { submitting = true },
+                    loading = submitting,
+                )
+            }
+            UiNotice(
+                title = "网络提示",
+                message = "当前 Google 443 不可达时，Firebase token 刷新会失败；开启 TUN 后即可恢复。",
+                tone = NoticeTone.WARNING,
+                actionLabel = "知道了",
+                onAction = { toastState.info("已忽略提示") },
+                onDismiss = { toastState.info("提示已关闭") },
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UiBadge("3")
+                UiLinearProgress(
+                    progress = volume,
+                    modifier = Modifier.weight(1f),
+                    contentDescription = "通知音量进度",
+                )
             }
             Row(
                 Modifier.fillMaxWidth(),
