@@ -601,6 +601,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 | 图表 | 现有 `WaveChart`、Vico | Recharts（思路） |
 | 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase | Storybook、Playwright |
 | 线框 / 原型 | Penpot、Excalidraw、diagrams.net | — |
+| 快速产出 APK（一条龙） | 见 9.10：UiKit + 官方架构模板 + Hilt/Retrofit/Coil/AboutLibraries | 9.10 的补强清单与红线 |
 
 ### 9.2 设计 / 评审 Skills（截图 2 清单）
 
@@ -761,6 +762,108 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 - **下一批已选（待做）**：`SegmentedTabs`、`ToastHost`、`SkeletonBlock`、`BreathStatusOrb`、`TextReveal`、底栏 badge 弹跳；布局侧优先 `WindowSizeClass` 适配 + 五档宽度/大字号/RTL 截图测试；`graphics-shapes` Morph 与 `saket/swipe` 仅在对应组件启动时评估。
 - **不叠加**：Haze/Cloudy 与 Liquid/Mochi 玻璃；多套图标库混用；多套截图 golden；给四个既有皮肤再加一层品牌字体。
 - **引入前检查**：许可证（MIT/Apache-2.0 优先，MPL-2.0 需确认文件级义务）、最近 6 个月活跃度、与 Compose BOM/AGP 9.1 的兼容、APK 体积与 R8 影响、无障碍与 reduced-motion 支持。
+
+### 9.10 APK 一条龙前端设计库（One-stop APK Front-end Stack）
+
+> 目标：后端接口、业务逻辑和数据由业务层负责；UI 皮肤、组件、布局、页面壳、交互反馈、图片/图表、测试与联调样板直接从本仓库 + 下列高星库组合，减少从零搭前端。
+> Star 数为 **2026-12** GitHub 查询近似值，会持续变化；许可证以各仓库为准。**标注 [Legacy] 的高星库不要进新 Compose 架构。**
+
+#### A. 推荐默认组合（一条龙基线）
+
+| 层 | 默认选择 | 理由 / 备注 |
+|---|---|---|
+| 设计系统 / UI | **UiKit 0.6.0**：COUI / MIUIX / Mochi / Material 四皮肤 + `motion` 12 组件 + MaterialKolor + Liquid | 一套 `AppearanceSettings` 管主题；控件、列表、弹层、引导、图表、状态标签现成；新页面优先复用 |
+| 页面结构 / 架构模板 | `android/nowinandroid`、`android/compose-samples`、`android/architecture-samples` | 抄模块划分、UiState、自适应导航、edge-to-edge、测试组织；不要整包复制业务 |
+| 导航 | AndroidX **Navigation Compose**（成熟）/ **Navigation 3**（新项目评估） | 官方单 Activity + 状态驱动；UiKit 不绑定导航，宿主自行选 |
+| DI | **Hilt**（`google/dagger`，17.7k★） | Android 官方推荐；轻量/KMP 可选 **Koin**（10k★） |
+| 网络 / JSON | **Retrofit + OkHttp + kotlinx.serialization** | Android 默认组合；KMP/服务端共享可选 **Ktor Client**（14.6k★）；Moshi/Gson 仅兼容旧代码 |
+| 本地数据 | **Room + DataStore + Paging 3 + WorkManager** | 官方，分别负责 DB / 偏好 / 分页 / 后台任务 |
+| 图片 / 媒体 | **Coil 3**（`coil-kt/coil`，~12k★） | Compose 原生图片加载；替代 Glide/Picasso |
+| 关于 / 开源许可 | **AboutLibraries**（`mikepenz/AboutLibraries`，~4.5k★） | 自动收集 Gradle 依赖并生成 Compose 许可页；一条龙必备 About 页 |
+| 图表 | 现有 `WaveChart`；复杂图表再加 **Vico**（~3.2k★） | 不预装重库 |
+| 滑动 / 排序 | `saket/swipe`（~855★）、`Calvin-LL/Reorderable`（~1.4k★） | 做 Swipe Actions / 拖拽排序时再接 |
+| 调试 / 联调 | **Chucker**（~4.6k★，debug）、**LeakCanary**（~30k★，debug） | HTTP 抓包面板 + 内存泄漏检测；`debugImplementation`，release 不打包 |
+| 质量验收 | **Compose Preview Screenshot Testing**（官方）+ Compose UI 测试；备选 Roborazzi（~1.1k★） | 四皮肤 × 深浅色 × 五档宽度 × 大字号 × RTL 截图回归 |
+
+默认组合只保留 **UiKit + AndroidX + Hilt + Retrofit/OkHttp + Coil + AboutLibraries** 这一条主链；其余按功能启用，不要一次性全塞进 `app/build.gradle`。
+
+#### B. 高星 APK 前端/组件补强库
+
+| 分类 | 库 | Star / 许可 / 活跃 | 用法与判断 |
+|---|---|---|---|
+| UI 真实皮肤 | COUI-Kit、Miuix、Mochi | 已接入；Apache-2.0 / MPL-2.0 | [已用] UiKit 四皮肤基础 |
+| UI 真实皮肤候选 | **Fluent UI Android** <https://github.com/microsoft/fluentui-android> | ~690★ · MIT · 2026-11 | [可引入/慎用] 第五皮肤候选；作为独立 provider 会增加测试矩阵 |
+| 玻璃效果 | Kyant0/AndroidLiquidGlass <https://github.com/Kyant0/AndroidLiquidGlass> | ~5.2k★ · Apache-2.0 · 2026-12 | [慎用/不叠加] 与 Mochi/Liquid 重叠，只看视觉或用于非 Mochi 方案 |
+| 工具提示 / 浮层 | skydoves/Balloon <https://github.com/skydoves/Balloon> | ~4.0k★ · Apache-2.0 · 2026-12 | [可选] 锚点 tooltip/popover；仅供 Material3 Tooltip 不满足的弹层，需核对皮肤一致性 |
+| 关于 / 许可 | mikepenz/AboutLibraries | ~4.5k★ · Apache-2.0 · 2026-12 | [推荐] About/Licenses 页面，Compose 支持；几乎零业务成本 |
+| 富文本编辑 | MohamedRejeb/compose-rich-editor | ~1.9k★ · Apache-2.0 · 2026-12 | [可选] 反馈/笔记/评论输入；不需要富文本不要加 |
+| Headless 组件 | composablehorizons/compose-unstyled | ~1.3k★ · MIT · 2026-12 | [可选参考] 自带可访问性/状态逻辑的无样式组件；库较新，先评估 |
+| 自适应/平台能力 | MohamedRejeb/Calf | ~1.8k★ · Apache-2.0 · 2026-12 | [参考] 与官方 Material3 Adaptive 功能重叠；默认用官方 |
+| 成功反馈 | DanielMartinus/Konfetti | ~3.4k★ · ISC · 2026-11 | [可选] 一次性庆祝粒子；仅成功/里程碑，别常驻 |
+| 动画插画 | airbnb/lottie-android | ~35.8k★ · Apache-2.0 | [可选] 仅复杂 AE 插画/引导；普通转场用 UiKit motion |
+| 图表 | patrykandpatrick/vico | ~3.2k★ · Apache-2.0 · 2026-11 | [按需] 多序列/柱状/折线；轻量需求保留 WaveChart |
+| 拖拽排序 | Calvin-LL/Reorderable | ~1.4k★ · Apache-2.0 · 2026-04 | [按需] LazyList/Grid 拖拽排序 |
+| 滑动操作 | saket/swipe | ~855★ · Apache-2.0 · 2026-03 | [按需] Swipe Actions，注意边缘返回与横向滚动 |
+| 图片裁剪 | CanHub/Android-Image-Cropper | ~1.5k★ · Apache-2.0 · 2026-04 | [可选] 头像/图片上传前裁剪；Activity Result 接入，非 Compose 原生 |
+| 许可/目录 | airbnb/Showkase | ~2.3k★ · Apache-2.0 · 2026-10 | [参考/待评估] 组件目录注解；sample 已是展示 App |
+
+#### C. 高星但不要误加的库（Legacy / 重叠 / 过期）
+
+| 库 | Star | 原因 | 新 Compose 项目替代 |
+|---|---|---|---|
+| MPAndroidChart | ~38k★ | Views 图表库，非 Compose 原生 | 现有 `WaveChart` / Vico |
+| SmartRefreshLayout | ~25k★ | Views，最后活跃 2024-12 | Material3 `PullToRefresh` / 自研 |
+| Material Components Android | ~17.5k★ | 官方标记 maintenance mode，Views 体系 | Compose Material3（UiKit 已内含） |
+| QMUI_Android | ~14.5k★ | 最后活跃 2024-11，Views | UiKit 四皮肤 + 自研 Compose |
+| MaterialDrawer | ~11.6k★ | Views 抽屉，虽仍更新但不适合 Compose | 官方 NavigationRail / UiKit 底栏 |
+| uCrop | ~12k★ | 许可证不明确、2025-08 后少维护 | CanHub/Android-Image-Cropper |
+| Accompanist | ~7.9k★ | 多模块已弃用/2025-08 后少更新 | 官方 Compose/Material3 内置 API |
+| PermissionX | ~3.6k★ | 2024-08 后少维护，权限流程可原生实现 | Activity Result API / `rememberLauncherForActivityResult` |
+| Haze / Cloudy | ~2.8k / ~1.3k★ | 与现有 Liquid/Mochi 玻璃重叠 | Mochi `iosMaterials` / `glassEffect`（二者不要同用） |
+| Glide / Picasso | 高星 Views 生态 | 非 Compose 优先 | Coil 3 |
+
+#### D. 导航 / 架构 / 基础设施备选（后端接入胶水层）
+
+| 能力 | 默认 | 备选（按条件） | 说明 |
+|---|---|---|---|
+| 导航 | AndroidX Navigation Compose / Navigation 3 | Voyager（~3.1k★，MIT，2026-06）、Decompose（~2.9k★，Apache-2.0，2026-12） | 只有 KMP/组件化状态管理才考虑备选；Compose Destinations（~3.4k★，2025-10 后少更新）谨慎 |
+| DI | Hilt | Koin（~10k★，Apache-2.0） | Hilt 编译期校验更强；Koin 轻量/KMP 友好；**二选一** |
+| 网络 | Retrofit + OkHttp + kotlinx.serialization | Ktor Client（~14.6k★，Apache-2.0） | 单 Android 项目默认 Retrofit；KMP/共享模块选 Ktor |
+| JSON | kotlinx.serialization（~6.0k★） | Moshi（~10.2k★）/ Gson（~24.2k★） | 新项目默认 kotlinx.serialization；Gson 仅兼容旧接口 |
+| 图片 | Coil 3 | — | 配合 Compose `AsyncImage`；无需 Glide |
+| 调试 | Chucker + LeakCanary | — | debugImplementation；Chucker 可直接查看后端请求/响应 |
+| 页面参考 App | Seal（~31.8k★，GPL-3.0）、Mihon（~26.3k★，Apache-2.0）、Read You（~7.8k★，GPL-3.0）、ImageToolbox（~16.1k★，Apache-2.0） | 只看交互与信息架构 | GPL/AGPL 项目不要复制代码；只看布局、配色、流程 |
+
+#### E. UiKit 还缺的「一条龙」UI 拼图（按优先级）
+
+| 优先级 | 缺口 | 建议来源 / 实现 |
+|---|---|---|
+| P0 | 表单输入：`StyleTextField`（单行/密码/搜索/多行/错误态）、`StyleCheckbox`、`Chip/FilterChip`、`SegmentedTabs`、`StyleSlider` | 优先桥接四皮肤原生控件（COUI/Miuix/Mochi/Material）；Segmented 可参考 Motion Primitives / 36 交互里的 Segmented；不引第三方输入库 |
+| P0 | 反馈：`ToastHost`、确认 `Dialog`、`SkeletonBlock`、错误/重试、下拉刷新 | Sonner 的堆叠/打断思路 + UiKit 形状/颜色；原生 Material3 `PullToRefresh` 思路 |
+| P0 | 页面壳：Scaffold/TopAppBar、宽屏导航（Rail/Drawer/最大宽度胶囊栏）、WindowSizeClass 适配 | 官方 `material3-adaptive` 核心 + UiKit 自定义 `FloatingCapsuleBar`；暂不用 NavigationSuiteScaffold |
+| P0 | 异步状态容器：`UiState` Loading/Content/Empty/Error/Offline + `AsyncContent` 包装 | UiKit `EmptyState` + `Shimmer` + 重试按钮；直接对接后端 `Result` |
+| P0 | 图片：异步加载/头像/选择与裁剪 | Coil 3 + Android Photo Picker（Activity Result API）；需裁剪再评估 CanHub |
+| P1 | About / Licenses / 版本信息页 | AboutLibraries + UiKit `ListRow` / `SettingsActionRow` |
+| P1 | 页面模板：启动引导、登录/验证码、首页仪表盘、列表/详情、搜索/筛选、个人资料、通知/时间线、空/错/离线 | 基于 UiKit 现有组件 + 36 微交互中已选组件；先做成 sample 子页或独立 template 模块 |
+| P1 | 图表扩展、Swipe Actions、拖拽排序、富文本编辑 | Vico / `saket/swipe` / `Reorderable` / compose-rich-editor，按业务出现再做 |
+| P2 | Morph 形状、Lottie 插画、Konfetti 庆祝、AndroidLiquidGlass 变体 | `graphics-shapes` / Lottie / Konfetti / Liquid Glass；克制引入，别叠加玻璃 |
+
+#### F. 「后端只写业务逻辑」的最小落地顺序
+
+1. **壳**：用 `Now in Android` / `UiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
+2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.6.0` + Material3 + Coil + AboutLibraries；先把 UiKit 四个 P0 补丁（输入/反馈/壳/AsyncContent）做成库组件。
+3. **状态模型**：每个 feature 只暴露 `UiState`（Loading / Content / Empty / Error）与事件；UI 层用 UiKit 组件渲染，不写主题颜色和间距魔法数。
+4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
+5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。
+6. **验收**：加官方 Compose 截图测试，锁定四皮肤 × 360/600/840/1200dp × fontScale=2 × RTL；debug 装 Chucker/LeakCanary。
+
+#### G. 一条龙选型红线
+
+- **一个能力只选一个主角**：DI（Hilt 或 Koin）、网络（Retrofit 或 Ktor）、JSON（kotlinx 或 Moshi/Gson）、图片（Coil）、截图测试（官方插件或 Roborazzi/Paparazzi）。
+- **高星 ≠ 适合**：Views 时代高星库（MPAndroidChart、SmartRefreshLayout、QMUI、MaterialDrawer、Glide/Picasso）不进入 Compose 主链；GPL/AGPL 参考 App 只看设计不复制代码。
+- **胶囊/弹层/下拉/底栏以 UiKit 四皮肤原生实现为准**：不要用 Web/第三方库的外观覆盖皮肤；新增效果必须接受 `shape`/`colorScheme`/`LocalUiStyle` 或明确仅用于非皮肤背景。
+- **动效预算**：一屏最多 1 个背景动效 + 1 个焦点微交互；支持 `animate=false` / 全局 reduced-motion；玻璃效果不再叠 Aurora/粒子。
+- **体积与打包**：debug 工具只进 debug；可选库按 feature 判断，不把 Lottie/Vico/Reorderable/富文本编辑器/多图标库一次性打进默认模板。
 
 ---
 
