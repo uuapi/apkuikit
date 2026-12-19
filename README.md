@@ -865,6 +865,75 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 - **动效预算**：一屏最多 1 个背景动效 + 1 个焦点微交互；支持 `animate=false` / 全局 reduced-motion；玻璃效果不再叠 Aurora/粒子。
 - **体积与打包**：debug 工具只进 debug；可选库按 feature 判断，不把 Lottie/Vico/Reorderable/富文本编辑器/多图标库一次性打进默认模板。
 
+### 9.11 高星活跃补缺库（2026-12 核验，补齐前端缺口）
+
+> 筛选口径：**GitHub Star 较高 + 最近更新在 2026 年 9–12 月（或以官方稳定版为准）+ 许可证明确（MIT/Apache-2.0/ISC）+ 与 Compose / UiKit 技术栈兼容**。`pushed_at` 是 GitHub 查询近似值，星数随时变化；接入前仍需核对最新 release、AGP 9.x / Kotlin 2.4 / Compose BOM 兼容与 API 稳定性。
+> 原则：**能 UiKit/官方自研或内置的缺口不硬加库**；下列「推荐」是可直接进入默认栈，「可选」按业务开启，「观望」是活跃度/规模还不够。
+
+#### A. 输入、反馈、浮层、关于
+
+| 缺口 | 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|---|
+| 关于 / 开源许可页 | **mikepenz/AboutLibraries** · <https://github.com/mikepenz/AboutLibraries> | ~4.5k★ · Apache-2.0 · 2026-12-12 | **[推荐]** 自动生成依赖许可页，Compose 可用；一条龙默认 |
+| 锚点 Tooltip / 浮层 | **skydoves/Balloon** · <https://github.com/skydoves/Balloon> | ~4.0k★ · Apache-2.0 · 2026-12-19 | **[可选]** Material3 Tooltip 不满足时的锚点浮层；注意四皮肤一致性 |
+| 富文本编辑 | **MohamedRejeb/compose-rich-editor** · <https://github.com/MohamedRejeb/compose-rich-editor> | ~1.9k★ · Apache-2.0 · 2026-12-15 | **[可选]** 反馈/评论/笔记表单需要富文本时；普通输入用原生 |
+| 无样式 headless 组件 | **composablehorizons/compose-unstyled** · <https://github.com/composablehorizons/compose-unstyled> | ~1.3k★ · MIT · 2026-12-12 | **[观望/可选]** Compose 版 Radix 思路；较新，先小范围验证无障碍/状态 |
+| 自适应与平台 API | **MohamedRejeb/Calf** · <https://github.com/MohamedRejeb/Calf> | ~1.8k★ · Apache-2.0 · 2026-12-16 | **[观望]** 与官方 Material3 Adaptive 重叠；默认仍用官方核心 |
+| Shimmer 骨架参考 | **valentinilk/compose-shimmer** · <https://github.com/valentinilk/compose-shimmer> | ~1.1k★ · Apache-2.0 · 2026-07-09 | **[参考]** 已有 `ShimmerText` 与计划中的 `SkeletonBlock`，优先自研统一 token，不新增依赖 |
+| Toast / Skeleton / 分段 / 输入框 | 暂无同时满足「高星 + 近月活跃 + 四皮肤一致」的第三方库 | — | **[自研]** 走四皮肤原生控件桥接；`ToastHost`、`SkeletonBlock`、`SegmentedTabs`、`StyleTextField` 纳入 UiKit |
+
+#### B. 图片、媒体、文件与富内容
+
+| 缺口 | 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|---|
+| 图片加载 | **coil-kt/coil** · <https://github.com/coil-kt/coil> | ~12k★ · Apache-2.0 · 2026-12-19 | **[推荐]** Compose 原生 `AsyncImage`；一条龙默认 |
+| 图片加载备选 | **skydoves/landscapist** · <https://github.com/skydoves/landscapist> | ~2.6k★ · Apache-2.0 · 2026-11-27 | **[备选]** 可插拔图片管线；Coil 已覆盖，不叠加 |
+| 图片裁剪 | **CanHub/Android-Image-Cropper** · <https://github.com/CanHub/Android-Image-Cropper> | ~1.5k★ · Apache-2.0 · 2026-04-28 | **[可选]** 证件/头像裁剪；Activity Result 接入、非 Compose 原生，更新频率一般 |
+| 相机 / 视频 / 音频 | **AndroidX CameraX / Media3**（官方） | 官方 · Apache-2.0 · 持续维护 | **[推荐]** 相机用 CameraX；播放/录制用 Media3 ExoPlayer；不引 Views 播放器 |
+| 选图 / 文件 | **Android Photo Picker / SAF**（官方 Activity Result API） | 官方 · 系统 API | **[推荐]** 无需第三方权限/选图库；选图 + 裁剪按需组合 CanHub |
+| Markdown 渲染 | **mikepenz/multiplatform-markdown-renderer** · <https://github.com/mikepenz/multiplatform-markdown-renderer> | ~1.2k★ · Apache-2.0 · 2026-12-12 | **[可选]** 帮助页/公告/文档展示；备选 `jeziellago/compose-markdown`（~880★ · MIT · 2026-10-08） |
+| WebView | AndroidView + 系统 WebView；`KevinnZou/compose-webview-multiplatform`（~1.0k★ · Apache-2.0 · 2025-12） | 社区库近期更新不频繁 | **[优先官方封装]** 普通展示页用 `AndroidView(WebView)`；跨平台 WebView 需求再评估 |
+| 扫码 / 条码 | 社区库：`journeyapps/zxing-android-embedded`（~5.9k★ · 2024-08）、`yuriy-budiyev/code-scanner`（~1.2k★ · 2025-02） | 更新偏旧 | **[慎用]** 新项目优先 CameraX + ML Kit 条码；若必须纯开源离线扫码，再评估 ZXing 封装并自测 |
+
+> 注：CameraX、Media3、Photo Picker、SAF 是 AndroidX/平台官方能力，不是 GitHub 单仓库项目；它们比社区媒体库更稳。
+
+#### C. 架构、网络、调试（后端接入胶水）
+
+| 能力 | 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|---|
+| DI | **Hilt / Dagger** · <https://github.com/google/dagger>；备选 **Koin** · <https://github.com/InsertKoinIO/koin> | Dagger ~17.7k★ · Apache-2.0 · 2026-12-19；Koin ~10k★ · Apache-2.0 · 2026-12-18 | **[推荐 Hilt]** 官方生态；Koin 作轻量/KMP 备选，二选一 |
+| 网络 | **Retrofit + OkHttp** · <https://github.com/square/retrofit> · <https://github.com/square/okhttp>；备选 **Ktor** | Retrofit ~43.9k★ / OkHttp ~47.1k★ · Apache-2.0 · 2026-12-19；Ktor ~14.6k★ · 2026-12-18 | **[推荐 Retrofit+OkHttp]**；KMP/共享模块换 Ktor |
+| JSON | **kotlinx.serialization** · <https://github.com/Kotlin/kotlinx.serialization> | ~6.0k★ · Apache-2.0 · 2026-12-18 | **[推荐默认]**；Moshi ~10.2k★（2026-12-14）备选；Gson 仅旧代码兼容 |
+| 网络调试 | **Chucker** · <https://github.com/ChuckerTeam/chucker> | ~4.6k★ · Apache-2.0 · 2026-12-18 | **[推荐 debug]** 应用内查看后端请求/响应；`debugImplementation` |
+| 内存/泄漏 | **LeakCanary** · <https://github.com/square/leakcanary> | ~30k★ · Apache-2.0 · 2026-12-18 | **[推荐 debug]** 开发期泄漏检测；release 不打包 |
+| 日志 | **Timber** · <https://github.com/JakeWharton/timber> | ~10.9k★ · Apache-2.0 · 2026-12-19 | **[可选]** 统一日志门面；小项目可用 Android Log |
+| MVI 架构 | **FlowMVI** · <https://github.com/respawn-llc/FlowMVI> | ~963★ · Apache-2.0 · 2026-12-03 | **[观望]** 小体量 MVI 框架；先用 ViewModel + UiState，团队有需要再评估 |
+| 参考 App / 架构 | **Now in Android** / **Compose Samples** / **Architecture Samples** | 22.2k★ / 23.6k★ / 45.9k★ · Apache-2.0 · 2026-12 | **[推荐参考]** 官方模块分层、UiState、Navigation、测试与自适应最佳实践 |
+| Compose 示例集 | **Gurupreet/ComposeCookBook** · <https://github.com/Gurupreet/ComposeCookBook> | ~6.9k★ · MIT · 2026-12-12 | **[参考]** 大量 Compose 控件/布局示例；注意不是生产依赖 |
+
+#### D. 测试、E2E、设计工具与图标
+
+| 类型 | 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|---|
+| 截图回归 | **Compose Preview Screenshot Testing**（官方）· <https://developer.android.com/studio/preview/compose-screenshot-testing> | 官方 · 2026-12-15 文档更新 | **[推荐首选]** 四皮肤 × 宽度 × 大字号 × RTL 主机端截图，不需要模拟器 |
+| 截图回归备选 | **Roborazzi** / **Paparazzi** | ~1.1k★ / ~2.65k★ · Apache-2.0 · 2026-12-19 | **[备选二选一]** 需要 Robolectric 交互或纯 LayoutLib 时用；不三套并存 |
+| E2E 流程 | **Maestro** · <https://github.com/mobile-dev-inc/maestro> | ~16.8k★ · Apache-2.0 · 2026-12-18 | **[可选]** YAML 写登录/关键流程，真机/模拟器跑；UI 单测之外按需补 |
+| Token 管线 | **Style Dictionary** · <https://github.com/style-dictionary/style-dictionary> | ~4.9k★ · Apache-2.0 · 2026-12-16 | **[可选]** DTCG/JSON token → Kotlin/资源；统一 spacing/radius/color |
+| 字体来源 | **Fontsource** · <https://github.com/fontsource/fontsource> | ~6.3k★ · MIT · 2026-12-19 | **[参考]** 自托管 OFL 字体来源；UiKit 仍优先原生皮肤字体 |
+| 图标库 | **Lucide** / **Tabler** / **Fluent System Icons** / **Iconoir** | Lucide ~26.6k★；Tabler ~23k★ · MIT；Fluent ~11k★ · MIT；Iconoir ~4.8k★ · MIT · 2026-12 | **[按需单套]** Lucide 已用；补齐缺省语义图标时固定一套，不混用 |
+| SVG → ImageVector | **ComposeGears/Valkyrie** · <https://github.com/ComposeGears/Valkyrie> | ~908★ · Apache-2.0 · 2026-12-19 | **[工具]** 把选定图标/插画 SVG 转 Compose ImageVector，避免手写路径 |
+| 矢量/原型工具 | **Penpot**（~63.6k★ · MPL-2.0）、**Graphite**（~28.3k★ · Apache-2.0 · 2026-12-19）、**Excalidraw**（~137.7k★ · MIT）、**diagrams.net**（~10k★ · Apache-2.0） | 活跃 | **[参考]** 设计稿/线框/矢量图；不产生 Android 运行时依赖 |
+
+#### E. 仍然缺少「高星 + 近月活跃 + 可直接用」的缺口（建议 UiKit 自研）
+
+- **四皮肤输入体系**：`StyleTextField`（单行/密码/搜索/多行/错误）、`StyleCheckbox`、`StyleChip/FilterChip`、`StyleSegmented`、`StyleSlider`、表单校验态。
+- **反馈体系**：`ToastHost`、`ConfirmDialog`、`SkeletonBlock`、`PullToRefresh` 统一封装、`Empty/Error/Offline/Retry`。
+- **页面壳与自适应**：`Scaffold/TopAppBar` 统一封装、`WindowSizeClass` 档位与最大内容宽度、宽屏导航/双栏。
+- **异步状态容器**：`UiState` + `AsyncContent`（直接接 `Flow<Result<T>>`）、分页加载/加载更多、离线提示。
+- **模板与工程脚手架**：UiKit 版 starter / 模板模块（启动、登录、首页、列表详情、设置、关于、图片选择/裁剪），官方参考工程不是可直接复制的业务模板。
+- **媒体短板**：目前没有活跃高星的 Compose 扫码/裁剪替代，需 CameraX + ML Kit 或 CanHub 过渡；WebView 优先官方封装。
+- **验收基线**：四皮肤 × 360/600/840/1200/1600dp × fontScale=2 × RTL × 深浅色的截图基准，以及真机 UI 测试执行；这些不是引入库能替代的。
+
 ---
 
 ## 十、许可证与第三方组件
