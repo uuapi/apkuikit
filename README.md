@@ -23,7 +23,7 @@
 |---|---|---|---|---|
 | `coui` | COUI | **COUI-Kit 17.0.1**：`CouiItem` / `CouiSwitch` / `CouiButton` / `CouiText` / `CouiIcon` / `CouiDivider` / `CouiShape` | MaterialKolor → `CouiMaterial3Style` 桥接 | ColorOS 连续圆角、凝光表面、弹性按压 |
 | `miuix` | MIUIX | **Miuix 0.9.4**：`BasicComponent` / `Switch` / `Button` / `RadioButton` / `Text` / `Icon` / `Card` / `HorizontalDivider` | MaterialKolor → `MiuixTheme` 的 `Colors` token 映射 | HyperOS 大圆角卡片、响应曲线与触感 |
-| `mochi` | Mochi | **Mochi Compose 0.5.3**：`MochiButton` / `MochiSwitch` / `MochiTheme` / `MochiListRow` / `MochiListCard` + `mochi-ios` 材质 | MaterialKolor → `MochiColorScheme` 映射 | iOS 26 液态玻璃、弹簧跟手形变、G2 连续圆角 |
+| `mochi` | Mochi | **Mochi Compose 0.5.0**：`MochiButton` / `MochiSwitch` / `MochiTheme` / `MochiListRow` / `MochiListCard` + `mochi-ios` 材质 | MaterialKolor → `MochiColorScheme` 映射 | iOS 26 液态玻璃、弹簧跟手形变、G2 连续圆角 |
 | `material` | Material | AndroidX **Material 3 1.5.0** 原生控件 | MaterialKolor | 原生 `ListItem` / `Switch` / `FilledTonalButton` / `OutlinedButton` |
 
 ### 皮肤切换如何保持页面状态
@@ -132,18 +132,20 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.7.0")
+    implementation("com.github.uuapi:uikit:0.7.1")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.7.0 为补齐输入 / 反馈 / 异步状态 / 页面壳的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.7.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.7.1 为修正 0.7.0 首版细节（分段宽度、全局减弱动效、资源化文案、弹窗滚动、安全区）的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.7.1` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
 > **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
 >
 > **0.6.0 变更**：纯新增 `com.uuapi.uikit.motion` 包，既有 API 与数据类无破坏性修改。
+>
+> **0.7.1 修复**：`SegmentedTabs` 指示器等分宽度并放大字号余量；`LocalMotionEnabled` 接入全部 `motion` 组件；P0 默认文案资源化；`ConfirmDialog` 滚动/`styleSurface`/危险按钮按压反馈；`SkeletonBlock`/`Checkbox` 语义；`ToastHost` 队列上限与重复合并；`UiScaffold` 底部安全区与顶栏限宽；`UiState.Error` 增加 `cause`/`retryable`。
 >
 > **0.7.0 变更**：新增 P0 组件（`StyleTextField`、`StyleSearchField`、`StyleCheckbox`、`StyleChip`、`SegmentedTabs`、`StyleSlider`、`ToastHost`、`ConfirmDialog`、`SkeletonBlock`、`AsyncContent`/`UiState`、`UiScaffold`、`UiPullRefresh`、`LocalMotionEnabled`），既有 API 无破坏性修改。
 
@@ -465,7 +467,7 @@ uikit/
 │           ├── MotionBackgrounds.kt     AuroraBackground / MeteorShower / DotGridBackground
 │           ├── MotionSurfaces.kt        SpotlightCard / MovingBorderBox / MagneticBox / TiltCard3D / ClickSparkBox
 │           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
-│   └── src/test/java/com/uuapi/uikit/  49 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态与断点
+│   └── src/test/java/com/uuapi/uikit/  52 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态与断点
 │   └── src/androidTest/...             9 项 Compose UI 语义测试（需真机/模拟器执行）
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
@@ -502,20 +504,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.7.0
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.7.1
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.7.0
-Maven Local：         com.github.uuapi.uikit:uikit:0.7.0
+JitPack（推荐）：       com.github.uuapi:uikit:0.7.1
+Maven Local：         com.github.uuapi.uikit:uikit:0.7.1
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.7.0>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.7.1>
 
 ---
 
@@ -530,11 +532,23 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.7.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.7.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.3 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.7.1 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.7.1
+
+- **修复 `SegmentedTabs` 布局**：内容宽度不再重复扣减 padding，指示器与分段等分对齐；段高提高到 40dp 以容纳大字号，最小高度 48dp。
+- **全局减弱动效真正生效**：`StyleCheckbox`、`StyleChip`、`SegmentedTabs` 改走 `motionEnabled()`；`com.uuapi.uikit.motion` 全部组件（Aurora/Meteor/DotGrid、Shimmer/Gradient/AnimatedNumber/Marquee、Spotlight/MovingBorder/Magnetic/Tilt/ClickSpark）接入 `motionEnabled()`，系统关闭动画或 `LocalMotionEnabled=false` 时回到静态形态。
+- **文案资源化**：搜索框占位/清除描述、状态默认标题与描述、确认/取消/重试按钮进入 `strings.xml`，组件参数改为可覆盖默认值。
+- **`ConfirmDialog`**：内容区限高可滚动、表面使用 `styleSurface`（凝光/描边跟随皮肤）、危险确认按钮改用皮肤形状 + 按压反馈。
+- **`ToastHost`**：队列上限 8 条并合并相邻相同文案；状态操作加同步保护；不再合并语义，保留“撤销”按钮独立可点。
+- **`UiScaffold`**：`contentPadding` 自动叠加底部安全区；顶栏跟随 `maxContentWidth` 居中，宽屏标题不再与内容错位。
+- **`AsyncContent` / `UiState`**：空/错/离线占位垂直居中；`UiState.Error` 增加 `cause` 与 `retryable`；默认空/错/离线文案改读资源。
+- **无障碍**：`SkeletonBlock` 清空语义、`StyleCheckbox` 合并 label 与勾选语义。
+- **测试**：新增 3 项单测（累计 52 项）覆盖 Toast 重复合并、队列上限与错误态字段。
 
 ### 0.7.0
 
@@ -917,7 +931,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.7.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `UiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.7.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
+2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.7.1` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `UiState`（Loading / Content / Empty / Error）与事件；UI 层用 UiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。

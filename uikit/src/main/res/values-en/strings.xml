@@ -60,4 +60,17 @@
     <string name="uikit_key_brown">Brown</string>
     <string name="uikit_key_blue_gray">Blue gray</string>
     <string name="uikit_key_sakura">Sakura</string>
+
+    <!-- P0 shared component defaults -->
+    <string name="uikit_search_placeholder">Search</string>
+    <string name="uikit_search_clear">Clear search</string>
+    <string name="uikit_state_empty_title">Nothing here yet</string>
+    <string name="uikit_state_empty_desc">There is no data to show yet</string>
+    <string name="uikit_state_error_title">Failed to load</string>
+    <string name="uikit_state_error_desc">Data is unavailable right now. Try again later.</string>
+    <string name="uikit_state_offline_title">You are offline</string>
+    <string name="uikit_state_offline_desc">Content will refresh when the network returns</string>
+    <string name="uikit_action_retry">Retry</string>
+    <string name="uikit_action_confirm">OK</string>
+    <string name="uikit_action_cancel">Cancel</string>
 </resources>

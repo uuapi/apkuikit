@@ -37,6 +37,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.motionEnabled
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -56,7 +57,8 @@ fun ShimmerText(
     animate: Boolean = true,
 ) {
     var textWidth by remember { mutableIntStateOf(0) }
-    val progress: Float = if (animate) {
+    val runMotion = animate && motionEnabled()
+    val progress: Float = if (runMotion) {
         val transition = rememberInfiniteTransition(label = "shimmerText")
         transition.animateFloat(
             initialValue = 0f,
@@ -80,7 +82,7 @@ fun ShimmerText(
     Text(
         text = text,
         modifier = modifier,
-        style = if (animate) {
+        style = if (runMotion) {
             style.copy(
                 brush = Brush.linearGradient(
                     colors = listOf(baseColor, highlightColor, baseColor),
@@ -115,7 +117,8 @@ fun GradientText(
     } else {
         colors
     }
-    val phase: Float = if (animated) {
+    val runMotion = animated && motionEnabled()
+    val phase: Float = if (runMotion) {
         val transition = rememberInfiniteTransition(label = "gradientText")
         transition.animateFloat(
             initialValue = 0f,
@@ -132,7 +135,7 @@ fun GradientText(
     } else {
         0f
     }
-    val stops = if (animated) loopGradient(palette, phase, steps = 18) else palette
+    val stops = if (runMotion) loopGradient(palette, phase, steps = 18) else palette
     Text(
         text = text,
         modifier = modifier,
@@ -157,8 +160,13 @@ fun AnimatedNumber(
     durationMillis: Int = 900,
 ) {
     val safeValue = if (value.isFinite()) value else 0f
+    val runMotion = motionEnabled()
     val animated = remember { Animatable(0f) }
-    LaunchedEffect(safeValue, decimals, prefix, suffix) {
+    LaunchedEffect(safeValue, decimals, prefix, suffix, runMotion) {
+        if (!runMotion) {
+            animated.snapTo(safeValue)
+            return@LaunchedEffect
+        }
         animated.animateTo(
             targetValue = safeValue,
             animationSpec = tween(
@@ -168,7 +176,7 @@ fun AnimatedNumber(
         )
     }
     val finalText = formatAnimatedNumber(safeValue, decimals, prefix, suffix)
-    val visibleText = formatAnimatedNumber(animated.value, decimals, prefix, suffix)
+    val visibleText = if (runMotion) formatAnimatedNumber(animated.value, decimals, prefix, suffix) else finalText
     Text(
         text = visibleText,
         modifier = modifier.clearAndSetSemantics { contentDescription = finalText },
@@ -199,9 +207,10 @@ fun MarqueeText(
     val gapPx = with(density) { gap.toPx().coerceIn(0f, 400f) }
     val speedPx = with(density) { speedDpPerSecond.toPx().coerceIn(1f, 2_000f) }
     val progress = remember { Animatable(0f) }
+    val runMotion = animate && motionEnabled()
 
-    LaunchedEffect(text, textWidth, gapPx, speedPx, animate) {
-        if (!animate || textWidth <= 0) return@LaunchedEffect
+    LaunchedEffect(text, textWidth, gapPx, speedPx, runMotion) {
+        if (!runMotion || textWidth <= 0) return@LaunchedEffect
         val cyclePx = (textWidth + gapPx).coerceAtLeast(1f)
         val durationMillis = ((cyclePx / speedPx) * 1_000f).roundToInt().coerceAtLeast(800)
         while (true) {
@@ -232,9 +241,9 @@ fun MarqueeText(
             modifier = Modifier
                 .wrapContentWidth(align = Alignment.Start, unbounded = true)
                 .graphicsLayer {
-                    val p = if (animate) progress.value else 0f
+                    val p = if (runMotion) progress.value else 0f
                     translationX = when {
-                        !animate -> 0f
+                        !runMotion -> 0f
                         reverse -> (p - 1f) * cyclePx
                         else -> -p * cyclePx
                     }

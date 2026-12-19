@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -19,6 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.motionEnabled
 import com.uuapi.uikit.safeUnit
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.stylePress
@@ -70,11 +74,13 @@ fun SpotlightCard(
     var active by remember { mutableStateOf(false) }
     var pointer by remember { mutableStateOf(Offset.Unspecified) }
     val glow = remember { Animatable(0f) }
+    val runMotion = motionEnabled()
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     val interaction = remember { MutableInteractionSource() }
 
     LaunchedEffect(active) {
-        glow.animateTo(if (active) 1f else 0f, tween(durationMillis = 220))
+        val target = if (active) 1f else 0f
+        if (runMotion) glow.animateTo(target, tween(durationMillis = 220)) else glow.snapTo(target)
     }
 
     val pointerTracker = rememberPointerTracker(
@@ -152,19 +158,24 @@ fun MovingBorderBox(
     } else {
         colors
     }
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "movingBorder")
-    val phase = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(
-                durationMillis = durationMillis.coerceIn(800, 20_000),
-                easing = LinearEasing,
+    val runMotion = motionEnabled()
+    val phase: State<Float> = if (runMotion) {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "movingBorder")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = tween(
+                    durationMillis = durationMillis.coerceIn(800, 20_000),
+                    easing = LinearEasing,
+                ),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
             ),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
-        ),
-        label = "movingBorderPhase",
-    )
+            label = "movingBorderPhase",
+        )
+    } else {
+        remember { mutableFloatStateOf(0.25f) }
+    }
     val stroke = borderWidth.coerceIn(0.5.dp, 8.dp)
 
     Box(
@@ -203,14 +214,16 @@ fun MagneticBox(
     val safeStrength = strength.safeUnit(0.35f)
     val center = Offset(boxSize.width / 2f, boxSize.height / 2f)
     val target = magneticOffset(pointer, center, radiusPx, safeStrength)
+    val runMotion = motionEnabled()
+    val offsetSpec = if (runMotion) spring<Float>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow) else snap<Float>()
     val offsetX by animateFloatAsState(
-        targetValue = target.x,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (runMotion) target.x else 0f,
+        animationSpec = offsetSpec,
         label = "magneticX",
     )
     val offsetY by animateFloatAsState(
-        targetValue = target.y,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (runMotion) target.y else 0f,
+        animationSpec = offsetSpec,
         label = "magneticY",
     )
     val interaction = remember { MutableInteractionSource() }
@@ -260,19 +273,22 @@ fun TiltCard3D(
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     val center = Offset(boxSize.width / 2f, boxSize.height / 2f)
     val angles = tiltAngles(pointer, center, maxTiltDegrees)
+    val runMotion = motionEnabled()
+    val tiltSpec = if (runMotion) spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else snap<Float>()
     val tiltX by animateFloatAsState(
-        targetValue = angles.first,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (runMotion) angles.first else 0f,
+        animationSpec = tiltSpec,
         label = "tiltX",
     )
     val tiltY by animateFloatAsState(
-        targetValue = angles.second,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (runMotion) angles.second else 0f,
+        animationSpec = tiltSpec,
         label = "tiltY",
     )
     val glare = remember { Animatable(0f) }
     LaunchedEffect(pointer != null) {
-        glare.animateTo(if (pointer != null) 1f else 0f, tween(durationMillis = 220))
+        val target = if (pointer != null) 1f else 0f
+        if (runMotion) glare.animateTo(target, tween(durationMillis = 220)) else glare.snapTo(target)
     }
     val density = LocalDensity.current.density
     val interaction = remember { MutableInteractionSource() }
@@ -343,8 +359,13 @@ fun ClickSparkBox(
     val safeDuration = durationMillis.coerceIn(120, 2_000)
     val rays = sparkCount.coerceIn(4, 24)
 
+    val runMotion = motionEnabled()
     LaunchedEffect(burstId) {
         if (burstId == 0) return@LaunchedEffect
+        if (!runMotion) {
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
         progress.snapTo(0f)
         progress.animateTo(1f, tween(durationMillis = safeDuration, easing = LinearEasing))
     }

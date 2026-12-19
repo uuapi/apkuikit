@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,8 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * Width buckets for adaptive layouts. Breakpoints follow Material 3 window size classes:
@@ -50,7 +56,15 @@ enum class WindowWidthClass(val key: String, val minWidthDp: Int) {
 /** Current window width bucket from the activity configuration. */
 @Composable
 fun rememberWindowWidthClass(): WindowWidthClass {
-    val widthDp = LocalConfiguration.current.screenWidthDp
+    // WindowInfo.containerSize reflects the actual window (multi-window, free-form, foldables)
+    // and avoids Configuration.screenWidthDp's inset inconsistencies on newer target SDKs.
+    val density = LocalDensity.current
+    val containerWidthPx = LocalWindowInfo.current.containerSize.width
+    val widthDp = if (containerWidthPx > 0) {
+        with(density) { containerWidthPx.toDp().value }.roundToInt()
+    } else {
+        LocalConfiguration.current.screenWidthDp
+    }
     return WindowWidthClass.fromWidth(widthDp)
 }
 
@@ -73,6 +87,15 @@ fun UiScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val density = LocalDensity.current
+        val layoutDirection = LocalLayoutDirection.current
+        val bottomInset = with(density) { contentWindowInsets.getBottom(density).toDp() }
+        val resolvedPadding = PaddingValues(
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            top = contentPadding.calculateTopPadding(),
+            end = contentPadding.calculateEndPadding(layoutDirection),
+            bottom = contentPadding.calculateBottomPadding() + bottomInset,
+        )
         Column(
             Modifier
                 .fillMaxSize()
@@ -80,25 +103,28 @@ fun UiScaffold(
                     contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = if (navigationIcon != null) 8.dp else 24.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (navigationIcon != null) {
-                    Box(Modifier.padding(end = 4.dp), contentAlignment = Alignment.Center) {
-                        navigationIcon()
-                    }
-                }
-                Box(Modifier.weight(1f)) {
-                    TopBarTitle(title = title, subtitle = subtitle)
-                }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Row(
+                    Modifier
+                        .widthIn(max = maxContentWidth)
+                        .fillMaxWidth()
+                        .padding(start = if (navigationIcon != null) 8.dp else 24.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    content = actions,
-                )
+                ) {
+                    if (navigationIcon != null) {
+                        Box(Modifier.padding(end = 4.dp), contentAlignment = Alignment.Center) {
+                            navigationIcon()
+                        }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        TopBarTitle(title = title, subtitle = subtitle)
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        content = actions,
+                    )
+                }
             }
             Box(
                 Modifier.weight(1f).fillMaxWidth(),
@@ -109,7 +135,7 @@ fun UiScaffold(
                         .widthIn(max = maxContentWidth)
                         .fillMaxSize(),
                 ) {
-                    content(contentPadding)
+                    content(resolvedPadding)
                 }
             }
         }

@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.R
 import com.uuapi.uikit.theme.LocalAppDark
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
@@ -154,16 +156,18 @@ fun StyleSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "搜索",
+    placeholder: String? = null,
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
 ) {
+    val hint = placeholder ?: stringResource(R.string.uikit_search_placeholder)
+    val clearDescription = stringResource(R.string.uikit_search_clear)
     StyleTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier,
-        placeholder = placeholder,
+        placeholder = hint,
         enabled = enabled,
         singleLine = true,
         shape = RoundedCornerShape(50),
@@ -175,7 +179,7 @@ fun StyleSearchField(
                         .size(32.dp)
                         .clip(RoundedCornerShape(50))
                         .clickable(enabled = enabled, role = Role.Button) { onQueryChange("") }
-                        .semantics { contentDescription = "清除搜索内容" },
+                        .semantics { contentDescription = clearDescription },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("×", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -219,7 +223,7 @@ fun StyleCheckbox(
     )
     val checkAlpha by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = if (LocalMotionEnabled.current) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(0),
+        animationSpec = if (motionEnabled()) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(0),
         label = "checkboxCheck",
     )
     val shape = RoundedCornerShape(6.dp)
@@ -277,6 +281,7 @@ fun StyleCheckbox(
                     indication = null,
                     onValueChange = onCheckedChange,
                 )
+                .semantics(mergeDescendants = true) {}
                 .padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
@@ -324,7 +329,7 @@ fun StyleChip(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && LocalMotionEnabled.current) 0.96f else 1f,
+        targetValue = if (pressed && motionEnabled()) 0.96f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "chipScale",
     )
@@ -395,7 +400,7 @@ fun SegmentedTabs(
     val safeSelected = selectedIndex.coerceIn(0, options.lastIndex)
     val animatedFraction by animateFloatAsState(
         targetValue = safeSelected.toFloat(),
-        animationSpec = if (LocalMotionEnabled.current) {
+        animationSpec = if (motionEnabled()) {
             spring(dampingRatio = 0.78f, stiffness = 420f)
         } else {
             tween(0)
@@ -405,20 +410,22 @@ fun SegmentedTabs(
     val pad = 4.dp
     BoxWithConstraints(
         modifier = modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(containerShape)
             .background(scheme.surfaceContainerHigh)
             .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), containerShape)
             .padding(pad)
             .selectableGroup(),
     ) {
-        val segmentWidth = (maxWidth - pad * 2) / options.size
+        // maxWidth already excludes the outer horizontal padding; each segment owns 1/n of it.
+        val segmentWidth = maxWidth / options.size
         val indicatorOffset = segmentWidth * animatedFraction
+        val segmentHeight = 40.dp
         Box(
             Modifier
                 .offset(x = indicatorOffset)
                 .width(segmentWidth)
-                .height(36.dp)
+                .height(segmentHeight)
                 .clip(indicatorShape)
                 .background(if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f)),
         )
@@ -428,7 +435,7 @@ fun SegmentedTabs(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(36.dp)
+                        .height(segmentHeight)
                         .clip(indicatorShape)
                         .selectable(
                             selected = selected,

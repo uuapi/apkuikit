@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.motionEnabled
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -50,7 +51,7 @@ fun AuroraBackground(
         colors
     }
     val baseColor = scheme.surface
-    val phase: State<Float> = if (animate) {
+    val phase: State<Float> = if (animate && motionEnabled()) {
         rememberInfiniteTransition(label = "auroraBackground")
             .animateFloat(
                 initialValue = 0f,
@@ -111,7 +112,7 @@ fun MeteorShower(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val count = meteorCount.coerceIn(0, 48)
-    val phase: State<Float> = if (animate) {
+    val phase: State<Float> = if (animate && motionEnabled()) {
         rememberInfiniteTransition(label = "meteorShower")
             .animateFloat(
                 initialValue = 0f,
@@ -180,7 +181,7 @@ fun DotGridBackground(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val baseColor = MaterialTheme.colorScheme.surface
-    val phase: State<Float> = if (animate) {
+    val phase: State<Float> = if (animate && motionEnabled()) {
         rememberInfiniteTransition(label = "dotGridBackground")
             .animateFloat(
                 initialValue = 0f,

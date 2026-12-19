@@ -25,8 +25,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,7 +38,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +53,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -64,8 +68,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.StatusLevel
 import com.uuapi.uikit.theme.statusColor
+import com.uuapi.uikit.theme.folkPressScale
 import com.uuapi.uikit.theme.styleDialogShape
 import com.uuapi.uikit.theme.styleShapeTile
+import com.uuapi.uikit.theme.styleSurface
 import kotlinx.coroutines.delay
 
 /** Semantic tone used by in-app toasts. */
@@ -94,6 +100,7 @@ class ToastHostState {
     private val queue = ArrayDeque<ToastData>()
     private var nextId = 0L
 
+    @Synchronized
     fun show(
         message: String,
         tone: ToastTone = ToastTone.INFO,
@@ -102,6 +109,13 @@ class ToastHostState {
         durationMillis: Long = 2800L,
     ) {
         if (message.isBlank()) return
+        // Coalesce repeated identical notifications (e.g. repeated copy taps) unless they carry
+        // an action that the user still needs to confirm.
+        if (actionLabel == null) {
+            if (current?.message == message && current?.tone == tone) return
+            val tail = queue.lastOrNull()
+            if (tail != null && tail.message == message && tail.tone == tone) return
+        }
         val item = ToastData(
             id = ++nextId,
             message = message,
@@ -110,10 +124,16 @@ class ToastHostState {
             onAction = onAction,
             durationMillis = durationMillis.coerceAtLeast(800L),
         )
-        if (current == null) current = item else queue.addLast(item)
+        if (current == null) {
+            current = item
+        } else {
+            while (queue.size >= MAX_QUEUE) queue.removeFirst()
+            queue.addLast(item)
+        }
     }
 
     /** Dismisses the current toast (optionally only if [id] matches), then shows the next one. */
+    @Synchronized
     fun dismiss(id: Long? = null) {
         val shown = current ?: return
         if (id != null && shown.id != id) return
@@ -121,6 +141,7 @@ class ToastHostState {
     }
 
     /** Drops everything, e.g. when leaving the screen that owns the host. */
+    @Synchronized
     fun clear() {
         queue.clear()
         current = null
@@ -128,6 +149,10 @@ class ToastHostState {
 
     val hasPending: Boolean
         get() = current != null || queue.isNotEmpty()
+
+    companion object {
+        private const val MAX_QUEUE = 8
+    }
 }
 
 @Composable
@@ -187,9 +212,7 @@ private fun ToastCard(data: ToastData, onAction: () -> Unit) {
             .widthIn(max = 520.dp)
             .clip(shape)
             .background(scheme.inverseSurface)
-            .semantics(mergeDescendants = true) {
-                liveRegion = LiveRegionMode.Polite
-            }
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(start = 16.dp, end = if (data.actionLabel != null) 8.dp else 18.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -236,8 +259,8 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    confirmLabel: String = "确定",
-    dismissLabel: String = "取消",
+    confirmLabel: String? = null,
+    dismissLabel: String? = null,
     destructive: Boolean = false,
     dismissOnOutside: Boolean = true,
 ) {
@@ -245,6 +268,9 @@ fun ConfirmDialog(
     val style = LocalUiStyle.current
     val scheme = MaterialTheme.colorScheme
     val shape = styleDialogShape(style)
+    val confirmText = confirmLabel ?: stringResource(R.string.uikit_action_confirm)
+    val dismissText = dismissLabel ?: stringResource(R.string.uikit_action_cancel)
+    val motion = motionEnabled()
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -257,14 +283,17 @@ fun ConfirmDialog(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                modifier = modifier.widthIn(max = 440.dp),
-                shape = shape,
-                color = scheme.surfaceContainerHigh,
-                tonalElevation = 0.dp,
+            Box(
+                modifier = modifier
+                    .widthIn(max = 440.dp)
+                    .styleSurface(shape = shape, containerColor = scheme.surfaceContainerHigh, style = style),
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 560.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
                 ) {
                     UiKitText(
                         text = title,
@@ -285,37 +314,49 @@ fun ConfirmDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        StyleButton(text = dismissLabel, onClick = onDismiss, primary = false)
+                        StyleButton(text = dismissText, onClick = onDismiss, primary = false)
                         if (destructive) {
-                            val capsule = RoundedCornerShape(50)
-                            Box(
-                                Modifier
-                                    .height(40.dp)
-                                    .clip(capsule)
-                                    .background(scheme.errorContainer)
-                                    .clickable(
-                                        role = androidx.compose.ui.semantics.Role.Button,
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = onConfirm,
-                                    )
-                                    .padding(horizontal = 20.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                UiKitText(
-                                    text = confirmLabel,
-                                    role = UiTextRole.ActionLabel,
-                                    color = scheme.onErrorContainer,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
+                            DestructiveConfirmButton(text = confirmText, onClick = onConfirm, motion = motion)
                         } else {
-                            StyleButton(text = confirmLabel, onClick = onConfirm, primary = true)
+                            StyleButton(text = confirmText, onClick = onConfirm, primary = true)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DestructiveConfirmButton(
+    text: String,
+    onClick: () -> Unit,
+    motion: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val capsule = RoundedCornerShape(50)
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .height(40.dp)
+            .folkPressScale(interaction, motion)
+            .clip(capsule)
+            .background(scheme.errorContainer)
+            .clickable(
+                role = androidx.compose.ui.semantics.Role.Button,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        UiKitText(
+            text = text,
+            role = UiTextRole.ActionLabel,
+            color = scheme.onErrorContainer,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -332,7 +373,7 @@ fun SkeletonBlock(
     val scheme = MaterialTheme.colorScheme
     val base = scheme.surfaceVariant.copy(alpha = 0.7f)
     if (!animate) {
-        Box(modifier.clip(shape).background(base))
+        Box(modifier.clip(shape).background(base).clearAndSetSemantics {})
         return
     }
     val transition = rememberInfiniteTransition(label = "skeleton")
@@ -345,6 +386,7 @@ fun SkeletonBlock(
     val highlight = scheme.surfaceContainerHighest.copy(alpha = 0.9f)
     Box(
         modifier
+            .clearAndSetSemantics {}
             .clip(shape)
             .drawBehind {
                 drawRect(base)
@@ -408,7 +450,7 @@ sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Content<T>(val data: T, val refreshing: Boolean = false) : UiState<T>
     data object Empty : UiState<Nothing>
-    data class Error(val message: String? = null) : UiState<Nothing>
+    data class Error(val message: String? = null, val cause: Throwable? = null, val retryable: Boolean = true) : UiState<Nothing>
     data object Offline : UiState<Nothing>
 }
 
@@ -427,7 +469,13 @@ fun <T> AsyncContent(
     offline: (@Composable () -> Unit)? = null,
     content: @Composable (T) -> Unit,
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val alignment = if (state is UiState.Loading || state is UiState.Content) {
+        Alignment.TopCenter
+    } else {
+        Alignment.Center
+    }
+    val retryLabel = stringResource(R.string.uikit_action_retry)
+    Box(modifier.fillMaxSize(), contentAlignment = alignment) {
         when (state) {
             UiState.Loading -> {
                 if (loading != null) loading() else SkeletonList()
@@ -437,9 +485,9 @@ fun <T> AsyncContent(
                     empty()
                 } else {
                     EmptyState(
-                        icon = com.uuapi.uikit.R.drawable.ic_uikit_empty,
-                        title = "暂无内容",
-                        description = "这里还没有可以显示的数据",
+                        icon = R.drawable.ic_uikit_empty,
+                        title = stringResource(R.string.uikit_state_empty_title),
+                        description = stringResource(R.string.uikit_state_empty_desc),
                     )
                 }
             }
@@ -448,10 +496,10 @@ fun <T> AsyncContent(
                     offline()
                 } else {
                     EmptyState(
-                        icon = com.uuapi.uikit.R.drawable.ic_uikit_offline,
-                        title = "当前处于离线状态",
-                        description = "网络恢复后会自动更新",
-                        actionLabel = if (onRetry != null) "重试" else null,
+                        icon = R.drawable.ic_uikit_offline,
+                        title = stringResource(R.string.uikit_state_offline_title),
+                        description = stringResource(R.string.uikit_state_offline_desc),
+                        actionLabel = if (onRetry != null) retryLabel else null,
                         onAction = onRetry,
                     )
                 }
@@ -461,15 +509,18 @@ fun <T> AsyncContent(
                     error(state.message)
                 } else {
                     EmptyState(
-                        icon = com.uuapi.uikit.R.drawable.ic_uikit_error,
-                        title = "加载失败",
-                        description = state.message?.takeIf { it.isNotBlank() } ?: "数据暂时无法获取，请稍后重试",
-                        actionLabel = if (onRetry != null) "重试" else null,
-                        onAction = onRetry,
+                        icon = R.drawable.ic_uikit_error,
+                        title = stringResource(R.string.uikit_state_error_title),
+                        description = state.message?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.uikit_state_error_desc),
+                        actionLabel = if (onRetry != null && state.retryable) retryLabel else null,
+                        onAction = if (state.retryable) onRetry else null,
                     )
                 }
             }
-            is UiState.Content -> content(state.data)
+            is UiState.Content -> {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content(state.data) }
+            }
         }
     }
 }
@@ -480,9 +531,10 @@ fun UiErrorBlock(
     message: String,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
-    retryLabel: String = "重试",
+    retryLabel: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val retryText = retryLabel ?: stringResource(R.string.uikit_action_retry)
     Column(
         modifier
             .fillMaxWidth()
@@ -499,7 +551,7 @@ fun UiErrorBlock(
         )
         if (onRetry != null) {
             Spacer(Modifier.height(10.dp))
-            StyleButton(text = retryLabel, onClick = onRetry, primary = true)
+            StyleButton(text = retryText, onClick = onRetry, primary = true)
         }
     }
 }

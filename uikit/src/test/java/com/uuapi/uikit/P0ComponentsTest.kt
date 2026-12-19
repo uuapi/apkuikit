@@ -81,6 +81,42 @@ class P0ComponentsTest {
     }
 
     @Test
+    fun toastCoalescesConsecutiveDuplicatesWithoutAction() {
+        val state = ToastHostState()
+        state.show("已复制")
+        state.show("已复制")
+        state.show("已复制", actionLabel = "撤销")
+        assertEquals("已复制", state.current?.message)
+        assertNull(state.current?.actionLabel)
+        state.dismiss()
+        assertEquals("已复制", state.current?.message)
+        assertEquals("撤销", state.current?.actionLabel)
+        state.dismiss()
+        assertNull(state.current)
+    }
+
+    @Test
+    fun toastQueueIsBounded() {
+        val state = ToastHostState()
+        repeat(20) { state.show("第 $it 条") }
+        var shown = 0
+        while (state.current != null) {
+            shown++
+            state.dismiss()
+        }
+        // One visible toast plus at most 8 queued.
+        assertEquals(9, shown)
+    }
+
+    @Test
+    fun asyncErrorCarriesRetryableAndCause() {
+        val error = UiState.Error("超时", IllegalStateException("timeout"), retryable = false)
+        assertFalse(error.retryable)
+        assertEquals("timeout", error.cause?.message)
+        assertTrue(UiState.Error().retryable)
+    }
+
+    @Test
     fun asyncStateCarriesDataAndRefreshingFlag() {
         val loading: UiState<String> = UiState.Loading
         val content: UiState<String> = UiState.Content("ready", refreshing = true)
