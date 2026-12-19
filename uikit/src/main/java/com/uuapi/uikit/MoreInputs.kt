@@ -33,12 +33,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.R
 import com.uuapi.uikit.theme.LocalUiStyle
@@ -71,7 +76,16 @@ fun StyleDropdownField(
     )
     val hint = placeholder ?: stringResource(R.string.uikit_dropdown_placeholder)
     val alpha = if (enabled) 1f else 0.5f
-    Box(modifier.fillMaxWidth()) {
+    var anchorSize by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val expandedText = stringResource(R.string.uikit_dropdown_expanded)
+    val collapsedText = stringResource(R.string.uikit_dropdown_collapsed)
+    val menuModifier = if (anchorSize.width > 0) {
+        Modifier.width(with(density) { anchorSize.width.toDp() }).background(scheme.surfaceContainerHigh)
+    } else {
+        Modifier.background(scheme.surfaceContainerHigh)
+    }
+    Box(modifier.fillMaxWidth().onSizeChanged { anchorSize = it }) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -80,6 +94,7 @@ fun StyleDropdownField(
                 .background(scheme.surfaceContainerHigh.copy(alpha = alpha))
                 .border(1.dp, if (expanded) scheme.primary else scheme.outlineVariant, shape)
                 .clickable(enabled = enabled, role = Role.DropdownList) { expanded = true }
+                .semantics { stateDescription = if (expanded) expandedText else collapsedText }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -114,7 +129,7 @@ fun StyleDropdownField(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.background(scheme.surfaceContainerHigh),
+            modifier = menuModifier,
         ) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(
@@ -183,6 +198,7 @@ fun StyleFilterChipRow(
     onSelectionChange: (Set<String>) -> Unit,
     modifier: Modifier = Modifier,
     multiSelect: Boolean = true,
+    allowDeselect: Boolean = false,
     enabled: Boolean = true,
 ) {
     FlowRow(
@@ -200,7 +216,9 @@ fun StyleFilterChipRow(
                     if (multiSelect) {
                         onSelectionChange(if (isSelected) selected - option else selected + option)
                     } else {
-                        onSelectionChange(setOf(option))
+                        onSelectionChange(
+                            if (isSelected && allowDeselect) emptySet() else setOf(option),
+                        )
                     }
                 },
             )
@@ -228,8 +246,11 @@ fun StyleStepper(
     val safeStep = step.coerceAtLeast(1)
     val safeMin = minOf(min, max)
     val safeMax = maxOf(min, max)
-    val canDecrease = enabled && value > safeMin
-    val canIncrease = enabled && value < safeMax
+    // Clamp the displayed value too: a caller passing an out-of-range value must not break
+    // the boundary checks or jump far past max when stepping down.
+    val shown = value.coerceIn(safeMin, safeMax)
+    val canDecrease = enabled && shown > safeMin
+    val canIncrease = enabled && shown < safeMax
     val decreaseDesc = stringResource(R.string.uikit_stepper_decrease)
     val increaseDesc = stringResource(R.string.uikit_stepper_increase)
     Row(
@@ -246,10 +267,13 @@ fun StyleStepper(
             enabled = canDecrease,
             container = scheme.secondaryContainer,
             content = scheme.onSecondaryContainer,
-            onClick = { onValueChange((value - safeStep).coerceAtLeast(safeMin)) },
+            onClick = {
+                val next = (shown.toLong() - safeStep).coerceAtLeast(safeMin.toLong()).toInt()
+                onValueChange(next)
+            },
         )
         UiKitText(
-            text = valueFormatter(value),
+            text = valueFormatter(shown),
             role = UiTextRole.ActionLabel,
             color = if (enabled) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f),
             fontWeight = FontWeight.SemiBold,
@@ -263,7 +287,10 @@ fun StyleStepper(
             enabled = canIncrease,
             container = scheme.secondaryContainer,
             content = scheme.onSecondaryContainer,
-            onClick = { onValueChange((value + safeStep).coerceAtMost(safeMax)) },
+            onClick = {
+                val next = (shown.toLong() + safeStep).coerceAtMost(safeMax.toLong()).toInt()
+                onValueChange(next)
+            },
         )
     }
 }
@@ -277,21 +304,30 @@ private fun StepperButton(
     content: Color,
     onClick: () -> Unit,
 ) {
-    val shape = CircleShape
+    // 48dp touch target wrapping a 36dp visual capsule.
     Box(
         Modifier
-            .size(36.dp)
-            .clip(shape)
-            .background(if (enabled) container else container.copy(alpha = 0.4f))
+            .size(48.dp)
+            .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description },
+            .semantics {
+                contentDescription = description
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (enabled) content else content.copy(alpha = 0.38f),
-            fontWeight = FontWeight.SemiBold,
-        )
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(if (enabled) container else container.copy(alpha = 0.4f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (enabled) content else content.copy(alpha = 0.38f),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }

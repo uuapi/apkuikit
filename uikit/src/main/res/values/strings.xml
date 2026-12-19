@@ -81,4 +81,12 @@
     <string name="uikit_stepper_increase">增加</string>
 
     <string name="uikit_action_close">关闭</string>
+
+    <string name="uikit_dropdown_expanded">已展开</string>
+    <string name="uikit_dropdown_collapsed">已收起</string>
+
+    <string name="uikit_state_loading">加载中</string>
+
+    <string name="uikit_load_more">加载更多</string>
+    <string name="uikit_load_no_more">没有更多了</string>
 </resources>

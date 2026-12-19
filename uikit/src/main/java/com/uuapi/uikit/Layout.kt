@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -107,6 +108,7 @@ fun UiScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: (@Composable BoxScope.() -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
+    imePadding: Boolean = false,
     maxContentWidth: Dp = 900.dp,
     contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
     contentPadding: PaddingValues = PaddingValues(0.dp),
@@ -125,6 +127,7 @@ fun UiScaffold(
         Column(
             Modifier
                 .fillMaxSize()
+                .then(if (imePadding) Modifier.imePadding() else Modifier)
                 .windowInsetsPadding(
                     contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),

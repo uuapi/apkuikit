@@ -43,7 +43,7 @@ enum class UiTextRole {
     NavLabel,
 }
 
-private fun UiTextRole.couiKind(): CouiTextKind = when (this) {
+internal fun UiTextRole.couiKind(): CouiTextKind = when (this) {
     UiTextRole.PageTitle -> CouiTextKind.TopBar
     UiTextRole.PageSubtitle -> CouiTextKind.GroupFooter
     UiTextRole.SectionHeader -> CouiTextKind.GroupTitle
@@ -63,7 +63,7 @@ private fun UiTextRole.couiKind(): CouiTextKind = when (this) {
 }
 
 @Composable
-private fun UiTextRole.miuixStyle(): TextStyle = with(MiuixTheme.textStyles) {
+internal fun UiTextRole.miuixStyle(): TextStyle = with(MiuixTheme.textStyles) {
     when (this@miuixStyle) {
         UiTextRole.PageTitle -> title1
         UiTextRole.PageSubtitle -> footnote1
@@ -85,7 +85,7 @@ private fun UiTextRole.miuixStyle(): TextStyle = with(MiuixTheme.textStyles) {
 }
 
 @Composable
-private fun UiTextRole.mochiStyle(): TextStyle = with(MochiDesignTheme.textStyles) {
+internal fun UiTextRole.mochiStyle(): TextStyle = with(MochiDesignTheme.textStyles) {
     when (this@mochiStyle) {
         UiTextRole.PageTitle -> titleLarge
         UiTextRole.PageSubtitle -> labelSmall
@@ -107,7 +107,7 @@ private fun UiTextRole.mochiStyle(): TextStyle = with(MochiDesignTheme.textStyle
 }
 
 @Composable
-private fun UiTextRole.materialStyle(): TextStyle = with(MaterialTheme.typography) {
+internal fun UiTextRole.materialStyle(): TextStyle = with(MaterialTheme.typography) {
     when (this@materialStyle) {
         UiTextRole.PageTitle -> titleLarge
         UiTextRole.PageSubtitle -> labelSmall

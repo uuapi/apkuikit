@@ -106,6 +106,10 @@ import com.uuapi.uikit.StyleStepper
 import com.uuapi.uikit.UiBadge
 import com.uuapi.uikit.UiLinearProgress
 import com.uuapi.uikit.UiNotice
+import com.uuapi.uikit.UiAvatar
+import com.uuapi.uikit.UiAvatarGroup
+import com.uuapi.uikit.UiLoadMoreFooter
+import com.uuapi.uikit.UiStepIndicator
 import com.uuapi.uikit.StyleSearchField
 import com.uuapi.uikit.StyleSliderRow
 import com.uuapi.uikit.StyleTextField
@@ -1223,6 +1227,26 @@ private fun P0Showcase() {
                     contentDescription = "通知音量进度",
                 )
             }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UiAvatar("Ada Lovelace")
+                UiAvatar("张三", size = 34.dp)
+                UiAvatarGroup(names = listOf("A", "B", "C", "D", "E", "F"), size = 32.dp)
+                Spacer(Modifier.weight(1f))
+                UiStepIndicator(
+                    count = 3,
+                    current = stepValue.coerceIn(0, 2),
+                    contentDescription = "步骤 $stepValue",
+                )
+            }
+            UiLoadMoreFooter(
+                loadingMore = false,
+                endReached = false,
+                onLoadMore = { toastState.info("加载更多示例") },
+            )
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

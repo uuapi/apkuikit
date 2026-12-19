@@ -106,7 +106,7 @@ class ToastHostState {
         tone: ToastTone = ToastTone.INFO,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null,
-        durationMillis: Long = 2800L,
+        durationMillis: Long = UiTokens.Durations.toastDefault,
     ) {
         if (message.isBlank()) return
         // Coalesce repeated identical notifications (e.g. repeated copy taps) unless they carry
@@ -122,7 +122,7 @@ class ToastHostState {
             tone = tone,
             actionLabel = actionLabel,
             onAction = onAction,
-            durationMillis = durationMillis.coerceAtLeast(800L),
+            durationMillis = durationMillis.coerceAtLeast(UiTokens.Durations.toastMin),
         )
         if (current == null) {
             current = item
@@ -302,13 +302,13 @@ fun ConfirmDialog(
         ) {
             Box(
                 modifier = modifier
-                    .widthIn(max = 440.dp)
+                    .widthIn(max = UiTokens.Sizes.dialogMaxWidth)
                     .styleSurface(shape = shape, containerColor = scheme.surfaceContainerHigh, style = style),
             ) {
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 560.dp)
+                        .heightIn(max = UiTokens.Sizes.dialogMaxHeight)
                         .verticalScroll(rememberScrollState())
                         .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
                 ) {
@@ -472,7 +472,12 @@ fun SkeletonList(
 @Immutable
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
-    data class Content<T>(val data: T, val refreshing: Boolean = false) : UiState<T>
+    data class Content<T>(
+        val data: T,
+        val refreshing: Boolean = false,
+        val loadingMore: Boolean = false,
+        val endReached: Boolean = false,
+    ) : UiState<T>
     data object Empty : UiState<Nothing>
     data class Error(val message: String? = null, val cause: Throwable? = null, val retryable: Boolean = true) : UiState<Nothing>
     data object Offline : UiState<Nothing>
@@ -545,6 +550,40 @@ fun <T> AsyncContent(
             is UiState.Content -> {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content(state.data) }
             }
+        }
+    }
+}
+
+/**
+ * Footer for paginated lists. Shows a loading button while [loadingMore] is true, an end-of-list
+ * hint once [endReached] is set, and a retry/load button otherwise.
+ */
+@Composable
+fun UiLoadMoreFooter(
+    loadingMore: Boolean,
+    endReached: Boolean,
+    onLoadMore: () -> Unit,
+    modifier: Modifier = Modifier,
+    loadMoreLabel: String? = null,
+    endLabel: String? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val loadingText = stringResource(R.string.uikit_state_loading)
+    val loadText = loadMoreLabel ?: stringResource(R.string.uikit_load_more)
+    val endText = endLabel ?: stringResource(R.string.uikit_load_no_more)
+    Box(
+        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            loadingMore -> StyleButton(text = loadingText, onClick = {}, loading = true)
+            endReached -> UiKitText(
+                text = endText,
+                role = UiTextRole.Note,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            else -> StyleButton(text = loadText, onClick = onLoadMore)
         }
     }
 }

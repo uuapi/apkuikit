@@ -81,4 +81,12 @@
     <string name="uikit_stepper_increase">Increase</string>
 
     <string name="uikit_action_close">Close</string>
+
+    <string name="uikit_dropdown_expanded">Expanded</string>
+    <string name="uikit_dropdown_collapsed">Collapsed</string>
+
+    <string name="uikit_state_loading">Loading</string>
+
+    <string name="uikit_load_more">Load more</string>
+    <string name="uikit_load_no_more">No more items</string>
 </resources>

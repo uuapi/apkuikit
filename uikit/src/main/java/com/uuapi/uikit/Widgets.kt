@@ -1,6 +1,11 @@
 package com.uuapi.uikit
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,14 +30,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -104,9 +117,11 @@ fun UiNotice(
                 Spacer(Modifier.height(6.dp))
                 Box(
                     Modifier
+                        .heightIn(min = 48.dp)
                         .clip(shape)
                         .clickable(role = Role.Button, onClick = onAction)
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
                     UiKitText(
                         text = actionLabel,
@@ -120,10 +135,17 @@ fun UiNotice(
         if (onDismiss != null) {
             Box(
                 Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onDismiss)
-                    .semantics { contentDescription = closeText },
+                    .clearAndSetSemantics {
+                        contentDescription = closeText
+                        role = Role.Button
+                        onClick {
+                            onDismiss()
+                            true
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 UiKitText(text = "×", role = UiTextRole.ActionLabel, color = scheme.onSurfaceVariant)
@@ -168,31 +190,65 @@ fun UiLinearProgress(
     height: Dp = 6.dp,
     color: Color = MaterialTheme.colorScheme.primary,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    indeterminate: Boolean = false,
     contentDescription: String? = null,
 ) {
     val safe = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val motion = motionEnabled()
     val animated by animateFloatAsState(
         targetValue = safe,
         animationSpec = tween(motionDuration(240)),
         label = "linearProgress",
     )
-    val shown = if (motionEnabled()) animated else safe
+    val shown = if (motion) animated else safe
+    val indeterminatePhase: Float = if (indeterminate) {
+        if (motion) {
+            rememberInfiniteTransition(label = "linearProgressIndeterminate")
+                .animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 1_200, easing = LinearEasing),
+                    ),
+                    label = "indeterminatePhase",
+                ).value
+        } else {
+            0.5f
+        }
+    } else {
+        0f
+    }
     Canvas(
         modifier
             .fillMaxWidth()
             .height(height)
             .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(safe, 0f..1f)
+                progressBarRangeInfo = if (indeterminate) {
+                    ProgressBarRangeInfo.Indeterminate
+                } else {
+                    ProgressBarRangeInfo(safe, 0f..1f)
+                }
                 if (contentDescription != null) this.contentDescription = contentDescription
             },
     ) {
         val radius = size.height / 2f
-        drawRoundRect(color = containerColor, cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius))
-        if (shown > 0f) {
+        drawRoundRect(color = containerColor, cornerRadius = CornerRadius(radius))
+        if (indeterminate) {
+            val barWidth = size.width * 0.35f
+            val start = (size.width + barWidth) * indeterminatePhase - barWidth
+            clipRect {
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(start, 0f),
+                    size = Size(barWidth, size.height),
+                    cornerRadius = CornerRadius(radius),
+                )
+            }
+        } else if (shown > 0f) {
             drawRoundRect(
                 color = color,
-                size = androidx.compose.ui.geometry.Size(size.width * shown, size.height),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+                size = Size(size.width * shown, size.height),
+                cornerRadius = CornerRadius(radius),
             )
         }
     }
@@ -216,16 +272,25 @@ fun UiStepIndicator(
     Row(
         modifier
             .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    safeCurrent.toFloat(),
+                    0f..safeCount.toFloat(),
+                )
                 if (contentDescription != null) this.contentDescription = contentDescription
             },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(safeCount) { index ->
+            val itemWidth by animateDpAsState(
+                targetValue = if (index == safeCurrent) 22.dp else 10.dp,
+                animationSpec = tween(motionDuration(180)),
+                label = "stepWidth$index",
+            )
             Box(
                 Modifier
                     .height(4.dp)
-                    .width(if (index == safeCurrent) 22.dp else 10.dp)
+                    .width(itemWidth)
                     .clip(CircleShape)
                     .background(if (index <= safeCurrent) activeColor else inactiveColor),
             )

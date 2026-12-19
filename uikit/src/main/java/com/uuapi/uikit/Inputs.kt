@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -55,6 +56,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
@@ -101,6 +105,7 @@ fun StyleTextField(
     showCounter: Boolean = false,
     clearable: Boolean = false,
     onClear: (() -> Unit)? = null,
+    clearContentDescription: String? = null,
     focusRequester: FocusRequester? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -117,25 +122,18 @@ fun StyleTextField(
     val handleChange: (String) -> Unit = { next ->
         if (limit == null || next.length <= limit) onValueChange(next) else onValueChange(next.take(limit))
     }
-    val clearDescription = stringResource(R.string.uikit_action_clear)
+    val clearDescription = clearContentDescription ?: stringResource(R.string.uikit_action_clear)
     val hasSupporting = errorText != null || helperText != null || (showCounter && limit != null)
     val effectiveTrailing: (@Composable () -> Unit)? = if (trailingIcon != null || (clearable && value.isNotEmpty())) {
         {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 trailingIcon?.invoke()
                 if (clearable && value.isNotEmpty()) {
-                    Box(
-                        Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(50))
-                            .clickable(enabled = enabled, role = Role.Button) {
-                                if (onClear != null) onClear() else onValueChange("")
-                            }
-                            .semantics { contentDescription = clearDescription },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("×", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
-                    }
+                    FieldClearButton(
+                        description = clearDescription,
+                        enabled = enabled,
+                        onClick = { if (onClear != null) onClear() else onValueChange("") },
+                    )
                 }
             }
         }
@@ -150,22 +148,36 @@ fun StyleTextField(
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
-        label = label?.let { text -> { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        textStyle = skinInputTextStyle().copy(color = scheme.onSurface),
+        label = label?.let { text ->
+            { Text(text, style = skinCaptionTextStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        },
         placeholder = placeholder?.let { text ->
-            { Text(text, color = scheme.onSurfaceVariant.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            {
+                Text(
+                    text = text,
+                    style = skinCaptionTextStyle(),
+                    color = scheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         supportingText = if (hasSupporting) {
             {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
                         text = errorText ?: helperText ?: "",
+                        style = skinCaptionTextStyle(),
                         color = if (errorText != null) scheme.error else scheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
                     )
                     if (showCounter && limit != null) {
                         Text(
                             text = "${value.length}/$limit",
+                            style = skinCaptionTextStyle(),
                             color = if (value.length >= limit) scheme.error else scheme.onSurfaceVariant,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -176,8 +188,8 @@ fun StyleTextField(
         isError = errorText != null,
         leadingIcon = leadingIcon,
         trailingIcon = effectiveTrailing,
-        prefix = prefix?.let { text -> { Text(text, color = scheme.onSurfaceVariant) } },
-        suffix = suffix?.let { text -> { Text(text, color = scheme.onSurfaceVariant) } },
+        prefix = prefix?.let { text -> { Text(text, style = skinCaptionTextStyle(), color = scheme.onSurfaceVariant) } },
+        suffix = suffix?.let { text -> { Text(text, style = skinCaptionTextStyle(), color = scheme.onSurfaceVariant) } },
         singleLine = singleLine,
         minLines = if (singleLine) 1 else minLines.coerceAtLeast(1),
         visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
@@ -220,7 +232,6 @@ fun StyleSearchField(
     onSearch: (() -> Unit)? = null,
 ) {
     val hint = placeholder ?: stringResource(R.string.uikit_search_placeholder)
-    val clearDescription = stringResource(R.string.uikit_search_clear)
     StyleTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -230,23 +241,35 @@ fun StyleSearchField(
         singleLine = true,
         shape = RoundedCornerShape(50),
         leadingIcon = leadingIcon,
-        trailingIcon = if (query.isNotEmpty()) {
-            {
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(50))
-                        .clickable(enabled = enabled, role = Role.Button) { onQueryChange("") }
-                        .semantics { contentDescription = clearDescription },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("×", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        } else null,
+        trailingIcon = null,
+        clearable = true,
+        onClear = { onQueryChange("") },
+        clearContentDescription = stringResource(R.string.uikit_search_clear),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
     )
+}
+
+@Composable
+private fun FieldClearButton(
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                if (!enabled) disabled()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("×", style = skinInputTextStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 /**
@@ -393,6 +416,7 @@ fun StyleChip(
     )
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .graphicsLayerScale(scale)
             .heightIn(min = 36.dp)
             .clip(shape)

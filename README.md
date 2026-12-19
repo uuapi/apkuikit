@@ -132,18 +132,20 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.8.0")
+    implementation("com.github.uuapi:uikit:0.9.0")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.8.0 为扩充输入/反馈/自适应组件并完善全局动效开关的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.8.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.9.0 为修细节、补皮肤字体、分页/头像与设计 token 的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.9.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
 > **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
 >
 > **0.6.0 变更**：纯新增 `com.uuapi.uikit.motion` 包，既有 API 与数据类无破坏性修改。
+>
+> **0.9.0 新增**：皮肤字体 `uiKitTextStyle`/`skinInputTextStyle` 接入输入控件；`StyleStepper` 越界夹紧、`UiNotice`/`StyleChip` 48dp 热区与语义、`StyleDropdownField` 锚点等宽与展开状态、`StyleSearchField` 统一清除按钮、`StyleFilterChipRow(allowDeselect)`；`StyleButton(loading)` 保持启用观感与静态环；`UiLinearProgress(indeterminate)`、`UiStepIndicator` 动画与进度语义；`UiScaffold(imePadding)`；`UiTokens`、`UiAvatar`/`UiAvatarGroup`/`UiImagePlaceholder`、`UiLoadMoreFooter`、`UiState.Content` 分页字段。
 >
 > **0.8.0 新增**：`StyleTextField` 增加前后缀/字数计数/清除/焦点请求；新增 `StyleDropdownField`、`StyleFilterChipRow`、`StyleStepper`、`StyleButton(loading)`、`UiNotice`、`UiBadge`、`UiLinearProgress`、`UiStepIndicator`、`UiAdaptiveGrid`、`UiScaffold(floatingActionButton)`；`UiState` 增加 `dataOrNull`/`map`/`isLoading`/`isRefreshing`/`toUiState`；`WindowWidthClass` 增加 `gridColumns`/`horizontalMarginDp`/`paneCount`；系统动效开关支持热更新并覆盖按压反馈；新增 8 项 P0 Compose UI 测试。
 >
@@ -360,6 +362,15 @@ COUI 皮肤下 `FolkDropdownRow` 使用真实 `CouiMenu` 并按触点定位，`A
 | `UiState` 扩展 | 异步 | `dataOrNull`、`map`、`isLoading`、`isRefreshing`、`toUiState()` |
 | `ConfirmDialog(confirmEnabled)` | 反馈 | 可禁用确认按钮（表单校验未通过等） |
 | `ToastHostState` 便捷方法 | 反馈 | `success` / `error` / `warning` / `info` |
+| `uiKitTextStyle` / `skinInputTextStyle` / `skinCaptionTextStyle` | 字体 | 把皮肤字体 ramp 暴露为 `TextStyle`，输入框/下拉/清除按钮统一使用 |
+| `StyleFilterChipRow(allowDeselect)` | 筛选 | 单选模式可允许取消选中；`StyleStepper` 越界自动夹紧并保证 48dp 热区 |
+| `StyleDropdownField` | 输入 | 下拉菜单与锚点等宽，`stateDescription` 报告展开/收起 |
+| `StyleButton(loading)` | 反馈 | 保持启用观感、仅拦截点击、读屏报告加载中；关闭动效时显示静态弧 |
+| `UiLinearProgress(indeterminate)` / `UiStepIndicator` | 展示 | 不确定进度条、步骤宽度动画与进度语义 |
+| `UiScaffold(imePadding)` | 页面壳 | 表单页可直接开启键盘避让 |
+| `UiTokens` | 设计 token | 间距 / 尺寸 / 圆角 / 时长统一入口 |
+| `UiAvatar` / `UiAvatarGroup` / `UiImagePlaceholder` | 媒体 | 无依赖首字母头像、头像组（+N 溢出）与图片占位；可传入 Coil 等任意图片内容 |
+| `UiLoadMoreFooter` | 分页 | 配合 `UiState.Content(loadingMore, endReached)` 显示加载更多/加载中/没有更多 |
 
 ```kotlin
 var query by rememberSaveable { mutableStateOf("") }
@@ -474,6 +485,9 @@ uikit/
 │       ├── Inputs.kt                    0.7.0：StyleTextField/Search/Checkbox/Chip/SegmentedTabs/Slider
 │       ├── MoreInputs.kt                0.8.0：StyleDropdownField/StyleFilterChipRow/StyleStepper
 │       ├── Widgets.kt                   0.8.0：UiNotice/UiBadge/UiLinearProgress/UiStepIndicator/UiState 扩展
+│       ├── Media.kt                     0.9.0：UiAvatar/UiAvatarGroup/UiImagePlaceholder
+│       ├── SkinTypography.kt            0.9.0：皮肤字体 TextStyle helper
+│       ├── Tokens.kt                    0.9.0：UiTokens 间距/尺寸/时长
 │       ├── Feedback.kt                  0.7.0：ToastHost/ConfirmDialog/Skeleton/AsyncContent/UiState
 │       ├── Layout.kt                    0.7.0：UiScaffold/UiPullRefresh/WindowWidthClass
 │       ├── MotionSettings.kt            0.7.0：LocalMotionEnabled 与系统动画缩放
@@ -483,8 +497,8 @@ uikit/
 │           ├── MotionBackgrounds.kt     AuroraBackground / MeteorShower / DotGridBackground
 │           ├── MotionSurfaces.kt        SpotlightCard / MovingBorderBox / MagneticBox / TiltCard3D / ClickSparkBox
 │           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
-│   └── src/test/java/com/uuapi/uikit/  59 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态、断点与扩展
-│   └── src/androidTest/...             17 项 Compose UI 语义测试（需真机/模拟器执行）
+│   └── src/test/java/com/uuapi/uikit/  62 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态、断点与扩展
+│   └── src/androidTest/...             19 项 Compose UI 语义测试（需真机/模拟器执行）
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -520,20 +534,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.8.0
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.9.0
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.8.0
-Maven Local：         com.github.uuapi.uikit:uikit:0.8.0
+JitPack（推荐）：       com.github.uuapi:uikit:0.9.0
+Maven Local：         com.github.uuapi.uikit:uikit:0.9.0
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.8.0>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.9.0>
 
 ---
 
@@ -548,11 +562,20 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.8.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.8.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.9.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.9.0
+
+- **修复**：`StyleStepper` 越界值显示夹紧、步进基于夹紧值计算；`UiNotice` 操作/关闭按钮 48dp 热区与关闭按钮 `clearAndSetSemantics`；`StyleTextField` 辅助行左侧 `weight(1f)` 防止挤爆计数；`StyleChip` 48dp 热区；`StyleFilterChipRow(allowDeselect)`；`StyleDropdownField` 菜单跟随锚点宽度并报告展开/收起状态；`StyleSearchField` 复用 `StyleTextField(clearable)` 的清除按钮实现。
+- **皮肤字体**：新增 `uiKitTextStyle`、`skinInputTextStyle`、`skinCaptionTextStyle`；输入框文本、标签、占位、错误/辅助文案、计数、前后缀与清除按钮全部使用当前皮肤字体 ramp。
+- **按钮与进度**：`StyleButton(loading)` 保持启用观感并拦截点击，读屏播报“加载中”，关闭动效时显示静态弧；`UiLinearProgress` 支持 `indeterminate`；`UiStepIndicator` 宽度动画 + `ProgressBarRangeInfo` 语义。
+- **布局与媒体**：`UiScaffold(imePadding)`；`UiTokens` 统一定义间距/尺寸/圆角/时长；新增 `UiAvatar`、`UiAvatarGroup`、`UiImagePlaceholder`。
+- **分页**：`UiState.Content` 增加 `loadingMore` / `endReached`，新增 `UiLoadMoreFooter`。
+- **示例与测试**：示例展示头像、头像组、步骤条、加载更多页脚；新增 3 项单测（累计 62 项）与 2 项 Compose UI 测试（累计 19 项）。
 
 ### 0.8.0
 
@@ -955,7 +978,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.8.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `UiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.8.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
+2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.9.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `UiState`（Loading / Content / Empty / Error）与事件；UI 层用 UiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。

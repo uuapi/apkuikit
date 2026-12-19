@@ -1,5 +1,6 @@
 package com.uuapi.uikit
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,16 +34,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,6 +60,7 @@ import com.itos.coui.radiobutton.RadioButton as CouiRadioButton
 import com.itos.coui.switch.Switch as CouiSwitch
 import com.itos.coui.text.CouiTextKind
 import com.itos.coui.text.Text as CouiText
+import com.uuapi.uikit.R
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
 import com.uuapi.uikit.theme.folkPressScale
@@ -375,13 +381,17 @@ fun StyleButton(
     icon: Int? = null,
     loading: Boolean = false,
 ) {
-    val active = enabled && !loading
     val scheme = MaterialTheme.colorScheme
+    val loadingLabel = stringResource(R.string.uikit_state_loading)
+    val guardedClick: () -> Unit = { if (!loading) onClick() }
+    val buttonModifier = modifier.semantics {
+        if (loading) stateDescription = loadingLabel
+    }
     when (LocalUiStyle.current) {
         UiStyle.COUI -> CouiButton(
-            modifier = modifier,
-            onClick = onClick,
-            enabled = active,
+            modifier = buttonModifier,
+            onClick = guardedClick,
+            enabled = enabled,
             style = if (primary) CouiButtonStyle.Primary else CouiButtonStyle.Secondary,
         ) {
             if (loading) {
@@ -394,9 +404,9 @@ fun StyleButton(
             CouiText(text = text, kind = CouiTextKind.Button)
         }
         UiStyle.MIUIX -> MiuixButton(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = active,
+            onClick = guardedClick,
+            modifier = buttonModifier,
+            enabled = enabled,
             colors = if (primary) {
                 MiuixButtonDefaults.buttonColorsPrimary()
             } else {
@@ -417,9 +427,9 @@ fun StyleButton(
             MiuixText(text = text, style = MiuixTheme.textStyles.button)
         }
         UiStyle.MOCHI -> MochiButton(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = active,
+            onClick = guardedClick,
+            modifier = buttonModifier,
+            enabled = enabled,
             style = if (primary) MochiButtonStyle.ProminentGlass else MochiButtonStyle.Glass,
         ) {
             if (loading) {
@@ -448,9 +458,9 @@ fun StyleButton(
                 Text(text)
             }
             if (primary) {
-                FilledTonalButton(onClick = onClick, modifier = modifier, enabled = active, content = content)
+                FilledTonalButton(onClick = guardedClick, modifier = buttonModifier, enabled = enabled, content = content)
             } else {
-                OutlinedButton(onClick = onClick, modifier = modifier, enabled = active, content = content)
+                OutlinedButton(onClick = guardedClick, modifier = buttonModifier, enabled = enabled, content = content)
             }
         }
     }
@@ -458,11 +468,24 @@ fun StyleButton(
 
 @Composable
 private fun LoadingGlyph(color: Color) {
-    CircularProgressIndicator(
-        modifier = Modifier.size(16.dp),
-        color = color,
-        strokeWidth = 2.dp,
-    )
+    if (motionEnabled()) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(16.dp),
+            color = color,
+            strokeWidth = 2.dp,
+        )
+    } else {
+        // Static arc when motion is disabled, so the spinner does not keep rotating.
+        Canvas(Modifier.size(16.dp)) {
+            drawArc(
+                color = color,
+                startAngle = -90f,
+                sweepAngle = 250f,
+                useCenter = false,
+                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+            )
+        }
+    }
 }
 
 private fun mochiIconKey(resourceName: String): String {

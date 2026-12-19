@@ -133,6 +133,26 @@ class P0SemanticsTest {
     }
 
     @Test
+    fun stepperClampsDisplayedValue() {
+        content {
+            StyleStepper(value = 100, onValueChange = {}, min = 0, max = 5)
+        }
+        composeTestRule.onNodeWithText("5").assertExists()
+    }
+
+    @Test
+    fun avatarShowsInitialsAndGroupOverflow() {
+        var clicked = 0
+        content {
+            UiAvatar(name = "Ada Lovelace", onClick = { clicked++ })
+            UiAvatarGroup(names = listOf("A", "B", "C"), maxVisible = 2)
+        }
+        composeTestRule.onNodeWithText("AL").performClick()
+        composeTestRule.runOnIdle { assertEquals(1, clicked) }
+        composeTestRule.onNodeWithText("+1").assertExists()
+    }
+
+    @Test
     fun noticeActionExecutes() {
         var clicked = 0
         content {
