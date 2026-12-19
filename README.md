@@ -934,6 +934,23 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 - **媒体短板**：目前没有活跃高星的 Compose 扫码/裁剪替代，需 CameraX + ML Kit 或 CanHub 过渡；WebView 优先官方封装。
 - **验收基线**：四皮肤 × 360/600/840/1200/1600dp × fontScale=2 × RTL × 深浅色的截图基准，以及真机 UI 测试执行；这些不是引入库能替代的。
 
+#### F. 补充类别（日历 / 地图 / GraphQL / i18n / 性能）
+
+| 类别 | 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|---|
+| 日历 / 日程选择 | **kizitonwose/Calendar** · <https://github.com/kizitonwose/Calendar>；备选 **hi-manshu/Kalendar** · <https://github.com/hi-manshu/Kalendar> | ~5.6k★ · MIT · 2026-08-13；~934★ · Apache-2.0 · 2026-10-20 | **[可选]** 需要月历/区间选择时用；普通日期用 Material3 原生 DatePicker |
+| 地图 | **googlemaps/android-maps-compose** · <https://github.com/googlemaps/android-maps-compose>；开源底图可看 MapLibre + 自定义 Compose 包装 | ~1.3k★ · Apache-2.0 · 2026-12-19（封装开源，底层 Maps SDK 闭源需 API Key） | **[可选]** Google 地图场景用官方 Compose 封装；纯开源底图目前没有成熟高星 Compose 方案（osmdroid/ramani 已归档） |
+| GraphQL 后端 | **apollographql/apollo-kotlin** · <https://github.com/apollographql/apollo-kotlin> | ~4.0k★ · MIT · 2026-12-08 | **[可选]** 后端是 GraphQL 时替代 Retrofit；REST 仍用 Retrofit/OkHttp |
+| 跨平台缓存 | **dropbox/Store** · <https://github.com/dropbox/Store>；**SQLDelight** · <https://github.com/sqldelight/sqldelight> | ~3.4k★ · Apache-2.0 · 2026-12-11；~6.9k★ · Apache-2.0 · 2026-12-18 | **[可选]** KMP/离线缓存架构；纯 Android 仍用 Room + DataStore |
+| MVI 框架 | **airbnb/mavericks** · <https://github.com/airbnb/mavericks>；FlowMVI | ~5.9k★ · Apache-2.0 · 2026-09-25；~963★ · 2026-12 | **[观望]** 依赖 ViewModel 生态；先用 UiKit + ViewModel + UiState，大型项目再评估 |
+| 国际化 / 字符串 | **adrielcafe/lyricist** · <https://github.com/adrielcafe/lyricist> + 官方 pseudo-locales | ~816★ · MIT · 2026-07-21 | **[可选]** 多语言/类型安全字符串；默认用 Android resources，测试加伪本地化 |
+| 浏览器 / OAuth | **AndroidX Browser（Custom Tabs）**（官方） | 官方 · 持续维护 | **[推荐]** 第三方登录、外链、支付回跳用 Custom Tabs；不要直接裸 WebView |
+| 性能基线 | **Baseline Profile / Macrobenchmark**（官方） | 官方 · 持续维护 | **[推荐]** 启动、列表滚动 Jank、APK 体积基线；配合截图测试形成验收闭环 |
+| 交互动画替代 | **rive-app/rive-android** · <https://github.com/rive-app/rive-android> | ~555★ · MIT · 2026-12-19 | **[观望]** 交互式矢量动画；已用 Lottie 时不要同时上两套动画资产体系 |
+| 配色 / 字体来源 | **material-foundation/material-color-utilities** · <https://github.com/material-foundation/material-color-utilities>；**google/fonts** · <https://github.com/google/fonts> | ~2.3k★ · Apache-2.0 · 2026-12-10；~20.9k★ · 2026-12-19 | **[参考]** UiKit 已验证 MaterialKolor；需要外部字体源再参考 Fontsource/Google Fonts，不覆盖皮肤原生字体 |
+
+> 地图、无障碍自动化（Accessibility Test Framework 2024 后少更新）、模板脚手架仍属于「没有活跃高星开源方案」的缺口：能官方 API / 自研就别强行找库。
+
 ---
 
 ## 十、许可证与第三方组件
