@@ -5,6 +5,7 @@
 - **不是简单换色**：每套皮肤都接入对应的真实组件库，并保持自己的控件、字体与手感
 - **统一外观模型**：一套 `AppearanceSettings` + MaterialKolor 配色引擎管理四套皮肤
 - **状态不丢失**：切换皮肤时保留当前页签、弹窗、滚动位置与可保存状态
+- **12 个现代动效组件**：极光/流星/点阵背景、聚光卡片、移动描边、磁吸、3D 倾斜、点击火花、渐变/微光文字、滚动计数与跑马灯
 - **完整示例 App**：所有截图与用法都来自 `sample` 可运行工程
 
 | 组件页 | Mochi / iOS 液态玻璃 |
@@ -130,16 +131,18 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.5.3")
+    implementation("com.github.uuapi:uikit:0.6.0")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.5.3 的 JitPack 构件已确认可用；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.5.3` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.6.0 为新增动效组件的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.6.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
 > **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
+>
+> **0.6.0 变更**：纯新增 `com.uuapi.uikit.motion` 包，既有 API 与数据类无破坏性修改。
 
 ### 2. 最小页面
 
@@ -317,6 +320,60 @@ FirstRunGuide(
 
 COUI 皮肤下 `FolkDropdownRow` 使用真实 `CouiMenu` 并按触点定位，`ActionBottomSheet` 使用真实 `BottomSheet`，`FirstRunGuide` 使用真实 `Dialog`；MIUIX 使用原生 `BasicComponent` + `WindowDropdownPopup`、`WindowBottomSheet` 与 `WindowDialog`；Mochi 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式，`StyleSwitch` 使用真实 `MochiSwitch`，`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`，操作弹层、引导和下拉菜单分别使用 `MochiSheet`、`MochiDialog` 与 `MochiDropdown`；`StyleIcon` 使用 `MochiIcon` + Lucide，自定义宿主 drawable 使用着色 `Image`。
 
+### 动效与微交互（0.6.0 新增）
+
+`com.uuapi.uikit.motion` 把截图里 React Bits / Aceternity UI / Motion Primitives / Cult UI / Animate UI 这类现代 Web 动效的交互模式，做成 **纯 Jetpack Compose 的原创实现**（不引入 WebView、JS 或额外第三方依赖，颜色默认跟随 Material 主题与四套皮肤）。所有装饰画布对无障碍隐藏，交互组件保留按钮语义与点击动作。
+
+| API | 类别 | 说明 |
+|---|---|---|
+| `AuroraBackground` | 背景 | 4 团基于主题色的极光光斑缓慢漂移；可放任意内容 |
+| `MeteorShower` | 背景 | 确定性种子驱动的斜向流星雨，支持 0–48 颗 |
+| `DotGridBackground` | 背景 | 点阵网格 + 移动光晕，邻近圆点亮起并放大 |
+| `SpotlightCard` | 卡片 | 按住/拖动时径向聚光灯与渐变描边跟随触点，松手淡出；支持 `onClick` |
+| `MovingBorderBox` | 卡片 | 旋转 sweep 渐变描边包裹任意内容，形状跟随皮肤 |
+| `MagneticBox` | 微交互 | 按压时内容向触点磁吸，半径外回落，松手弹簧复位；支持 `onClick` |
+| `TiltCard3D` | 微交互 | 拖动产生 X/Y 轴 3D 倾斜与跟随高光，弹簧回弹 |
+| `ClickSparkBox` | 微交互 | 点击/轻触从触点发射 4–24 条火花；不消费事件，可包在按钮或列表外 |
+| `ShimmerText` | 文字 | 按实际文本宽度扫过的高光带，可关闭动画 |
+| `GradientText` | 文字 | 主题色循环渐变文字，支持自定义色板 |
+| `AnimatedNumber` | 文字 | 数值变化滚动计数（Count Up），读屏只播报最终值 |
+| `MarqueeText` | 文字 | 无缝跑马灯，支持速度/间距/反向，整体只读一次读屏 |
+
+```kotlin
+AuroraBackground(Modifier.fillMaxWidth().height(168.dp).clip(styleShapeLg(LocalUiStyle.current))) {
+    Column(Modifier.padding(18.dp)) {
+        GradientText("Aurora Gradient", style = MaterialTheme.typography.titleLarge)
+        ShimmerText("Shimmer 扫描高亮", style = MaterialTheme.typography.bodyMedium)
+        AnimatedNumber(counter.toFloat(), prefix = "计数 ", suffix = " 次")
+    }
+}
+
+SpotlightCard(onClick = { counter++ }) {
+    Text("按住拖动，聚光灯跟随手指", Modifier.padding(18.dp))
+}
+
+MovingBorderBox(shape = styleShapeLg(LocalUiStyle.current)) {
+    Row(Modifier.padding(16.dp)) { Text("Moving Border") }
+}
+
+MagneticBox(onClick = { counter++ }) {
+    Text("Magnetic", Modifier.padding(14.dp))
+}
+
+ClickSparkBox(onClick = { sparks++ }) {
+    Text("Click Spark · $sparks", Modifier.padding(14.dp))
+}
+
+Box(Modifier.height(112.dp).clip(RoundedCornerShape(20.dp))) {
+    DotGridBackground(Modifier.matchParentSize()) {
+        MarqueeText("Dot Grid + MarqueeText · 无缝滚动", Modifier.fillMaxWidth())
+    }
+    MeteorShower(Modifier.matchParentSize(), meteorCount = 12)
+}
+```
+
+> 动效均可在无 GPU 的 JVM 单测中验证数学部分（`MotionMath`），Compose UI 测试验证按钮/语义行为。动画时长与数量均做了范围收敛，`NaN`/`Infinity` 输入会回退到安全值；`animate = false` 可关闭背景、文字循环等无限动画，适合低功耗或静态截图场景。
+
 ---
 
 ## 五、工程结构
@@ -329,11 +386,11 @@ uikit/
 │       ├── UiKit.kt                     库初始化入口（COUI-Kit）
 │       ├── theme/
 │       │   ├── Appearance.kt            外观模型、调色板/对比度/配色模式枚举、15 主色
-│       │   ├── CuiTheme.kt              UiStyle 五种皮肤、形状、表面、按压反馈
+│       │   ├── CuiTheme.kt              UiStyle 四种皮肤、形状、表面、按压反馈
 │       │   ├── Theme.kt                 色板管线、Miuix/Mochi Provider 切换
 │       │   └── Status.kt                状态等级与语义色
-│       ├── CouiControls.kt              五皮肤控件桥接（行/按钮/开关/图标/单选）
-│       ├── Typography.kt                UiTextRole 与 UiKitText 五皮肤排版桥接
+│       ├── CouiControls.kt              四皮肤控件桥接（行/按钮/开关/图标/单选）
+│       ├── Typography.kt                UiTextRole 与 UiKitText 四皮肤排版桥接
 │       ├── Primitives.kt                GroupCardScope、卡片、标题、MorphDigits、StatusTag、EmptyState 等
 │       ├── SettingsRows.kt              设置开关行/动作行
 │       ├── SettingsHub.kt               设置分类网格
@@ -343,8 +400,15 @@ uikit/
 │       ├── GlassEffect.kt               Liquid 模糊与玻璃膜
 │       ├── Charts.kt                    WaveChart
 │       ├── ActionSheet.kt               底部操作面板
-│       └── FirstRunGuide.kt             首次引导
-│   └── src/test/java/com/uuapi/uikit/  35 项单测：外观、色板、图表、手势、参数边界、API 校验
+│       ├── FirstRunGuide.kt             首次引导
+│       └── motion/                      动效组件（0.6.0 新增）
+│           ├── MotionMath.kt            纯曲线、循环渐变、流星/磁吸/倾斜/火花数学
+│           ├── MotionInteraction.kt     不消费事件的指针追踪
+│           ├── MotionBackgrounds.kt     AuroraBackground / MeteorShower / DotGridBackground
+│           ├── MotionSurfaces.kt        SpotlightCard / MovingBorderBox / MagneticBox / TiltCard3D / ClickSparkBox
+│           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
+│   └── src/test/java/com/uuapi/uikit/  42 项单测：外观、色板、图表、手势、参数边界、API、动效数学
+│   └── src/androidTest/...             9 项 Compose UI 语义测试（需真机/模拟器执行）
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
 ├── LICENSE                              GPL-3.0
@@ -380,20 +444,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.5.3
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.6.0
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.5.3
-Maven Local：         com.github.uuapi.uikit:uikit:0.5.3
+JitPack（推荐）：       com.github.uuapi:uikit:0.6.0
+Maven Local：         com.github.uuapi.uikit:uikit:0.6.0
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.5.3>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 
 ---
 
@@ -408,11 +472,19 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.5.3>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.5.3 构件已验证可获取；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.3。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.6.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.3 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.6.0
+
+- **整合现代 Web 动效到 Compose**：新增 `com.uuapi.uikit.motion` 包，参考 React Bits / Aceternity UI / Motion Primitives / Cult UI / Animate UI 的交互模式，原创实现 12 个组件：`AuroraBackground`、`MeteorShower`、`DotGridBackground`、`SpotlightCard`、`MovingBorderBox`、`MagneticBox`、`TiltCard3D`、`ClickSparkBox`、`ShimmerText`、`GradientText`、`AnimatedNumber`、`MarqueeText`；不引入 WebView/JS 或新增第三方依赖，默认跟随主题与四套皮肤。
+- **主题与无障碍**：装饰性 Canvas 统一 `clearAndSetSemantics`；`AnimatedNumber` 读屏只播报最终数值；`MarqueeText` 只读一次完整文案；`ClickSparkBox` 合并按钮语义与点击动作；指针追踪不消费事件，兼容滚动容器与嵌套按钮。
+- **健壮性**：`MotionMath` 封装全部曲线/种子/插值，`NaN`/`Infinity` 与越界参数收敛到安全范围；`animate = false` 可关闭无限背景与文字循环；流星和火花使用确定性种子，不在绘制帧内分配随机源。
+- **示例与测试**：示例 App「组件」页新增动效展示（极光、聚光卡片、移动描边、3D 倾斜、磁吸、点击火花、点阵 + 跑马灯、流星雨）；新增 7 项动效数学单测（累计 42 项）与 4 项 Compose UI 语义测试（累计 9 项）。
+- **文档**：README 新增「动效与微交互」章节与代码示例，NOTICE 注明动效灵感来源但不含其代码。
 
 ### 0.5.3
 
@@ -519,3 +591,5 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.5.3>
 | MaterialKolor | 动态配色管线 | Apache-2.0 |
 | Liquid | 实时模糊玻璃 | Apache-2.0 |
 | AndroidX Compose / Material 3 | 基础 UI | Apache-2.0 |
+
+动效组件的交互概念受 React Bits、Aceternity UI、Motion Primitives、Cult UI 与 Animate UI 等公开项目启发，但本仓库只包含原创 Jetpack Compose 实现，不包含上述项目的代码、脚本或运行时依赖。

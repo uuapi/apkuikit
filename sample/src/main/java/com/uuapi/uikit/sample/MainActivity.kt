@@ -92,6 +92,18 @@ import com.uuapi.uikit.StatusTag
 import com.uuapi.uikit.StyleButton
 import com.uuapi.uikit.TopBarTitle
 import com.uuapi.uikit.WaveChart
+import com.uuapi.uikit.motion.AnimatedNumber
+import com.uuapi.uikit.motion.AuroraBackground
+import com.uuapi.uikit.motion.ClickSparkBox
+import com.uuapi.uikit.motion.DotGridBackground
+import com.uuapi.uikit.motion.GradientText
+import com.uuapi.uikit.motion.MagneticBox
+import com.uuapi.uikit.motion.MarqueeText
+import com.uuapi.uikit.motion.MeteorShower
+import com.uuapi.uikit.motion.MovingBorderBox
+import com.uuapi.uikit.motion.ShimmerText
+import com.uuapi.uikit.motion.SpotlightCard
+import com.uuapi.uikit.motion.TiltCard3D
 import com.uuapi.uikit.isRealTimeBlurAvailable
 import com.uuapi.uikit.liquefiableBackdrop
 import com.uuapi.uikit.rememberBottomBarVisibility
@@ -500,6 +512,15 @@ private fun ComponentsTab(
             }
         }
 
+        item { SectionHeader("动效组件 · Motion") }
+        item {
+            GroupCard {
+                GroupBlock(Modifier.padding(16.dp)) {
+                    MotionShowcase()
+                }
+            }
+        }
+
         item { SectionHeader("轻量波线图") }
         item {
             GroupCard {
@@ -793,5 +814,220 @@ private fun AppearanceTab(
         }
         item { NoteText("底栏在页面上滑时自动隐藏，向下滑或切换页签时重新出现。外观、底栏开关与引导已读状态会持久化保存。") }
         item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun MotionShowcase() {
+    var counter by rememberSaveable { mutableIntStateOf(128) }
+    var sparks by rememberSaveable { mutableIntStateOf(0) }
+    val style = LocalUiStyle.current
+    val tileShape = styleShapeTile(style)
+    val cardShape = styleShapeLg(style)
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(168.dp)
+                .clip(cardShape),
+        ) {
+            AuroraBackground(Modifier.matchParentSize()) {
+                Column(
+                    Modifier.fillMaxSize().padding(18.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column {
+                        GradientText(
+                            "Aurora Gradient",
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        ShimmerText(
+                            "Shimmer 扫描高亮 · 12 个动效组件",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        AnimatedNumber(
+                            value = counter.toFloat(),
+                            prefix = "计数 ",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        StyleButton("+42", onClick = { counter += 42 }, primary = true)
+                    }
+                }
+            }
+        }
+
+        SpotlightCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = tileShape,
+            onClick = { counter += 1 },
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text(
+                    "Spotlight Card",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    "按住或拖动：聚光灯跟随手指，渐变描边点亮，列表滚动不受影响",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        MovingBorderBox(
+            modifier = Modifier.fillMaxWidth(),
+            shape = tileShape,
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Moving Border",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "旋转渐变描边，内容裁剪到任意皮肤形状",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                StyleButton("+10", onClick = { counter += 10 })
+            }
+        }
+
+        TiltCard3D(
+            modifier = Modifier.fillMaxWidth(),
+            shape = tileShape,
+            onClick = { counter += 5 },
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "3D Tilt Card",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "按住拖动：弹簧倾斜 + 跟随高光（+5 / 次）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    "$counter",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MagneticBox(
+                shape = tileShape,
+                onClick = { counter += 1 },
+            ) {
+                Box(
+                    Modifier
+                        .clip(tileShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                ) {
+                    Text(
+                        "Magnetic",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+            ClickSparkBox(
+                modifier = Modifier.weight(1f),
+                onClick = { sparks += 1 },
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(tileShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "Click Spark · $sparks",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(112.dp)
+                .clip(tileShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            DotGridBackground(Modifier.matchParentSize()) {
+                Box(
+                    Modifier.fillMaxSize().padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    MarqueeText(
+                        "Dot Grid + MarqueeText · 无缝滚动 · 长文案与反向滚动均可配置",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(112.dp)
+                .clip(tileShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            MeteorShower(
+                modifier = Modifier.matchParentSize(),
+                meteorCount = 12,
+                color = MaterialTheme.colorScheme.primary,
+            ) {
+                Box(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    contentAlignment = Alignment.BottomStart,
+                ) {
+                    Text(
+                        "Meteor Shower",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
     }
 }

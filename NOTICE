@@ -30,4 +30,9 @@ Third-party runtime dependencies retain their own licenses:
   - Liquid (io.github.fletchmckee.liquid:liquid-android), Apache-2.0
   - AndroidX Compose, Material 3, Core, Apache-2.0
 
+Motion components (com.uuapi.uikit.motion) are original Jetpack Compose
+implementations inspired by the public interaction ideas of React Bits,
+Aceternity UI, Motion Primitives, Cult UI and Animate UI. No source code,
+scripts or runtime dependencies from those projects are bundled.
+
 Refer to each dependency's own LICENSE / NOTICE for full terms.
