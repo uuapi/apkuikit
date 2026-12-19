@@ -577,7 +577,194 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 
 ---
 
-## 九、许可证与第三方组件
+## 九、设计资源库（Design Resource Library）
+
+> 整理日期：**2026-12-19**。用于后续 UI 设计、组件选型、规范评审时直接抽取。
+> 来源：① 用户提供的两张截图（Web 动效/UI 库清单、设计 Skills/工具清单、UI/UX Studio 36 微交互）；② 补充的开源 Android / Compose 布局、动效、测试、设计规范与参考工程。
+>
+> 状态图例：
+> **[已落地]** 已在 UiKit 0.6.0 中实现　**[待做]** 已列入后续计划，尚未写代码　**[参考]** 只借规范/模式/思路，不引入代码　**[可引入]** Android/Compose 可直接评估的依赖或工具　**[慎用]** 有功能重叠、成本高或仅特定场景需要
+>
+> 选型原则：**Compose 原生/AndroidX 优先 → 一个能力一个依赖 → Web 库只借模式不搬代码 → 引入前核对许可证与维护状态**。
+
+### 9.1 按设计任务快速抽取
+
+| 要做的事 | 先看 | 再参考 |
+|---|---|---|
+| 设计评审 / 视觉规范 | Impeccable、UI UX Pro Max、Taste Skill | Material 3、Carbon、Primer、Apple HIG |
+| 动效 / 微交互 | 本仓库 `com.uuapi.uikit.motion`、Emil Kowalski Skills、Motion Primitives、React Bits | Aceternity UI、Magic UI、Cult UI、Animate UI、Motion |
+| 控件 / 弹层 / 表单 | COUI、MIUIX、Mochi、Material 原生组件 | Radix UI、Floating UI、Sonner、shadcn/ui |
+| 布局 / 响应式 | `material3-adaptive`、WindowSizeClass、`FlowRow`、Lazy 网格、`graphics-shapes` | Carbon 2x Grid、Now in Android、Compose Samples |
+| 图标 | Lucide（Mochi 内置）、Phosphor、Tabler、Fluent System Icons、Material Icons | — |
+| 插画 / 空状态 | Open Doodles、unDraw、Storyset | — |
+| 拖拽 / 滑动 | `saket/swipe`、`Calvin-LL/Reorderable` | dnd-kit |
+| 图表 | 现有 `WaveChart`、Vico | Recharts（思路） |
+| 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase | Storybook、Playwright |
+| 线框 / 原型 | Penpot、Excalidraw、diagrams.net | — |
+
+### 9.2 设计 / 评审 Skills（截图 2 清单）
+
+| 名称 | 链接 | 能力要点 | UiKit 用法 |
+|---|---|---|---|
+| **UI UX Pro Max** | <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill> | MIT；自动生成设计系统：80 风格、194 产品类型、194 配色、74 字体搭配、141 条 UX 准则，覆盖 Jetpack Compose；CLI `ui-ux-pro-max-cli` 可导出 design tokens / 检查清单 | [参考] 新页面或新皮肤前先产出一份 token / checklist；框架数据可借，不直接绑进库 |
+| **Taste Skill** | <https://github.com/Leonxlnx/taste-skill> | MIT；反模板化：从真实素材 Oklab 取色、字体/版式量化检查、多宽度真实浏览器核验 | [参考] 做视觉方案评审；其 Web 脚本不能直接跑 Compose，取其约束清单 |
+| **Impeccable** | <https://github.com/pbakaus/impeccable> | Apache-2.0；界面质量检测：对比度、设计系统漂移、嵌套卡片、重复元素、AI slop、视觉权重热图；含 `/review` `/audit` 命令 | [参考] 每个页面的验收清单：层级、唯一主行动、对比度、无死路、少嵌套 |
+| **Emil Kowalski Skills** | <https://github.com/emilkowalski/skills> | MIT；面向设计/工程的动效与交互规则：ease-out 进入、时长、可打断、transform/alpha 优先、手势、reduced-motion、移动原生 | [参考] `motion` 与新交互的动效验收基准；评审时逐条对照 |
+
+### 9.3 Web 组件 / 动效灵感库（只借交互模式，不引入代码）
+
+| 库 | 链接 | 代表能力 | 在 UiKit 的位置 |
+|---|---|---|---|
+| **React Bits** | <https://reactbits.dev> | Split Text、Blur Text、Gradient/Shimmer Text、Aurora、Magnet、Click Spark、Tilted Card、Count Up | [已落地] `AuroraBackground`、`GradientText`、`ShimmerText`、`AnimatedNumber`、`MagneticBox`、`ClickSparkBox`、`TiltCard3D`；Split/Blur 待做 |
+| **Aceternity UI** | <https://ui.aceternity.com> | Card Spotlight、Moving Border、Meteors、Dot/Grid Background、Background Beams、Text Generate、3D Card | [已落地] `SpotlightCard`、`MovingBorderBox`、`MeteorShower`、`DotGridBackground`、`TiltCard3D`；Background Beams / Text Generate 待做 |
+| **Motion Primitives** | <https://motion-primitives.com> | Animated Tabs、Text Shimmer、Animated Number、Animated List、Marquee | [已落地] `ShimmerText`、`AnimatedNumber`、`MarqueeText`；`AnimatedTabs`、列表错峰入场 待做 |
+| **Cult UI** | <https://cult-ui.com> | 发光、聚光、容器动效组件 | [参考] 用于新卡片/弹层效果参考 |
+| **Animate UI** | <https://animate-ui.com> | shadcn 风格的动画组件 | [参考] 状态与手势衔接参考 |
+| **Libraries.dev** | <https://libraries.dev> | UI 组件/库导航目录 | [参考] 找新库的入口，不直接使用 |
+| **Magic UI** | <https://github.com/magicuidesign/magicui> | 光效与动效展示组件（Magic Card、Shimmer Button、Border Beam 等） | [参考] 光效/描边展示思路；Android 侧用自研 Compose 重做 |
+| **Motion** | <https://github.com/motiondivision/motion> | Web 动效引擎：弹簧物理、布局过渡、手势、滚动动画 | [参考] 概念映射到 Compose `spring` / `AnimatedContent` / `LookaheadScope` |
+| **Floating UI** | <https://github.com/floating-ui/floating-ui> | 弹层/提示/下拉定位与防溢出 | [参考] Compose `Popup` / `DropdownMenu` 锚点与碰撞策略 |
+| **Sonner** | <https://github.com/emilkowalski/sonner> | Toast 堆叠、滑走、可打断 | [待做] `ToastHost`：复制/导出/切换后的短反馈 |
+| **dnd-kit** | <https://github.com/clauderic/dnd-kit> | 看板/列表拖拽排序 | [参考] Android 侧对应 `Reorderable` |
+| **Recharts** | <https://github.com/recharts/recharts> | React 图表库 | [参考] 仅借图表类型与交互，不搬代码 |
+| **shadcn/ui** | <https://github.com/shadcn-ui/ui> | 源码拷贝式组件库 | [参考] 组件 API、状态与可组合结构参考 |
+| **Radix UI** | <https://github.com/radix-ui/primitives> | 无样式底层交互组件（弹窗/菜单/键盘） | [参考] 弹层焦点、键盘与 ARIA 语义 |
+| **Tailwind CSS** | <https://github.com/tailwindlabs/tailwindcss> | 原子化 CSS 与间距/断点体系 | [参考] 间距 token 与响应式命名参考 |
+| **Lucide** | <https://github.com/lucide-icons/lucide> | 统一线条图标库 | [已用] Mochi 皮肤通过 `mochi-icons` 使用 Lucide |
+| **Penpot** | <https://github.com/penpot/penpot> | 开源原型/设计工具，可导出设计规范 | [参考] 线框图与视觉稿 |
+| **Storybook** | <https://github.com/storybookjs/storybook> | 组件独立预览各种状态 | [参考] Android 对应 sample、Showkase、截图测试 |
+| **Playwright** | <https://github.com/microsoft/playwright> | 真实浏览器截图与交互验收 | [参考] Android 对应 Compose UI 测试 + 截图回归 |
+
+> 这一组全部是 Web/React 生态，**不能直接装进 Android**；能迁移的是交互语义、节奏、层级与状态，不是 CSS/JS 代码。
+
+### 9.4 UI/UX Studio · 36 个微交互（视频封面参考清单）
+
+> 来源：用户截图 2 中视频封面 "UI/UX Studio · 36 interactions · 6×6"（无公开源码，仅作交互清单；不要照搬视觉）。
+
+| 行 | 交互名称（从左到右） | UiKit 对应 / 建议 |
+|---|---|---|
+| 1 | Breath Rings / Like / Segmented / Theme Switch / Tab Bar / Arc Breath | `SegmentedTabs`、`BreathStatusOrb` [待做]；`Tab Bar` 已有 `FloatingCapsuleBar`；`Theme Switch` 对应外观页皮肤切换；Like 通用待定 |
+| 2 | Upload / Star Rating / Radar / Mini Player / Cover Flow / Tilt Card | `Tilt Card` = `TiltCard3D` [已落地]；其余通用组件库 backlog，暂缓 |
+| 3 | Face ID / Stories / Toast / Wave Bars / Message / Magnetic | `Toast` → `ToastHost` [待做]；`Magnetic` = `MagneticBox` [已落地]；`Wave Bars` 可并入 `BreathStatusOrb` 音波形态；其余暂缓 |
+| 4 | Skeleton / Text Reveal / Orbit / Cart Badge / Heartbeat / Swipe Actions | Skeleton、Text Reveal、Heartbeat、Swipe Actions [待做]；Cart Badge → 底栏 badge 弹跳增强；Orbit [参考] |
+| 5 | Bulge Volume / Ring Dots / Step Track / Breath Orb / Notch Slider / Quantity | Breath Orb / Ring Dots / Step Track 归入状态与加载组件 [待做]；滑杆类作为 UiKit 通用控件 backlog |
+| 6 | Pulse Dots / Plan Picker / Pull Cord / Elastic Slider / Alignment / Morph | Pulse Dots、Elastic Slider、Morph（`graphics-shapes`）[待评估]；其余暂缓 |
+
+### 9.5 Android / Compose 可直接评估的开源资源（补充）
+
+#### A. 皮肤 / 设计系统
+
+| 项目 | 链接 | 许可证 / 热度 | UiKit 判断 |
+|---|---|---|---|
+| COUI-Kit | 当前依赖 `io.github.itoseo:coui-material3` / `coui-icons` | MPL-2.0 | [已用] ColorOS 真实组件皮肤 |
+| Miuix | 当前依赖 `top.yukonga.miuix.kmp:*` | Apache-2.0 | [已用] HyperOS 真实组件皮肤 |
+| Mochi Compose | <https://github.com/Feice11/mochi-compose> | Apache-2.0 · ~205★ | [已用] iOS 液态玻璃 + 动效皮肤 |
+| **Fluent UI Android Compose** | <https://github.com/microsoft/fluentui-android> | MIT · ~690★ · `com.microsoft.fluentui3:fluentui3-compose` | [可引入/慎用] 第五皮肤候选；会成为新的 provider 与测试矩阵，先作参考 |
+| Trendyol Komposto | <https://github.com/Trendyol/komposto> | Apache-2.0 | [参考] 设计系统分层、Showkase、截图测试结构 |
+| Andromeda | <https://github.com/aldefy/Andromeda> | MIT · ~169★ | [参考] 早期 Compose 设计系统，仅看 token/主题结构 |
+
+#### B. 布局 / 响应式
+
+| 项目 | 链接 | 许可证 / 状态 | 用途与注意事项 |
+|---|---|---|---|
+| Compose 内置布局 | `androidx.compose.foundation` | AndroidX | [可用] `FlowRow` / `FlowColumn`（标签、筛选 chips 换行）、`LazyVerticalGrid(GridCells.Adaptive())`、`LazyVerticalStaggeredGrid`、`HorizontalPager`、`WindowInsets` |
+| **Material 3 Adaptive** | <https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive> | 1.3.0 稳定（2026-08），1.4.0 alpha（2026-10） | [可引入] `currentWindowAdaptiveInfo()` / `WindowSizeClass`；`ListDetailPaneScaffold`、`SupportingPaneScaffold`、Navigation 3 场景策略。**注意：UiKit 0.3.1 曾主动移除它**；先只评估核心 `adaptive`，不要直接上 `NavigationSuiteScaffold`（与 `FloatingCapsuleBar` 冲突） |
+| `androidx.window:window` | <https://developer.android.com/develop/ui/compose/layouts/adaptive/get-started-with-adaptive-apps> | AndroidX | [可引入按需] 折叠屏姿态/铰链 `WindowInfoTracker`；与 adaptive 的窗口大小类互补 |
+| ConstraintLayout Compose | <https://developer.android.com/develop/ui/compose/layouts/basics>（官方 Compose 布局总览） | AndroidX | [慎用] 只做个别复杂平铺/重叠表单；不作为 UiKit 主布局范式 |
+| **graphics-shapes** | <https://developer.android.com/develop/ui/compose/graphics/draw/shapes> | `androidx.graphics:graphics-shapes:1.0.1`，Apache-2.0 | [可引入] `RoundedPolygon` / `Morph` / 形状变形；可做 Morph 按钮、状态环、加载与头像裁切 |
+| `saket/swipe` | <https://github.com/saket/swipe> | Apache-2.0 · ~855★ | [可引入] Compose 滑动操作行；只在实现 Swipe Actions 时加，注意边缘返回/横向滚动冲突 |
+| `Calvin-LL/Reorderable` | <https://github.com/Calvin-LL/Reorderable> | Apache-2.0 · ~1.4k★ | [可引入] LazyList / Grid 拖拽排序；做排序功能时再加 |
+
+**布局断点与规范参考**：宽度 `compact <600dp`、`medium 600–839dp`、`expanded 840–1199dp`、`large 1200–1599dp`、`xlarge ≥1600dp`；Material 3 使用 8dp 间距尺度与 4 / 8 / 12 列响应式网格；实践上给内容加最大宽度（如 840dp 居中）并覆盖 `fontScale`、RTL、深浅色。文档入口：<https://m3.material.io/foundations/layout/grids-spacing> · <https://developer.android.com/develop/ui/compose/layouts/flow> · <https://developer.android.com/develop/ui/compose/layouts/adaptive/get-started-with-adaptive-apps>
+
+#### C. 动效 / 媒体 / 图表 / 组件目录
+
+| 项目 | 链接 | 许可证 / 热度 | UiKit 判断 |
+|---|---|---|---|
+| Vico | <https://github.com/patrykandpatrick/vico> | Apache-2.0 · ~3.2k★ | [可引入按需] 多序列/柱状/折线图表；现有 `WaveChart` 够用时不加 |
+| Lottie Compose | <https://github.com/airbnb/lottie-android> | Apache-2.0 · ~35.8k★ | [慎用] 仅复杂 AE 插画/引导动画；不要把原生 `motion` 组件都换成 Lottie |
+| Haze | <https://github.com/chrisbanes/haze> | Apache-2.0 · ~2.8k★ | [慎用] 跨平台模糊/玻璃；与现有 Liquid + Mochi 玻璃重叠，**不叠加** |
+| Cloudy | <https://github.com/skydoves/Cloudy> | Apache-2.0 · ~1.3k★ | [慎用] 同上，避免两套模糊引擎 |
+| Showkase | <https://github.com/airbnb/Showkase> | Apache-2.0 · ~2.3k★ | [参考/待评估] 组件目录注解；sample 已是展示 App，优先级低 |
+| Why-Not-Compose | <https://github.com/ImaginativeShohag/Why-Not-Compose> | Apache-2.0 · ~737★ | [参考] Compose 动效/UI 实验集 |
+
+#### D. 测试 / 验收（不增加运行时体积）
+
+| 项目 | 链接 | 许可证 / 状态 | 用途 |
+|---|---|---|---|
+| **Compose Preview Screenshot Testing** | <https://developer.android.com/studio/preview/compose-screenshot-testing> | Android 官方；AGP 9.0+ / Kotlin 2.2+ / JDK 17+（UiKit 满足） | [优先可引入测试源集] `@PreviewTest` + `@Preview` 覆盖四皮肤 × 深浅色 × RTL × 宽度/`fontScale`，CI 直接跑 |
+| Roborazzi | <https://github.com/takahirom/roborazzi> | Apache-2.0 · ~1.1k★ | [备选] Robolectric 下截图 + 交互；与官方插件二选一 |
+| Paparazzi | <https://github.com/cashapp/paparazzi> | Apache-2.0 · ~2.65k★ | [备选] 纯 LayoutLib 渲染截图；与官方插件二选一 |
+| Showkase | 见上 | Apache-2.0 | [参考] 组件目录与聚合入口 |
+
+> 截图测试三选一即可；不要同时维护官方插件 + Roborazzi + Paparazzi 三套 golden。
+
+### 9.6 设计规范与设计体系（只取规则，不引代码）
+
+| 规范 / 体系 | 链接 | 对 UiKit 的抽取点 |
+|---|---|---|
+| **Material 3 / M3 Expressive** | <https://m3.material.io/foundations/layout/grids-spacing> · <https://m3.material.io/styles/spacing> | 8dp 间距尺度、4/8/12 列响应式网格、经典布局（列表-详情、支持窗格、Feed）、形状变形、motion scheme |
+| **Material 3 Adaptive** | <https://developer.android.com/develop/ui/compose/layouts/adaptive> | WindowSizeClass 断点、panes、自适应导航与 edge-to-edge |
+| **Apple HIG** | <https://developer.apple.com/design/human-interface-guidelines/layout> | 安全区、可读宽度、留白与触控尺寸；可直接校准 Mochi 皮肤 |
+| **Fluent 2** | <https://fluent2.microsoft.design/> | 间距阶梯、设置页分组、控件状态；Windows 风格参考 |
+| **IBM Carbon** | <https://carbondesignsystem.com/> | 2x Grid（16 列 / 8px mini-unit）、数据密集页面密度与 token |
+| **GitHub Primer** | <https://primer.style/> | 4px 基础间距、清晰的列表/设置层级与可读性 |
+| **Adobe Spectrum** | <https://spectrum.adobe.com/> | 桌面级控件密集布局、无障碍与状态规范 |
+| **Shopify Polaris** | <https://polaris.shopify.com/> | 管理/设置页信息架构与空状态模式 |
+| **TDesign** | <https://tdesign.tencent.com/> | 中文企业级列表/设置/表单布局与密度 |
+| **Semi Design** | <https://semi.design/> | 字节跳动设计体系；中文排版与组件状态 |
+| **Ant Design Mobile** | <https://mobile.ant.design/> | 移动端列表/筛选/表单模式参考 |
+| **Arco Design** | <https://arco.design/> | 企业中后台栅格与信息密度 |
+
+#### 9.6.1 设计流程抽取（来自 Skills）
+1. **先写信息与文案**：首屏标题、价值说明、主操作、下一步放在一起；避免只有装饰没有任务。
+2. **先定 token**：间距阶（4/8/12/16/24/32/48dp）、字体 role、圆角、语义色；不从每个页面临时选值。
+3. **一个局部表面只留一个主行动**；检查层级、对比度（元素 vs 所在表面）、嵌套卡片、重复块与死路。
+4. **动效规则**：进入 ease-out，退出更短；优先 transform/alpha，避免每帧改布局；所有交互可打断；提供 reduced-motion（`animate = false` 或全局 `LocalMotionEnabled`）。
+5. **真实验收**：窄/宽/横屏、200% 字体缩放、RTL、深浅色、四皮肤截图回归，而不是只看设计稿或单张截图。
+
+### 9.7 图标 / 插画 / 字体 / 线框工具
+
+| 类型 | 资源 | 链接 / 说明 |
+|---|---|---|
+| 图标（已用） | Lucide | <https://github.com/lucide-icons/lucide>，Mochi 通过 `mochi-icons` 内置 |
+| 图标（备选，选一套） | Phosphor | <https://github.com/phosphor-icons/core>，MIT；线性/填充成对 |
+| 图标（备选） | Tabler Icons | <https://github.com/tabler/tabler-icons>，MIT，7000+ |
+| 图标（备选） | Fluent System Icons | <https://github.com/microsoft/fluentui-system-icons>，MIT |
+| 图标（备选） | Remix Icon | <https://github.com/Remix-Design/RemixIcon>，Apache-2.0；注意与 Lucide 线宽混用会不一致 |
+| 图标（Android 官方） | Material Icons / Material Symbols | <https://fonts.google.com/icons>；和 Material 皮肤最一致 |
+| 插画 | Open Doodles | <https://opendoodles.com/>，CC0 风格手绘涂鸦；空状态可着色矢量 |
+| 插画 | unDraw | <https://undraw.co/>；可换主色，注意其授权说明 |
+| 插画 | Storyset | <https://storyset.com/>；部分需署名，商用前核对 |
+| 字体 | 原生皮肤字体 | UiKit 四套皮肤已各带真实字体体系；**不建议**再绑 Inter/Geist 等覆盖 |
+| 字体（中文补充） | Noto Sans SC / 系统字体回退 | 仅在需要统一中文兜底时评估，注意体积与 OFL |
+| 线框工具 | Excalidraw | <https://github.com/excalidraw/excalidraw>，MIT；低保证手绘线框 |
+| 线框工具 | diagrams.net | <https://github.com/jgraph/drawio>，Apache-2.0；流程/结构图 |
+| 原型工具 | Penpot | 见 9.3；MPL-2.0 |
+
+> 图标混用规则：同一页面只保留一种线宽/风格；Mochi 用 Lucide，Material 用 Material Icons/Symbols，COUI/MIUIX 用各自原生图标；缺图标时优先用皮肤原生渲染，再考虑单套补充库。
+
+### 9.8 参考工程 / 学习样例
+
+| 项目 | 链接 | 许可证 | 可看什么 |
+|---|---|---|---|
+| Now in Android | <https://github.com/android/nowinandroid> | Apache-2.0 · ~22k★ | design system 模块、WindowSizeClass/自适应导航、edge-to-edge、测试组织 |
+| Compose Samples | <https://github.com/android/compose-samples> | Apache-2.0 · ~23.6k★ | JetNews/Reply 等真实页面布局与主题拆分 |
+| Why-Not-Compose | <https://github.com/ImaginativeShohag/Why-Not-Compose> | Apache-2.0 | Compose 动效/布局实验 |
+| Trendyol Komposto | <https://github.com/Trendyol/komposto> | Apache-2.0 | 设计系统分层、token、Showkase、截图测试 |
+| Andromeda | <https://github.com/aldefy/Andromeda> | MIT | 早期 Compose 主题/形状/图标组织方式 |
+| UI/UX Studio（视频封面） | 用户截图 2 内嵌视频封面（无公开源码） | 非开源代码 | 36 个微交互清单与节奏参考（见 9.4） |
+
+### 9.9 后续抽取与准入记录
+
+- **当前已落地（0.6.0）**：12 个 `motion` 组件 + 四套真实皮肤 + `WaveChart`、`MorphDigits`、`FloatingCapsuleBar`、`ActionBottomSheet`、`FirstRunGuide`、`SettingsCategoryGrid`。
+- **下一批已选（待做）**：`SegmentedTabs`、`ToastHost`、`SkeletonBlock`、`BreathStatusOrb`、`TextReveal`、底栏 badge 弹跳；布局侧优先 `WindowSizeClass` 适配 + 五档宽度/大字号/RTL 截图测试；`graphics-shapes` Morph 与 `saket/swipe` 仅在对应组件启动时评估。
+- **不叠加**：Haze/Cloudy 与 Liquid/Mochi 玻璃；多套图标库混用；多套截图 golden；给四个既有皮肤再加一层品牌字体。
+- **引入前检查**：许可证（MIT/Apache-2.0 优先，MPL-2.0 需确认文件级义务）、最近 6 个月活跃度、与 Compose BOM/AGP 9.1 的兼容、APK 体积与 R8 影响、无障碍与 reduced-motion 支持。
+
+---
+
+## 十、许可证与第三方组件
 
 本项目以 **GNU General Public License v3.0** 发布，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。
 
