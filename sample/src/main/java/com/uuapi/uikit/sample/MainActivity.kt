@@ -49,6 +49,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +93,19 @@ import com.uuapi.uikit.StatusTag
 import com.uuapi.uikit.StyleButton
 import com.uuapi.uikit.TopBarTitle
 import com.uuapi.uikit.WaveChart
+import com.uuapi.uikit.AsyncContent
+import com.uuapi.uikit.ConfirmDialog
+import com.uuapi.uikit.SegmentedTabs
+import com.uuapi.uikit.SkeletonBlock
+import com.uuapi.uikit.StyleCheckbox
+import com.uuapi.uikit.StyleChip
+import com.uuapi.uikit.StyleSearchField
+import com.uuapi.uikit.StyleSliderRow
+import com.uuapi.uikit.StyleTextField
+import com.uuapi.uikit.ToastHost
+import com.uuapi.uikit.ToastTone
+import com.uuapi.uikit.UiState
+import com.uuapi.uikit.rememberToastHostState
 import com.uuapi.uikit.motion.AnimatedNumber
 import com.uuapi.uikit.motion.AuroraBackground
 import com.uuapi.uikit.motion.ClickSparkBox
@@ -508,6 +522,15 @@ private fun ComponentsTab(
                 ) {
                     Pill("COUI / MIUIX / Material", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
                     Pill("Pill", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+                }
+            }
+        }
+
+        item { SectionHeader("输入、反馈与状态 · P0") }
+        item {
+            GroupCard {
+                GroupBlock(Modifier.padding(16.dp)) {
+                    P0Showcase()
                 }
             }
         }
@@ -1030,4 +1053,170 @@ private fun MotionShowcase() {
             }
         }
     }
+}
+
+@Composable
+private fun P0Showcase() {
+    var name by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var invalid by rememberSaveable { mutableStateOf("http://") }
+    var search by rememberSaveable { mutableStateOf("") }
+    var agreed by rememberSaveable { mutableStateOf(false) }
+    var selectedFilter by rememberSaveable { mutableStateOf("全部") }
+    var segment by rememberSaveable { mutableIntStateOf(1) }
+    var volume by rememberSaveable { mutableFloatStateOf(0.4f) }
+    var showConfirm by rememberSaveable { mutableStateOf(false) }
+    var asyncState by remember { mutableStateOf<UiState<String>>(UiState.Content("已连接 · 延迟 42 ms")) }
+    val toastState = rememberToastHostState()
+
+    Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            StyleTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = "名称",
+                placeholder = "输入设备名称",
+                helperText = "用于区分多台设备",
+            )
+            StyleTextField(
+                value = invalid,
+                onValueChange = { invalid = it },
+                label = "服务地址",
+                errorText = if (invalid.startsWith("http://")) "请使用 https:// 地址" else null,
+            )
+            StyleSearchField(
+                query = search,
+                onQueryChange = { search = it },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+            StyleTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = "密码",
+                isPassword = true,
+                singleLine = true,
+            )
+            StyleCheckbox(
+                checked = agreed,
+                onCheckedChange = { agreed = it },
+                label = if (agreed) "已记住这台设备" else "记住这台设备",
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf("全部", "推送", "连接", "断线").forEach { label ->
+                    StyleChip(
+                        text = label,
+                        selected = selectedFilter == label,
+                        onClick = { selectedFilter = label },
+                    )
+                }
+            }
+            SegmentedTabs(
+                options = listOf("全部", "推送", "连接"),
+                selectedIndex = segment,
+                onSelect = { segment = it },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            StyleSliderRow(
+                label = "通知音量",
+                valueText = "${(volume * 100).toInt()}%",
+                value = volume,
+                onValueChange = { volume = it },
+                valueRange = 0f..1f,
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StyleButton(
+                    text = "显示 Toast",
+                    onClick = {
+                        toastState.show(
+                            message = "已复制诊断报告",
+                            tone = ToastTone.SUCCESS,
+                            actionLabel = "撤销",
+                        )
+                    },
+                    primary = true,
+                )
+                StyleButton(text = "确认弹窗", onClick = { showConfirm = true })
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkeletonBlock(Modifier.size(44.dp), shape = CircleShape)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkeletonBlock(Modifier.fillMaxWidth(0.7f).height(14.dp))
+                    SkeletonBlock(Modifier.fillMaxWidth(0.45f).height(11.dp))
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(
+                    "加载" to UiState.Loading,
+                    "内容" to UiState.Content("已连接 · 延迟 42 ms"),
+                    "空" to UiState.Empty,
+                    "错误" to UiState.Error("请求超时"),
+                    "离线" to UiState.Offline,
+                ).forEach { (label, state) ->
+                    StyleChip(
+                        text = label,
+                        selected = asyncState == state || (state is UiState.Content && asyncState is UiState.Content),
+                        onClick = { asyncState = state },
+                    )
+                }
+            }
+            Box(Modifier.fillMaxWidth().heightIn(min = 190.dp)) {
+                AsyncContent(
+                    state = asyncState,
+                    onRetry = { asyncState = UiState.Content("已连接 · 延迟 42 ms") },
+                ) { data ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(data, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "AsyncContent 直接接收 UiState：加载骨架 / 内容 / 空 / 错误 / 离线。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        ToastHost(
+            state = toastState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            bottomPadding = 0.dp,
+        )
+    }
+
+    ConfirmDialog(
+        visible = showConfirm,
+        title = "清除本地缓存？",
+        message = "缓存清除后需要重新拉取数据，已保存的设置不会受影响。",
+        confirmLabel = "清除",
+        dismissLabel = "取消",
+        destructive = true,
+        onConfirm = { showConfirm = false },
+        onDismiss = { showConfirm = false },
+    )
 }

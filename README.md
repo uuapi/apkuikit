@@ -6,6 +6,7 @@
 - **统一外观模型**：一套 `AppearanceSettings` + MaterialKolor 配色引擎管理四套皮肤
 - **状态不丢失**：切换皮肤时保留当前页签、弹窗、滚动位置与可保存状态
 - **12 个现代动效组件**：极光/流星/点阵背景、聚光卡片、移动描边、磁吸、3D 倾斜、点击火花、渐变/微光文字、滚动计数与跑马灯
+- **P0 一条龙组件**：输入框/搜索框/复选框/筛选胶囊/分段控件/滑杆 + Toast/确认弹窗/骨架/下拉刷新 + `UiState`/`AsyncContent`/`UiScaffold`/`WindowWidthClass`
 - **完整示例 App**：所有截图与用法都来自 `sample` 可运行工程
 
 | 组件页 | Mochi / iOS 液态玻璃 |
@@ -131,18 +132,20 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.6.0")
+    implementation("com.github.uuapi:uikit:0.7.0")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.6.0 为新增动效组件的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.6.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.7.0 为补齐输入 / 反馈 / 异步状态 / 页面壳的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.7.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
 > **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
 >
 > **0.6.0 变更**：纯新增 `com.uuapi.uikit.motion` 包，既有 API 与数据类无破坏性修改。
+>
+> **0.7.0 变更**：新增 P0 组件（`StyleTextField`、`StyleSearchField`、`StyleCheckbox`、`StyleChip`、`SegmentedTabs`、`StyleSlider`、`ToastHost`、`ConfirmDialog`、`SkeletonBlock`、`AsyncContent`/`UiState`、`UiScaffold`、`UiPullRefresh`、`LocalMotionEnabled`），既有 API 无破坏性修改。
 
 ### 2. 最小页面
 
@@ -320,6 +323,57 @@ FirstRunGuide(
 
 COUI 皮肤下 `FolkDropdownRow` 使用真实 `CouiMenu` 并按触点定位，`ActionBottomSheet` 使用真实 `BottomSheet`，`FirstRunGuide` 使用真实 `Dialog`；MIUIX 使用原生 `BasicComponent` + `WindowDropdownPopup`、`WindowBottomSheet` 与 `WindowDialog`；Mochi 皮肤下 `StyleButton` 自动使用真实 `MochiButton` 的玻璃/实色回退样式，`StyleSwitch` 使用真实 `MochiSwitch`，`Settings*Row` 与 `FolkDropdownRow` 使用真实 `MochiListRow`，操作弹层、引导和下拉菜单分别使用 `MochiSheet`、`MochiDialog` 与 `MochiDropdown`；`StyleIcon` 使用 `MochiIcon` + Lucide，自定义宿主 drawable 使用着色 `Image`。
 
+### 输入、反馈与异步状态（0.7.0 新增）
+
+这一组补齐「后端只写业务逻辑，前端直接拼页面」需要的 P0 拼图，全部是纯 Compose 自研、跟随四皮肤形状与主题色、不新增依赖：
+
+| API | 类别 | 说明 |
+|---|---|---|
+| `StyleTextField` | 输入 | 标签 / 占位 / 辅助文案 / 错误态 / 密码 / 多行 / 图标槽 / 形状；校验由调用方持有 |
+| `StyleSearchField` | 输入 | 胶囊搜索框，搜索 IME 动作、非空时清除按钮 |
+| `StyleCheckbox` | 输入 | 可选 label 的整行开关目标，Checkbox 语义；勾选动画尊重减弱动效 |
+| `StyleChip` | 筛选 | 单选/多选共用筛选胶囊，选中态与按压反馈 |
+| `SegmentedTabs` | 筛选 | 2–5 段分段控件，弹簧指示器（`LocalMotionEnabled=false` 时瞬切） |
+| `StyleSlider` / `StyleSliderRow` | 输入 | 皮肤色滑杆 + 带标题/数值的滑杆行 |
+| `ToastHost` / `rememberToastHostState()` | 反馈 | 队列式底部提示：`show(message, tone, actionLabel, onAction)`，自动消失、可取消、支持撤销动作 |
+| `ConfirmDialog` | 反馈 | 标题/正文/取消/确认；`destructive = true` 使用错误色确认胶囊 |
+| `SkeletonBlock` / `SkeletonList` | 加载 | 流光骨架与默认列表骨架，关闭动效时静态 |
+| `UiState` / `AsyncContent` | 异步 | `Loading / Content(data, refreshing) / Empty / Error / Offline`，统一骨架、空、错误重试、离线与内容分支，各分支均可覆写 |
+| `UiErrorBlock` | 反馈 | 页面内局部错误块（非整屏） |
+| `UiScaffold` | 页面壳 | 导航图标 + 标题/副标题 + actions + 限宽居中内容（默认 900dp）+ 可选底栏，安全区只应用一次 |
+| `UiPullRefresh` | 手势 | Material 3 `PullToRefreshBox` 封装，配合 `Content.refreshing` |
+| `WindowWidthClass` / `rememberWindowWidthClass()` | 自适应 | compact <600 / medium 600–839 / expanded 840–1199 / large 1200–1599 / xlarge ≥1600 |
+| `LocalMotionEnabled` / `motionEnabled()` | 无障碍 | 默认跟随系统「移除动画」，可用 CompositionLocal 显式覆盖 |
+
+```kotlin
+var query by rememberSaveable { mutableStateOf("") }
+var volume by rememberSaveable { mutableFloatStateOf(0.4f) }
+val toast = rememberToastHostState()
+
+UiScaffold(title = "设备", subtitle = "3 台在线") { padding ->
+    PageColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        item { StyleSearchField(query, { query = it }) }
+        item { SegmentedTabs(listOf("全部", "推送", "连接"), selected = tab, onSelect = { tab = it }) }
+        item { StyleCheckbox(remember, { remember = it }, label = "记住这台设备") }
+        item { StyleSliderRow("通知音量", "${(volume * 100).toInt()}%", volume, { volume = it }) }
+        item {
+            AsyncContent(state, onRetry = vm::retry) { data -> DeviceList(data) }
+        }
+    }
+}
+ToastHost(toast, Modifier.align(Alignment.BottomCenter))
+```
+
+```kotlin
+// 事件中
+toast.show("已复制诊断报告", ToastTone.SUCCESS, actionLabel = "撤销") { undo() }
+ConfirmDialog(visible = showClear, title = "清除本地缓存？", message = "设置不会受影响",
+    confirmLabel = "清除", destructive = true, onConfirm = { clear(); showClear = false }, onDismiss = { showClear = false })
+
+// 状态分支
+sealed interface UiState<out T> // Loading / Content(data, refreshing) / Empty / Error(message) / Offline
+```
+
 ### 动效与微交互（0.6.0 新增）
 
 `com.uuapi.uikit.motion` 把截图里 React Bits / Aceternity UI / Motion Primitives / Cult UI / Animate UI 这类现代 Web 动效的交互模式，做成 **纯 Jetpack Compose 的原创实现**（不引入 WebView、JS 或额外第三方依赖，颜色默认跟随 Material 主题与四套皮肤）。所有装饰画布对无障碍隐藏，交互组件保留按钮语义与点击动作。
@@ -401,13 +455,17 @@ uikit/
 │       ├── Charts.kt                    WaveChart
 │       ├── ActionSheet.kt               底部操作面板
 │       ├── FirstRunGuide.kt             首次引导
+│       ├── Inputs.kt                    0.7.0：StyleTextField/Search/Checkbox/Chip/SegmentedTabs/Slider
+│       ├── Feedback.kt                  0.7.0：ToastHost/ConfirmDialog/Skeleton/AsyncContent/UiState
+│       ├── Layout.kt                    0.7.0：UiScaffold/UiPullRefresh/WindowWidthClass
+│       ├── MotionSettings.kt            0.7.0：LocalMotionEnabled 与系统动画缩放
 │       └── motion/                      动效组件（0.6.0 新增）
 │           ├── MotionMath.kt            纯曲线、循环渐变、流星/磁吸/倾斜/火花数学
 │           ├── MotionInteraction.kt     不消费事件的指针追踪
 │           ├── MotionBackgrounds.kt     AuroraBackground / MeteorShower / DotGridBackground
 │           ├── MotionSurfaces.kt        SpotlightCard / MovingBorderBox / MagneticBox / TiltCard3D / ClickSparkBox
 │           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
-│   └── src/test/java/com/uuapi/uikit/  42 项单测：外观、色板、图表、手势、参数边界、API、动效数学
+│   └── src/test/java/com/uuapi/uikit/  49 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态与断点
 │   └── src/androidTest/...             9 项 Compose UI 语义测试（需真机/模拟器执行）
 ├── sample/                              示例 App（com.uuapi.uikit.sample）
 ├── docs/                                README 截图
@@ -444,20 +502,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.6.0
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.7.0
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.6.0
-Maven Local：         com.github.uuapi.uikit:uikit:0.6.0
+JitPack（推荐）：       com.github.uuapi:uikit:0.7.0
+Maven Local：         com.github.uuapi.uikit:uikit:0.7.0
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.7.0>
 
 ---
 
@@ -472,11 +530,19 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.6.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.3 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.7.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.3 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.7.0
+
+- **P0 输入体系**：新增 `StyleTextField`（标签/占位/辅助/错误/密码/多行/图标槽）、`StyleSearchField`、`StyleCheckbox`、`StyleChip`、`SegmentedTabs`（弹簧指示器）、`StyleSlider` / `StyleSliderRow`；统一 Capsule 形状、主题色与无障碍语义。
+- **P0 反馈体系**：`ToastHost` + `ToastHostState`（队列、自动消失、可打断、支持动作）、`ConfirmDialog`（普通/危险操作）、`SkeletonBlock` / `SkeletonList`、`UiErrorBlock`。
+- **异步状态与页面壳**：`UiState`（Loading / Content / Empty / Error / Offline）+ `AsyncContent` 统一各状态分支；`UiScaffold` 统一 TopBar/安全区/限宽内容/底栏槽；`UiPullRefresh` 封装 Material 3 下拉刷新；`WindowWidthClass` 五档断点与 `rememberWindowWidthClass()`。
+- **减弱动效**：`LocalMotionEnabled` 默认跟随系统动画缩放，`motionEnabled()` / `motionDuration()` 统一读取；Toast、Segmented、Skeleton、Checkbox 等已接入。
+- **示例与测试**：示例「组件」页新增「输入、反馈与状态 · P0」展示区（含五种 `UiState` 切换与确认弹窗）；新增 7 项单测（累计 49 项）覆盖断点、Toast 队列/取消/空白与 `UiState`。
 
 ### 0.6.0
 
@@ -583,7 +649,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 > 来源：① 用户提供的两张截图（Web 动效/UI 库清单、设计 Skills/工具清单、UI/UX Studio 36 微交互）；② 补充的开源 Android / Compose 布局、动效、测试、设计规范与参考工程。
 >
 > 状态图例：
-> **[已落地]** 已在 UiKit 0.6.0 中实现　**[待做]** 已列入后续计划，尚未写代码　**[参考]** 只借规范/模式/思路，不引入代码　**[可引入]** Android/Compose 可直接评估的依赖或工具　**[慎用]** 有功能重叠、成本高或仅特定场景需要
+> **[已落地]** 已在 UiKit 中实现（0.7.0 起）　**[待做]** 已列入后续计划，尚未写代码　**[参考]** 只借规范/模式/思路，不引入代码　**[可引入]** Android/Compose 可直接评估的依赖或工具　**[慎用]** 有功能重叠、成本高或仅特定场景需要
 >
 > 选型原则：**Compose 原生/AndroidX 优先 → 一个能力一个依赖 → Web 库只借模式不搬代码 → 引入前核对许可证与维护状态**。
 
@@ -758,8 +824,8 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 
 ### 9.9 后续抽取与准入记录
 
-- **当前已落地（0.6.0）**：12 个 `motion` 组件 + 四套真实皮肤 + `WaveChart`、`MorphDigits`、`FloatingCapsuleBar`、`ActionBottomSheet`、`FirstRunGuide`、`SettingsCategoryGrid`。
-- **下一批已选（待做）**：`SegmentedTabs`、`ToastHost`、`SkeletonBlock`、`BreathStatusOrb`、`TextReveal`、底栏 badge 弹跳；布局侧优先 `WindowSizeClass` 适配 + 五档宽度/大字号/RTL 截图测试；`graphics-shapes` Morph 与 `saket/swipe` 仅在对应组件启动时评估。
+- **当前已落地（0.7.0）**：四套真实皮肤 + `motion` 12 个动效组件 + P0 输入/反馈/异步状态/页面壳（`StyleTextField`/`Search`/`Checkbox`/`Chip`/`SegmentedTabs`/`Slider`、`ToastHost`/`ConfirmDialog`/`Skeleton`/`AsyncContent`、`UiScaffold`/`UiPullRefresh`/`WindowWidthClass`）+ `WaveChart`、`MorphDigits`、`FloatingCapsuleBar`、`ActionBottomSheet`、`FirstRunGuide`、`SettingsCategoryGrid`。
+- **下一批已选（待做）**：`BreathStatusOrb`、`TextReveal`、`BackgroundBeams`、列表错峰入场、底栏 badge 弹跳；`graphics-shapes` Morph、`saket/swipe`、`Reorderable` 与 Coil 图片封装按业务启动；截图测试基线（四皮肤 × 五档宽度 × 大字号 × RTL）待接入。
 - **不叠加**：Haze/Cloudy 与 Liquid/Mochi 玻璃；多套图标库混用；多套截图 golden；给四个既有皮肤再加一层品牌字体。
 - **引入前检查**：许可证（MIT/Apache-2.0 优先，MPL-2.0 需确认文件级义务）、最近 6 个月活跃度、与 Compose BOM/AGP 9.1 的兼容、APK 体积与 R8 影响、无障碍与 reduced-motion 支持。
 
@@ -772,7 +838,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 
 | 层 | 默认选择 | 理由 / 备注 |
 |---|---|---|
-| 设计系统 / UI | **UiKit 0.6.0**：COUI / MIUIX / Mochi / Material 四皮肤 + `motion` 12 组件 + MaterialKolor + Liquid | 一套 `AppearanceSettings` 管主题；控件、列表、弹层、引导、图表、状态标签现成；新页面优先复用 |
+| 设计系统 / UI | **UiKit 0.7.0**：COUI / MIUIX / Mochi / Material 四皮肤 + `motion` 12 组件 + MaterialKolor + Liquid | 一套 `AppearanceSettings` 管主题；控件、列表、弹层、引导、图表、状态标签现成；新页面优先复用 |
 | 页面结构 / 架构模板 | `android/nowinandroid`、`android/compose-samples`、`android/architecture-samples` | 抄模块划分、UiState、自适应导航、edge-to-edge、测试组织；不要整包复制业务 |
 | 导航 | AndroidX **Navigation Compose**（成熟）/ **Navigation 3**（新项目评估） | 官方单 Activity + 状态驱动；UiKit 不绑定导航，宿主自行选 |
 | DI | **Hilt**（`google/dagger`，17.7k★） | Android 官方推荐；轻量/KMP 可选 **Koin**（10k★） |
@@ -851,7 +917,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.6.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `UiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.6.0` + Material3 + Coil + AboutLibraries；先把 UiKit 四个 P0 补丁（输入/反馈/壳/AsyncContent）做成库组件。
+2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.7.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `UiState`（Loading / Content / Empty / Error）与事件；UI 层用 UiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。

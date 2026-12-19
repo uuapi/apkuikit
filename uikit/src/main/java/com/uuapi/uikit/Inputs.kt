@@ -1,0 +1,543 @@
+package com.uuapi.uikit
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.theme.LocalAppDark
+import com.uuapi.uikit.theme.LocalUiStyle
+import com.uuapi.uikit.theme.UiStyle
+import com.uuapi.uikit.theme.styleShapeLg
+
+private val FieldShape get() = RoundedCornerShape(50)
+
+/**
+ * Skin-aware text field with label, placeholder, helper/error text, password and multiline
+ * support. Validation stays in the caller: pass [errorText] to show an error state and keep
+ * [onValueChange] as the single source of truth.
+ */
+@Composable
+fun StyleTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String? = null,
+    helperText: String? = null,
+    errorText: String? = null,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    isPassword: Boolean = false,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    shape: Shape? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    val style = LocalUiStyle.current
+    val scheme = MaterialTheme.colorScheme
+    val shapeOrPill = shape ?: if (singleLine && label == null) FieldShape else styleShapeLg(style)
+    val options = if (isPassword) {
+        keyboardOptions.copy(keyboardType = KeyboardType.Password)
+    } else {
+        keyboardOptions
+    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        readOnly = readOnly,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+        label = label?.let { text -> { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+        placeholder = placeholder?.let { text ->
+            { Text(text, color = scheme.onSurfaceVariant.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        },
+        supportingText = (errorText ?: helperText)?.let { text ->
+            { Text(text, color = if (errorText != null) scheme.error else scheme.onSurfaceVariant) }
+        },
+        isError = errorText != null,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else minLines.coerceAtLeast(1),
+        visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = options,
+        keyboardActions = keyboardActions,
+        shape = shapeOrPill,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = scheme.onSurface,
+            unfocusedTextColor = scheme.onSurface,
+            disabledTextColor = scheme.onSurface.copy(alpha = 0.38f),
+            focusedContainerColor = if (style == UiStyle.MATERIAL) Color.Transparent else scheme.surfaceContainerHigh,
+            unfocusedContainerColor = if (style == UiStyle.MATERIAL) Color.Transparent else scheme.surfaceContainerHigh,
+            disabledContainerColor = if (style == UiStyle.MATERIAL) Color.Transparent else scheme.surfaceContainerHigh.copy(alpha = 0.6f),
+            errorContainerColor = if (style == UiStyle.MATERIAL) Color.Transparent else scheme.errorContainer.copy(alpha = 0.35f),
+            focusedBorderColor = scheme.primary,
+            unfocusedBorderColor = scheme.outlineVariant,
+            disabledBorderColor = scheme.outlineVariant.copy(alpha = 0.5f),
+            errorBorderColor = scheme.error,
+            cursorColor = scheme.primary,
+            focusedLabelColor = scheme.primary,
+            unfocusedLabelColor = scheme.onSurfaceVariant,
+            errorLabelColor = scheme.error,
+            focusedLeadingIconColor = scheme.onSurfaceVariant,
+            unfocusedLeadingIconColor = scheme.onSurfaceVariant,
+            focusedTrailingIconColor = scheme.onSurfaceVariant,
+            unfocusedTrailingIconColor = scheme.onSurfaceVariant,
+        ),
+    )
+}
+
+/** Convenience search field: pill shape, search IME action and a clear button. */
+@Composable
+fun StyleSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "搜索",
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
+) {
+    StyleTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier,
+        placeholder = placeholder,
+        enabled = enabled,
+        singleLine = true,
+        shape = RoundedCornerShape(50),
+        leadingIcon = leadingIcon,
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(50))
+                        .clickable(enabled = enabled, role = Role.Button) { onQueryChange("") }
+                        .semantics { contentDescription = "清除搜索内容" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("×", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else null,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+    )
+}
+
+/**
+ * Skin-aware checkbox with optional label. The whole row is the toggle target so it stays
+ * reachable with TalkBack and large font scales.
+ */
+@Composable
+fun StyleCheckbox(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    label: String? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val duration = motionDuration(180)
+    val fill by animateColorAsState(
+        targetValue = when {
+            checked -> if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f)
+            else -> Color.Transparent
+        },
+        animationSpec = tween(duration),
+        label = "checkboxFill",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            checked -> if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.28f)
+            else -> if (enabled) scheme.outline else scheme.outline.copy(alpha = 0.5f)
+        },
+        animationSpec = tween(duration),
+        label = "checkboxBorder",
+    )
+    val checkAlpha by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = if (LocalMotionEnabled.current) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else tween(0),
+        label = "checkboxCheck",
+    )
+    val shape = RoundedCornerShape(6.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val toggle = Modifier.toggleable(
+        value = checked,
+        enabled = enabled,
+        role = Role.Checkbox,
+        interactionSource = interaction,
+        indication = null,
+        onValueChange = onCheckedChange,
+    )
+    val markColor = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = 0.38f)
+    val content: @Composable () -> Unit = {
+        Box(
+            Modifier
+                .size(24.dp)
+                .clip(shape)
+                .background(fill)
+                .border(1.5.dp, borderColor, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(16.dp)) {
+                val path = Path().apply {
+                    moveTo(size.width * 0.12f, size.height * 0.52f)
+                    lineTo(size.width * 0.40f, size.height * 0.78f)
+                    lineTo(size.width * 0.90f, size.height * 0.22f)
+                }
+                drawPath(
+                    path = path,
+                    color = markColor.copy(alpha = checkAlpha),
+                    style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
+                )
+            }
+        }
+        if (label != null) {
+            Spacer(Modifier.width(10.dp))
+            UiKitText(
+                text = label,
+                role = UiTextRole.ActionLabel,
+                color = if (enabled) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f),
+            )
+        }
+    }
+    if (label != null) {
+        Row(
+            modifier = modifier
+                .heightIn(min = 48.dp)
+                .clip(styleShapeLg(LocalUiStyle.current))
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Checkbox,
+                    interactionSource = interaction,
+                    indication = null,
+                    onValueChange = onCheckedChange,
+                )
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { content() }
+    } else {
+        // Keep a 48dp touch target even without a label.
+        Box(
+            modifier = modifier.then(toggle).size(48.dp),
+            contentAlignment = Alignment.Center,
+        ) { content() }
+    }
+}
+
+/**
+ * Selectable filter chip. Uses one style for single- and multi-select; the caller owns state.
+ */
+@Composable
+fun StyleChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val style = LocalUiStyle.current
+    val shape = RoundedCornerShape(50)
+    val container by animateColorAsState(
+        targetValue = when {
+            selected -> if (enabled) scheme.secondaryContainer else scheme.onSurface.copy(alpha = 0.08f)
+            else -> if (enabled) scheme.surfaceContainerHigh else scheme.surfaceContainerHigh.copy(alpha = 0.5f)
+        },
+        animationSpec = tween(motionDuration(160)),
+        label = "chipContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            selected -> if (enabled) scheme.onSecondaryContainer else scheme.onSurface.copy(alpha = 0.38f)
+            else -> if (enabled) scheme.onSurfaceVariant else scheme.onSurface.copy(alpha = 0.38f)
+        },
+        animationSpec = tween(motionDuration(160)),
+        label = "chipContent",
+    )
+    val borderColor = if (selected) Color.Transparent else scheme.outlineVariant
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && LocalMotionEnabled.current) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        label = "chipScale",
+    )
+    Row(
+        modifier = modifier
+            .graphicsLayerScale(scale)
+            .heightIn(min = 36.dp)
+            .clip(shape)
+            .background(container)
+            .then(if (borderColor != Color.Transparent) Modifier.border(1.dp, borderColor, shape) else Modifier)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.Checkbox,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+            Spacer(Modifier.width(6.dp))
+        }
+        UiKitText(
+            text = text,
+            role = UiTextRole.Pill,
+            color = contentColor,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Small helper so chip press feedback stays independent of modifier order. */
+private fun Modifier.graphicsLayerScale(scale: Float): Modifier =
+    this.then(Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
+
+/**
+ * Segmented control with a spring indicator sliding between equal-width segments. Works for
+ * 2–5 short labels such as "全部 / 推送 / 连接 / 断线".
+ */
+@Composable
+fun SegmentedTabs(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    if (options.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    val style = LocalUiStyle.current
+    val containerShape = when (style) {
+        UiStyle.COUI -> RoundedCornerShape(50)
+        UiStyle.MIUIX -> RoundedCornerShape(14.dp)
+        UiStyle.MOCHI -> RoundedCornerShape(14.dp)
+        UiStyle.MATERIAL -> RoundedCornerShape(50)
+    }
+    val indicatorShape = when (style) {
+        UiStyle.MIUIX -> RoundedCornerShape(10.dp)
+        UiStyle.MOCHI -> RoundedCornerShape(10.dp)
+        else -> RoundedCornerShape(50)
+    }
+    val safeSelected = selectedIndex.coerceIn(0, options.lastIndex)
+    val animatedFraction by animateFloatAsState(
+        targetValue = safeSelected.toFloat(),
+        animationSpec = if (LocalMotionEnabled.current) {
+            spring(dampingRatio = 0.78f, stiffness = 420f)
+        } else {
+            tween(0)
+        },
+        label = "segmentedIndicator",
+    )
+    val pad = 4.dp
+    BoxWithConstraints(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(containerShape)
+            .background(scheme.surfaceContainerHigh)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), containerShape)
+            .padding(pad)
+            .selectableGroup(),
+    ) {
+        val segmentWidth = (maxWidth - pad * 2) / options.size
+        val indicatorOffset = segmentWidth * animatedFraction
+        Box(
+            Modifier
+                .offset(x = indicatorOffset)
+                .width(segmentWidth)
+                .height(36.dp)
+                .clip(indicatorShape)
+                .background(if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.12f)),
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            options.forEachIndexed { index, label ->
+                val selected = index == safeSelected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(36.dp)
+                        .clip(indicatorShape)
+                        .selectable(
+                            selected = selected,
+                            enabled = enabled,
+                            role = Role.Tab,
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onSelect(index) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val color by animateColorAsState(
+                        targetValue = when {
+                            selected && enabled -> scheme.onPrimary
+                            selected -> scheme.onSurface.copy(alpha = 0.5f)
+                            enabled -> scheme.onSurfaceVariant
+                            else -> scheme.onSurface.copy(alpha = 0.38f)
+                        },
+                        animationSpec = tween(motionDuration(180)),
+                        label = "segmentText",
+                    )
+                    UiKitText(
+                        text = label,
+                        role = UiTextRole.ActionLabel,
+                        color = color,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Skin-aware slider with optional value label helper left to the caller. */
+@Composable
+fun StyleSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = LocalAppDark.current
+    val clamped = value.coerceIn(valueRange.start, valueRange.endInclusive)
+    Slider(
+        value = clamped,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps.coerceAtLeast(0),
+        onValueChangeFinished = onValueChangeFinished,
+        colors = SliderDefaults.colors(
+            thumbColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.38f),
+            activeTrackColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = 0.24f),
+            inactiveTrackColor = if (dark) scheme.surfaceContainerHighest else scheme.surfaceVariant,
+            activeTickColor = scheme.onPrimary.copy(alpha = 0.7f),
+            inactiveTickColor = scheme.onSurfaceVariant.copy(alpha = 0.4f),
+            disabledThumbColor = scheme.onSurface.copy(alpha = 0.38f),
+            disabledActiveTrackColor = scheme.onSurface.copy(alpha = 0.24f),
+            disabledInactiveTrackColor = scheme.onSurface.copy(alpha = 0.12f),
+        ),
+    )
+}
+
+/** Small label + trailing value shown above a [StyleSlider]. */
+@Composable
+fun StyleSliderRow(
+    label: String,
+    valueText: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            UiKitText(label, UiTextRole.ActionLabel, color = MaterialTheme.colorScheme.onSurface)
+            UiKitText(valueText, UiTextRole.ActionDescription, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(2.dp))
+        StyleSlider(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+        )
+    }
+}
+
+@Suppress("unused")
+private val FieldCorner: Dp = 16.dp
+
+@Suppress("unused")
+private fun Modifier.fieldBorder(color: Color, shape: Shape): Modifier = border(1.dp, color, shape)
+
+@Suppress("unused")
+private val fieldCenter = Offset.Zero

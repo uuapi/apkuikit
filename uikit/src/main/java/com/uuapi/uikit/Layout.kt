@@ -1,0 +1,145 @@
+package com.uuapi.uikit
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/**
+ * Width buckets for adaptive layouts. Breakpoints follow Material 3 window size classes:
+ * compact < 600dp, medium 600–839dp, expanded 840–1199dp, large 1200–1599dp, xlarge ≥ 1600dp.
+ */
+enum class WindowWidthClass(val key: String, val minWidthDp: Int) {
+    COMPACT("compact", 0),
+    MEDIUM("medium", 600),
+    EXPANDED("expanded", 840),
+    LARGE("large", 1200),
+    XLARGE("xlarge", 1600);
+
+    fun isAtLeast(other: WindowWidthClass): Boolean = minWidthDp >= other.minWidthDp
+
+    companion object {
+        /** Pure mapping so tests and previews can verify breakpoints without a device. */
+        fun fromWidth(widthDp: Int): WindowWidthClass =
+            entries.lastOrNull { widthDp >= it.minWidthDp } ?: COMPACT
+    }
+}
+
+/** Current window width bucket from the activity configuration. */
+@Composable
+fun rememberWindowWidthClass(): WindowWidthClass {
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    return WindowWidthClass.fromWidth(widthDp)
+}
+
+/**
+ * Shared page shell: optional navigation icon, title/subtitle header, actions, centred content
+ * capped at [maxContentWidth], safe-drawing insets applied once and an optional floating
+ * [bottomBar] aligned to the bottom. Content owns its scrolling and bottom content inset.
+ */
+@Composable
+fun UiScaffold(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: (@Composable BoxScope.() -> Unit)? = null,
+    maxContentWidth: Dp = 900.dp,
+    contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = if (navigationIcon != null) 8.dp else 24.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (navigationIcon != null) {
+                    Box(Modifier.padding(end = 4.dp), contentAlignment = Alignment.Center) {
+                        navigationIcon()
+                    }
+                }
+                Box(Modifier.weight(1f)) {
+                    TopBarTitle(title = title, subtitle = subtitle)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    content = actions,
+                )
+            }
+            Box(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Box(
+                    Modifier
+                        .widthIn(max = maxContentWidth)
+                        .fillMaxSize(),
+                ) {
+                    content(contentPadding)
+                }
+            }
+        }
+        if (bottomBar != null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .widthIn(max = maxContentWidth),
+                content = bottomBar,
+            )
+        }
+    }
+}
+
+/**
+ * Skin-neutral pull-to-refresh wrapper over Material 3's [PullToRefreshBox]. Place scrolling
+ * content inside; [isRefreshing] comes from the ViewModel's [UiState.Content.refreshing].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UiPullRefresh(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier,
+        content = content,
+    )
+}
