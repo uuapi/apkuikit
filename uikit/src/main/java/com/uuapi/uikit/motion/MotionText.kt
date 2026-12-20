@@ -18,16 +18,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -44,7 +49,9 @@ import kotlin.math.roundToInt
 /**
  * Sweeping highlight across text, inspired by Motion Primitives' "Text Shimmer". A translucent
  * highlight band travels over [baseColor]; the brush is measured from the actual text width so
- * the band always crosses the full label regardless of font size or locale.
+ * the band always crosses the full label regardless of font size or locale. The animation is
+ * read while drawing only: each frame invalidates drawing without recomposing or re-laying out
+ * the text.
  */
 @Composable
 fun ShimmerText(
@@ -56,11 +63,11 @@ fun ShimmerText(
     durationMillis: Int = 1_800,
     animate: Boolean = true,
 ) {
+    var textLeft by remember { mutableIntStateOf(0) }
     var textWidth by remember { mutableIntStateOf(0) }
     val runMotion = animate && motionEnabled()
-    val progress: Float = if (runMotion) {
-        val transition = rememberInfiniteTransition(label = "shimmerText")
-        transition.animateFloat(
+    val progress: State<Float> = if (runMotion) {
+        rememberInfiniteTransition(label = "shimmerText").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -71,36 +78,55 @@ fun ShimmerText(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "shimmerTextPhase",
-        ).value
+        )
     } else {
-        0.38f
+        remember { mutableFloatStateOf(0.38f) }
     }
 
-    val width = textWidth.coerceAtLeast(1).toFloat()
-    val band = width * 0.42f
-    val centerX = -band + (width + band * 2f) * progress
     Text(
         text = text,
-        modifier = modifier,
-        style = if (runMotion) {
-            style.copy(
-                brush = Brush.linearGradient(
-                    colors = listOf(baseColor, highlightColor, baseColor),
-                    start = Offset(centerX - band, 0f),
-                    end = Offset(centerX + band, 0f),
-                ),
-            )
+        modifier = if (runMotion) {
+            modifier
+                // The offscreen layer isolates the glyphs, so SrcIn recolours the text and
+                // nothing behind it.
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val left = textLeft.toFloat()
+                    val width = textWidth.coerceAtLeast(1).toFloat()
+                    val band = width * 0.42f
+                    val centerX = left - band + (width + band * 2f) * progress.value
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(baseColor, highlightColor, baseColor),
+                            start = Offset(centerX - band, 0f),
+                            end = Offset(centerX + band, 0f),
+                        ),
+                        blendMode = BlendMode.SrcIn,
+                    )
+                }
         } else {
-            style.copy(color = baseColor)
+            modifier
         },
-        onTextLayout = { result -> textWidth = result.size.width },
+        style = style.copy(color = baseColor),
+        onTextLayout = { result ->
+            if (result.lineCount > 0) {
+                val left = result.getLineLeft(0).roundToInt()
+                val width = (result.getLineRight(0) - result.getLineLeft(0)).roundToInt()
+                if (left != textLeft || width != textWidth) {
+                    textLeft = left
+                    textWidth = width
+                }
+            }
+        },
     )
 }
 
 /**
  * Gradient-filled text with an optional colour loop, inspired by React Bits' "Gradient Text".
  * Colours default to the active Material palette; the loop shifts colour stops instead of
- * rotating the whole text box, so glyphs stay upright and readable.
+ * rotating the whole text box, so glyphs stay upright and readable. Stops are recomputed while
+ * drawing, so the loop never recomposes or re-lays out the text.
  */
 @Composable
 fun GradientText(
@@ -118,9 +144,8 @@ fun GradientText(
         colors
     }
     val runMotion = animated && motionEnabled()
-    val phase: Float = if (runMotion) {
-        val transition = rememberInfiniteTransition(label = "gradientText")
-        transition.animateFloat(
+    val phase: State<Float> = if (runMotion) {
+        rememberInfiniteTransition(label = "gradientText").animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -131,15 +156,21 @@ fun GradientText(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "gradientTextPhase",
-        ).value
+        )
     } else {
-        0f
+        remember { mutableFloatStateOf(0f) }
     }
-    val stops = if (runMotion) loopGradient(palette, phase, steps = 18) else palette
     Text(
         text = text,
-        modifier = modifier,
-        style = style.copy(brush = Brush.linearGradient(colors = stops)),
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val stops = if (runMotion) loopGradient(palette, phase.value, steps = 18) else palette
+                drawRect(brush = Brush.linearGradient(colors = stops), blendMode = BlendMode.SrcIn)
+            },
+        // Painted opaque first; the SrcIn fill above replaces this colour on the glyphs only.
+        style = style.copy(color = Color.White),
     )
 }
 

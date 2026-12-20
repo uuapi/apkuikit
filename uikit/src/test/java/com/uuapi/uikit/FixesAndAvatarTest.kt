@@ -18,6 +18,14 @@ class FixesAndAvatarTest {
     }
 
     @Test
+    fun avatarInitialsKeepALeadingEmojiWhole() {
+        // An emoji is two UTF-16 units; taking one char would leave a broken surrogate half.
+        assertEquals("\uD83D\uDE00D", avatarInitials("\uD83D\uDE00 Doe"))
+        assertEquals("\uD83D\uDE00", avatarInitials("\uD83D\uDE00Smith"))
+        assertEquals("\uD83D\uDE00", avatarInitials("\uD83D\uDE00"))
+    }
+
+    @Test
     fun contentDefaultsForPagination() {
         val content = UiState.Content(listOf(1, 2))
         assertFalse(content.loadingMore)

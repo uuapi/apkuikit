@@ -34,6 +34,18 @@ class MotionMathTest {
     }
 
     @Test
+    fun loopGradientClampsStepsOnEveryPath() {
+        val palette = listOf(Color.Red, Color.Green, Color.Blue)
+        // Oversized, negative and zero step counts must neither overflow nor allocate wildly.
+        assertEquals(181, loopGradient(listOf(Color.Black), 0f, steps = Int.MAX_VALUE).size)
+        assertEquals(181, loopGradient(palette, 0f, steps = Int.MAX_VALUE).size)
+        assertEquals(1, loopGradient(listOf(Color.Black), 0f, steps = -5).size)
+        assertEquals(1, loopGradient(palette, 0f, steps = -5).size)
+        assertEquals(1, loopGradient(palette, 0.3f, steps = 0).size)
+        assertEquals(1, loopGradient(palette, Float.NaN, steps = 0).size)
+    }
+
+    @Test
     fun magneticOffsetPullsTowardPointerThenFadesAtTheEdge() {
         val center = Offset(100f, 100f)
         assertEquals(Offset.Zero, magneticOffset(null, center, 100f))
@@ -63,6 +75,19 @@ class MotionMathTest {
     }
 
     @Test
+    fun tiltReachScalesTheSensitivityAndRejectsBadValues() {
+        val center = Offset(100f, 100f)
+        val pointer = Offset(150f, 100f)
+        val halfReach = tiltAngles(pointer, center, 10f, reachPx = 100f).second
+        assertEquals(5f, halfReach, 0.001f)
+        val doubleReach = tiltAngles(pointer, center, 10f, reachPx = 400f).second
+        assertEquals(1.25f, doubleReach, 0.001f)
+        // Zero, negative and non-finite reach fall back to the default instead of dividing by it.
+        assertEquals(tiltAngles(pointer, center, 10f).second, tiltAngles(pointer, center, 10f, 0f).second, 0f)
+        assertEquals(tiltAngles(pointer, center, 10f).second, tiltAngles(pointer, center, 10f, Float.NaN).second, 0f)
+    }
+
+    @Test
     fun meteorStateIsDeterministicBoundedAndFadesAtCycleEdges() {
         val a = meteorState(3, 0.4f)
         val b = meteorState(3, 0.4f)
@@ -79,9 +104,19 @@ class MotionMathTest {
         // Non-finite progress falls back to zero instead of leaking NaN into the canvas.
         val zero = meteorState(1, 0f)
         assertTrue(zero.alpha in 0f..1f)
-        val fallback = meteorState(1, Float.NaN)
-        assertTrue(fallback.headY.isFinite())
-        assertTrue(fallback.alpha in 0f..1f)
+        assertEquals(zero, meteorState(1, Float.NaN))
+
+        // The animation restarts from just under 1 back to 0 every cycle, so the frame right
+        // before the wrap and the first frame after it must match for every visible meteor. A
+        // fractional lap count would teleport them here.
+        for (index in 0 until 48) {
+            val before = meteorState(index, 0.9999f)
+            val after = meteorState(index, 0f)
+            assertTrue("meteor $index pops at the loop seam", abs(before.alpha - after.alpha) < 0.05f)
+            if (before.alpha > 0.05f || after.alpha > 0.05f) {
+                assertTrue("meteor $index teleports at the loop seam", abs(before.headY - after.headY) < 0.01f)
+            }
+        }
     }
 
     @Test

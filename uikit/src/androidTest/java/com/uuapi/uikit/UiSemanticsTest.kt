@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.test.platform.app.InstrumentationRegistry
 import com.uuapi.uikit.theme.AppearanceSettings
 import com.uuapi.uikit.theme.ColorMode
 import com.uuapi.uikit.theme.KeyColors
@@ -67,24 +68,36 @@ class UiSemanticsTest {
 
     @Test
     fun keyColorSwatchExposesColorLabelAndSelectedState() {
+        // The label comes from string resources, so resolve the expectation the same way instead
+        // of assuming the device locale.
+        val expected = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.uikit_key_red)
         materialContent {
             KeyColorSwatch(option = KeyColors.all.first(), selected = true, onClick = {})
         }
-        composeTestRule.onNodeWithContentDescription("红").assertIsSelected()
+        composeTestRule.onNodeWithContentDescription(expected).assertIsSelected()
     }
 
     @Test
     fun waveChartExposesTrendAndRange() {
+        val labels = ChartAccessibilityLabels(
+            insufficientSamples = "Not enough",
+            rising = "Up",
+            falling = "Down",
+            steady = "Flat",
+            descriptionFormat = { label, value, count, trend -> "$label: $value, $count samples, $trend" },
+            rangeFormat = { min, max -> ", range $min–$max" },
+        )
         materialContent {
             WaveChart(
-                label = "请求",
+                label = "Requests",
                 value = "12",
                 samples = listOf(1f, 2f, 3f),
                 color = MaterialTheme.colorScheme.primary,
+                accessibilityLabels = labels,
             )
         }
         composeTestRule
-            .onNodeWithContentDescription("请求：12，3 个有效采样点，趋势上升，范围 1.0–3.0")
+            .onNodeWithContentDescription("Requests: 12, 3 samples, Up, range 1.0–3.0")
             .assertExists()
     }
 

@@ -18,8 +18,10 @@ import kotlin.math.abs
 /**
  * Floating bar visibility: hides the bar while the page is scrolled forward (finger
  * swiping up, reading further down) and brings it back as soon as the page scrolls back or the
- * bar is reset (tab switch, returning to the app). Only real scroll consumption counts, so a page
- * shorter than the screen never hides the bar by accident. A small threshold filters jitter.
+ * bar is reset (tab switch, returning to the app). Only real scrolling counts: drags accumulate
+ * the pixels the page actually consumed, and a fling only counts when the page scrolled with the
+ * bulk of its velocity, so a page shorter than the screen never hides the bar by accident. A
+ * small threshold filters jitter.
  */
 @Stable
 class BottomBarVisibility internal constructor(
@@ -39,13 +41,13 @@ class BottomBarVisibility internal constructor(
         }
 
         override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            // `consumed` is the velocity consumed below this connection and `available` is what
-            // remains for ancestors. Their sum is the fling velocity that actually happened;
-            // treating either as a distance or inspecting only one side mis-detects flings.
+            // `consumed` is the velocity the scrollable's own fling animation used up and
+            // `available` is what it handed back because it had nothing left to scroll. Both are
+            // velocities (px/s), never distances.
             onFling(consumed.y, available.y)
             return Velocity.Zero
         }
-    }
+    };
 
     internal fun accumulate(dy: Float) {
         if (dy == 0f || !dy.isFinite()) return
@@ -61,14 +63,24 @@ class BottomBarVisibility internal constructor(
     /**
      * Reacts to a completed fling using velocity (px/s), never the drag-distance threshold.
      * A decisive fling wins over any partial drag accumulation in the opposite direction.
+     *
+     * The fling only counts when the page really scrolled with it. A scrollable that cannot move
+     * (a page shorter than the screen, or one already at its edge) cancels its fling on the first
+     * frame and returns nearly all of the velocity, so [consumedVelocityY] is then a small
+     * fraction of the total; such flings are ignored instead of toggling the bar.
      */
     internal fun onFling(consumedVelocityY: Float, availableVelocityY: Float = 0f) {
-        val velocityY = consumedVelocityY + availableVelocityY
-        if (!velocityY.isFinite() || abs(velocityY) < flingThresholdPxPerSecond) {
+        val total = consumedVelocityY + availableVelocityY
+        val scrolledShare = if (total.isFinite() && total != 0f && consumedVelocityY.isFinite()) {
+            abs(consumedVelocityY) / abs(total)
+        } else {
+            0f
+        }
+        if (!total.isFinite() || abs(total) < flingThresholdPxPerSecond || scrolledShare < 0.5f) {
             accumulated = 0f
             return
         }
-        applyVisibility(velocityY > 0f)
+        applyVisibility(total > 0f)
         accumulated = 0f
     }
 

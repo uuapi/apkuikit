@@ -362,7 +362,9 @@ private fun DestructiveConfirmButton(
     Box(
         Modifier
             .height(40.dp)
-            .folkPressScale(interaction, motion)
+            // folkPressScale already follows the motion switch; this is the button's own enabled
+            // state, so a disabled button gives no press feedback either.
+            .folkPressScale(interaction, enabled = enabled && motion)
             .clip(capsule)
             .background(if (enabled) scheme.errorContainer else scheme.errorContainer.copy(alpha = 0.45f))
             .clickable(

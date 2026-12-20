@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.theme.LocalUiStyle
 
+/** The first character as a whole, so a name starting with an emoji is not cut in half. */
+private fun String.firstCharacter(): String = substring(0, Character.offsetByCodePoints(this, 0, 1))
+
 /**
  * Two-letter (or CJK) initials for an avatar. Multi-word names use the first letter of the first
  * and last words; a single short word is kept as-is; longer single words use their first letter.
@@ -32,11 +35,10 @@ fun avatarInitials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (parts.isEmpty()) return "?"
     if (parts.size >= 2) {
-        return parts.first().first().uppercaseChar().toString() +
-            parts.last().first().uppercaseChar().toString()
+        return parts.first().firstCharacter().uppercase() + parts.last().firstCharacter().uppercase()
     }
     val word = parts[0]
-    return if (word.length <= 2) word.uppercase() else word.take(1).uppercase()
+    return if (word.length <= 2) word.uppercase() else word.firstCharacter().uppercase()
 }
 
 /**

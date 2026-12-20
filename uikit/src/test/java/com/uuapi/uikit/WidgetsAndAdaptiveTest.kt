@@ -40,6 +40,21 @@ class WidgetsAndAdaptiveTest {
     }
 
     @Test
+    fun uiStateMapKeepsPaginationFlags() {
+        // A mapped state drives UiLoadMoreFooter: losing these would turn "no more items" back
+        // into an enabled "load more".
+        val source: UiState<Int> = UiState.Content(3, refreshing = true, loadingMore = true, endReached = true)
+        val mapped = source.map { it + 1 } as UiState.Content
+        assertEquals(4, mapped.data)
+        assertTrue(mapped.refreshing)
+        assertTrue(mapped.loadingMore)
+        assertTrue(mapped.endReached)
+        val idle = UiState.Content(1, loadingMore = false, endReached = false).map { it } as UiState.Content
+        assertFalse(idle.loadingMore)
+        assertFalse(idle.endReached)
+    }
+
+    @Test
     fun uiStateMapLeavesNonContentStatesUntouched() {
         assertTrue(UiState.Loading.map { it } is UiState.Loading)
         assertTrue(UiState.Empty.map { it } is UiState.Empty)

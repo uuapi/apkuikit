@@ -30,9 +30,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.uuapi.uikit.R
 import kotlin.math.abs
 
 internal data class ChartPoint(val x: Float, val y: Float)
@@ -45,7 +48,10 @@ internal enum class ChartTrend {
     Fluctuating,
 }
 
-/** Overridable accessibility wording so the library is not locked to Chinese screen readers. */
+/**
+ * Overridable accessibility wording. The constructor defaults are Chinese; composables default to
+ * [chartAccessibilityLabels], which resolves the same wording from string resources.
+ */
 data class ChartAccessibilityLabels(
     val insufficientSamples: String = "样本不足",
     val rising: String = "上升",
@@ -58,9 +64,30 @@ data class ChartAccessibilityLabels(
         { min, max -> "，范围 $min–$max" },
 )
 
+/** [ChartAccessibilityLabels] resolved from the library's string resources for the current locale. */
+@Composable
+fun chartAccessibilityLabels(): ChartAccessibilityLabels {
+    val resources = LocalResources.current
+    val descriptionTemplate = stringResource(R.string.uikit_chart_description)
+    val rangeTemplate = stringResource(R.string.uikit_chart_range)
+    return ChartAccessibilityLabels(
+        insufficientSamples = stringResource(R.string.uikit_chart_trend_insufficient),
+        rising = stringResource(R.string.uikit_chart_trend_rising),
+        falling = stringResource(R.string.uikit_chart_trend_falling),
+        steady = stringResource(R.string.uikit_chart_trend_steady),
+        fluctuating = stringResource(R.string.uikit_chart_trend_fluctuating),
+        descriptionFormat = { label, value, count, trend ->
+            val samples = resources.getQuantityString(R.plurals.uikit_chart_samples, count, count)
+            String.format(descriptionTemplate, label, value, samples, trend)
+        },
+        rangeFormat = { min, max -> String.format(rangeTemplate, min, max) },
+    )
+}
+
 /**
  * Classifies the overall direction while ignoring reversals smaller than 2% of the sample range.
- * A net move with meaningful reversals is reported as fluctuation instead of a false straight line.
+ * A net move with meaningful reversals is reported as fluctuation instead of a false straight line,
+ * and so is a flat series that swings in both directions (a spike and its recovery).
  */
 internal fun sampleTrend(samples: List<Float>): ChartTrend {
     val finite = samples.filter { it.isFinite() }
@@ -69,10 +96,15 @@ internal fun sampleTrend(samples: List<Float>): ChartTrend {
     val max = finite.max()
     val epsilon = maxOf((max - min) * 0.02f, 0.0001f)
     val delta = finite.last() - finite.first()
-    if (abs(delta) <= epsilon) return ChartTrend.Steady
+    val netMove = abs(delta) > epsilon
+    // Without a net move there is no single direction, so a meaningful swing either way counts.
     val direction = if (delta > 0f) 1 else -1
-    val hasReversal = finite.zipWithNext().any { (first, second) -> (second - first) * direction < -epsilon }
+    val hasReversal = finite.zipWithNext().any { (first, second) ->
+        val step = second - first
+        if (netMove) step * direction < -epsilon else abs(step) > epsilon
+    }
     if (hasReversal) return ChartTrend.Fluctuating
+    if (!netMove) return ChartTrend.Steady
     return if (direction > 0) ChartTrend.Rising else ChartTrend.Falling
 }
 
@@ -112,6 +144,33 @@ internal fun normalizePoints(samples: List<Float>): List<ChartPoint> {
     }
 }
 
+/**
+ * Re-samples [previous] at the x positions of [target]. Normalised snapshots share the 0..1 x
+ * axis, so two of them with different sample counts line up point for point.
+ */
+internal fun resamplePoints(previous: List<ChartPoint>, target: List<ChartPoint>): List<ChartPoint> {
+    if (previous.isEmpty() || target.isEmpty()) return previous
+    if (previous.size == 1) return target.map { previous[0].copy(x = it.x) }
+    return target.map { point ->
+        val next = previous.indexOfFirst { it.x >= point.x }
+        val y = when {
+            next <= 0 -> previous.first().y
+            previous[next].x == point.x -> previous[next].y
+            else -> {
+                val from = previous[next - 1]
+                val to = previous[next]
+                val fraction = (point.x - from.x) / (to.x - from.x)
+                from.y + (to.y - from.y) * fraction
+            }
+        }
+        ChartPoint(x = point.x, y = y)
+    }
+}
+
+/**
+ * Blends [previous] into [current] at [progress]. Snapshots of different lengths are re-sampled
+ * first, so every point keeps a fixed x and the curve never folds back while it moves.
+ */
 internal fun interpolatePoints(
     previous: List<ChartPoint>,
     current: List<ChartPoint>,
@@ -119,11 +178,12 @@ internal fun interpolatePoints(
 ): List<ChartPoint> {
     if (current.isEmpty()) return emptyList()
     if (previous.isEmpty()) return current
+    val from = if (previous.size == current.size) previous else resamplePoints(previous, current)
     return current.mapIndexed { index, point ->
-        val from = previous.getOrNull(index) ?: return@mapIndexed point
+        val start = from.getOrNull(index) ?: return@mapIndexed point
         ChartPoint(
-            x = from.x + (point.x - from.x) * progress,
-            y = from.y + (point.y - from.y) * progress,
+            x = start.x + (point.x - start.x) * progress,
+            y = start.y + (point.y - start.y) * progress,
         )
     }
 }
@@ -157,7 +217,8 @@ private fun buildFillPath(path: Path, line: Path, size: Size) {
 /**
  * A lightweight `WaveChart`: a smoothed sparkline over a fading gradient fill. Samples are
  * normalised to their own range so sparse data still reads as a curve; a new snapshot animates
- * from the previous points instead of jumping.
+ * from the points currently on screen instead of jumping, even when updates arrive faster than
+ * the spring settles, and nothing animates while the global motion switch is off.
  */
 @Composable
 fun WaveChart(
@@ -167,20 +228,27 @@ fun WaveChart(
     color: Color,
     modifier: Modifier = Modifier,
     height: Dp = 72.dp,
-    accessibilityLabels: ChartAccessibilityLabels = ChartAccessibilityLabels(),
+    accessibilityLabels: ChartAccessibilityLabels = chartAccessibilityLabels(),
 ) {
     val animatable = remember { Animatable(0f) }
     var previous by remember { mutableStateOf<List<ChartPoint>>(emptyList()) }
     // Seed the first frame from the initial samples so the chart never flashes a flat line while
     // the animation effect is being scheduled.
     var current by remember { mutableStateOf(normalizePoints(samples)) }
+    val motion = motionEnabled()
 
     LaunchedEffect(samples) {
         val next = normalizePoints(samples)
-        previous = current
+        // Start from what is on screen right now, not from the previous target: an interrupted
+        // transition would otherwise jump to its end before animating on to the new samples.
+        previous = interpolatePoints(previous, current, animatable.value)
         current = next
         animatable.snapTo(0f)
-        animatable.animateTo(1f, animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow))
+        if (motion) {
+            animatable.animateTo(1f, animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow))
+        } else {
+            animatable.snapTo(1f)
+        }
     }
 
     Column(

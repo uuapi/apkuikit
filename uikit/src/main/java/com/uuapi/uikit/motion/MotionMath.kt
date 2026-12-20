@@ -41,8 +41,9 @@ internal fun hashFraction(index: Int, salt: Float = 0f): Float {
 }
 
 /**
- * Cyclic palette interpolation: shifts a colour loop by [phase] and returns [steps] + 1 samples,
- * so sweep gradients can rotate without allocating shaders or mutating the caller's colours.
+ * Cyclic palette interpolation: shifts a colour loop by [phase] and returns at most
+ * [steps] + 1 samples, so sweep gradients can rotate without allocating shaders or mutating the
+ * caller's colours. [steps] is clamped to 0..180 on every path.
  */
 internal fun loopGradient(
     colors: List<Color>,
@@ -50,11 +51,11 @@ internal fun loopGradient(
     steps: Int = 24,
 ): List<Color> {
     if (colors.isEmpty()) return emptyList()
-    if (colors.size == 1) return List(steps.coerceAtLeast(0) + 1) { colors[0] }
     val count = steps.coerceIn(0, 180)
+    if (colors.size == 1) return List(count + 1) { colors[0] }
     val wrapped = wrapUnit(phase)
     return List(count + 1) { index ->
-        val position = wrapUnit(index.toFloat() / count + wrapped)
+        val position = wrapUnit(if (count == 0) wrapped else index.toFloat() / count + wrapped)
         val scaled = position * colors.size
         val from = scaled.toInt() % colors.size
         val to = (from + 1) % colors.size
@@ -90,17 +91,21 @@ internal fun magneticOffset(
 /**
  * Converts a pointer position into 3D card tilt angles in degrees. Moving right rotates around
  * Y; moving down tilts around X with the negative sign so the touched edge dips toward the finger.
+ * [reachPx] is the pointer distance (in pixels) that produces the full tilt; callers pass a
+ * density-converted dp value so the sensitivity does not change between screens.
  */
 internal fun tiltAngles(
     pointer: Offset?,
     center: Offset,
     maxTiltDegrees: Float,
+    reachPx: Float = 220f,
 ): Pair<Float, Float> {
     if (pointer == null || !pointer.isFinitePosition() || !center.isFinitePosition()) return 0f to 0f
     val limit = if (maxTiltDegrees.isFinite()) maxTiltDegrees.coerceIn(0f, 45f) else 12f
     if (limit == 0f) return 0f to 0f
-    val nx = ((pointer.x - center.x) / 220f).coerceIn(-1f, 1f)
-    val ny = ((pointer.y - center.y) / 220f).coerceIn(-1f, 1f)
+    val reach = if (reachPx.isFinite() && reachPx > 0f) reachPx else 220f
+    val nx = ((pointer.x - center.x) / reach).coerceIn(-1f, 1f)
+    val ny = ((pointer.y - center.y) / reach).coerceIn(-1f, 1f)
     return (-ny * limit) to (nx * limit)
 }
 
@@ -115,14 +120,17 @@ internal data class MeteorState(
 
 /**
  * Deterministic meteor trajectory for any [index] at a shared [progress] in [0, 1). Each meteor
- * has its own lane, delay and speed; the head crosses from above the top edge to below the bottom
- * edge during the first 62% of its cycle and fades in/out instead of popping.
+ * has its own lane, delay and lap count, and completes exactly one or two laps per cycle so the
+ * phase at progress 1 equals the phase at progress 0: the loop seam is invisible. The head
+ * crosses from above the top edge to below the bottom edge during the first 62% of its lap and
+ * fades in/out instead of popping.
  */
 internal fun meteorState(index: Int, progress: Float): MeteorState {
     val safeProgress = wrapUnit(progress)
     val lane = -0.15f + hashFraction(index, 1f) * 1.30f
     val delay = hashFraction(index, 2f)
-    val speed = 0.55f + hashFraction(index, 3f) * 0.55f
+    // Integer speeds only: a fractional one would jump by (speed mod 1) at every restart.
+    val speed = if (hashFraction(index, 3f) < 0.5f) 1f else 2f
     val phase = wrapUnit(safeProgress * speed + delay)
     val travel = phase / 0.62f
     val head = travel * 1.30f - 0.15f

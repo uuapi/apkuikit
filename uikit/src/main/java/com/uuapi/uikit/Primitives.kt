@@ -278,16 +278,18 @@ fun MorphDigits(
     val rising = remember(value) { numericTextRises(previous.value, value) }
     LaunchedEffect(value) { previous.value = value }
     val resolved = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
+    // One motion lookup for every digit; zero duration swaps characters instantly.
+    val duration = motionDuration(220)
     LayoutRow(modifier = modifier.clearAndSetSemantics { contentDescription = value }) {
         value.forEachIndexed { index, ch ->
             key(index) {
                 AnimatedContent(
                     targetState = ch,
                     transitionSpec = {
-                        val enter = slideInVertically(tween(220)) { height -> if (rising) height else -height } +
-                            fadeIn(tween(220))
-                        val exit = slideOutVertically(tween(220)) { height -> if (rising) -height else height } +
-                            fadeOut(tween(220))
+                        val enter = slideInVertically(tween(duration)) { height -> if (rising) height else -height } +
+                            fadeIn(tween(duration))
+                        val exit = slideOutVertically(tween(duration)) { height -> if (rising) -height else height } +
+                            fadeOut(tween(duration))
                         (enter togetherWith exit).using(SizeTransform(clip = false))
                     },
                     label = "morphDigit",

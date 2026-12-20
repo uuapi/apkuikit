@@ -272,7 +272,9 @@ fun TiltCard3D(
     var pointer by remember { mutableStateOf<Offset?>(null) }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     val center = Offset(boxSize.width / 2f, boxSize.height / 2f)
-    val angles = tiltAngles(pointer, center, maxTiltDegrees)
+    // 220px on a 3x screen, expressed in dp so the tilt reach is the same on every density.
+    val reachPx = with(LocalDensity.current) { 73.dp.toPx() }
+    val angles = tiltAngles(pointer, center, maxTiltDegrees, reachPx)
     val runMotion = motionEnabled()
     val tiltSpec = if (runMotion) spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else snap<Float>()
     val tiltX by animateFloatAsState(

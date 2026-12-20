@@ -31,13 +31,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.uuapi.uikit.R
+import com.uuapi.uikit.motionDuration
 import com.uuapi.uikit.theme.LocalUiStyle
 import com.uuapi.uikit.theme.UiStyle
 import com.uuapi.uikit.theme.styleDialogShape
@@ -60,22 +65,43 @@ import ui.feice.mochi.basic.MochiDialogAction
 /** One page of [FirstRunGuide]. */
 data class GuideStep(val icon: Int, val title: String, val lines: List<String>)
 
-/** A skippable multi-page welcome dialog which scrolls on short screens and at large font scales. */
+/** Builds [FirstRunGuide]'s "page X of N" description from the string resources of the locale. */
+@Composable
+private fun rememberGuidePageDescription(): (page: Int, count: Int) -> String {
+    val template = stringResource(R.string.uikit_guide_page_description)
+    return remember(template) {
+        { page, count -> String.format(template, page, count) }
+    }
+}
+
+/**
+ * A skippable multi-page welcome dialog which scrolls on short screens and at large font scales.
+ * Labels default to the library's string resources; page transitions respect the global motion
+ * switch.
+ */
 @Composable
 fun FirstRunGuide(
     steps: List<GuideStep>,
     onDismiss: () -> Unit,
-    startLabel: String = "开始使用",
-    previousLabel: String = "上一步",
-    skipLabel: String = "跳过",
-    nextLabel: String = "下一步",
-    pageDescriptionFormat: (page: Int, count: Int) -> String = { page, count -> "第 $page 页，共 $count 页" },
+    startLabel: String = stringResource(R.string.uikit_guide_start),
+    previousLabel: String = stringResource(R.string.uikit_guide_previous),
+    skipLabel: String = stringResource(R.string.uikit_guide_skip),
+    nextLabel: String = stringResource(R.string.uikit_guide_next),
+    pageDescriptionFormat: (page: Int, count: Int) -> String = rememberGuidePageDescription(),
 ) {
     if (steps.isEmpty()) return
     var page by rememberSaveable { mutableIntStateOf(0) }
     val safePage = page.coerceIn(0, steps.lastIndex)
-    if (page != safePage) page = safePage
+    // A restored page index can exceed a shorter step list; correct the saved state outside of
+    // composition instead of writing it while composing.
+    LaunchedEffect(page, safePage) {
+        if (page != safePage) page = safePage
+    }
     val last = steps.lastIndex
+    val slideInDuration = motionDuration(280)
+    val fadeInDuration = motionDuration(220)
+    val slideOutDuration = motionDuration(240)
+    val fadeOutDuration = motionDuration(180)
 
     if (LocalUiStyle.current == UiStyle.MOCHI) {
         MochiFirstRunGuide(steps, safePage, { page = it }, onDismiss, startLabel, previousLabel, skipLabel, nextLabel, pageDescriptionFormat)
@@ -109,8 +135,10 @@ fun FirstRunGuide(
                         targetState = safePage,
                         transitionSpec = {
                             val forward = targetState > initialState
-                            (slideInHorizontally(tween(280)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(240)) { if (forward) -it else it } + fadeOut(tween(180)))
+                            (slideInHorizontally(tween(slideInDuration)) { if (forward) it else -it } +
+                                fadeIn(tween(fadeInDuration))) togetherWith
+                                (slideOutHorizontally(tween(slideOutDuration)) { if (forward) -it else it } +
+                                    fadeOut(tween(fadeOutDuration)))
                         },
                         label = "guidePage",
                     ) { current -> GuidePageBody(steps[current]) }
@@ -235,6 +263,10 @@ private fun MochiFirstRunGuide(
     pageDescriptionFormat: (Int, Int) -> String,
 ) {
     val step = steps[page]
+    val slideInDuration = motionDuration(280)
+    val fadeInDuration = motionDuration(220)
+    val slideOutDuration = motionDuration(240)
+    val fadeOutDuration = motionDuration(180)
     MochiDialog(
         visible = true,
         onDismissRequest = { if (page > 0) onPageChange(page - 1) else onDismiss() },
@@ -258,8 +290,8 @@ private fun MochiFirstRunGuide(
                 targetState = page,
                 transitionSpec = {
                     val forward = targetState > initialState
-                    (slideInHorizontally(tween(280)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(240)) { if (forward) -it else it } + fadeOut(tween(180)))
+                    (slideInHorizontally(tween(slideInDuration)) { if (forward) it else -it } + fadeIn(tween(fadeInDuration))) togetherWith
+                        (slideOutHorizontally(tween(slideOutDuration)) { if (forward) -it else it } + fadeOut(tween(fadeOutDuration)))
                 },
                 label = "mochiGuidePage",
             ) { current ->

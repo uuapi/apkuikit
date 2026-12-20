@@ -269,6 +269,8 @@ fun UiStepIndicator(
 ) {
     val safeCount = count.coerceAtLeast(1)
     val safeCurrent = current.coerceIn(0, safeCount - 1)
+    // One motion lookup for every step instead of one inside the loop.
+    val widthDuration = motionDuration(180)
     Row(
         modifier
             .semantics {
@@ -284,7 +286,7 @@ fun UiStepIndicator(
         repeat(safeCount) { index ->
             val itemWidth by animateDpAsState(
                 targetValue = if (index == safeCurrent) 22.dp else 10.dp,
-                animationSpec = tween(motionDuration(180)),
+                animationSpec = tween(widthDuration),
                 label = "stepWidth$index",
             )
             Box(
@@ -310,13 +312,17 @@ val <T> UiState<T>.isLoading: Boolean
 val <T> UiState<T>.isRefreshing: Boolean
     get() = this is UiState.Content && refreshing
 
-/** Transforms the payload while preserving loading/empty/error/offline states and refreshing flag. */
+/**
+ * Transforms the payload while preserving loading/empty/error/offline states and every
+ * [UiState.Content] flag (refreshing, loadingMore, endReached), so paging keeps working after a
+ * ViewModel maps its state.
+ */
 fun <T, R> UiState<T>.map(transform: (T) -> R): UiState<R> = when (this) {
     UiState.Loading -> UiState.Loading
     UiState.Empty -> UiState.Empty
     UiState.Offline -> UiState.Offline
     is UiState.Error -> this
-    is UiState.Content -> UiState.Content(transform(data), refreshing)
+    is UiState.Content -> UiState.Content(transform(data), refreshing, loadingMore, endReached)
 }
 
 /** Converts a nullable value into [UiState.Empty] when null or [UiState.Content] otherwise. */

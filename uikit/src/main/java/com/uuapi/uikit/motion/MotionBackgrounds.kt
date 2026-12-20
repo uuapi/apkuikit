@@ -73,14 +73,16 @@ fun AuroraBackground(
             val blobCount = 4
             for (index in 0 until blobCount) {
                 val color = palette[index % palette.size]
+                // Every component is an integer multiple of theta, which runs exactly 0..2π per
+                // cycle, so the field is continuous where the Restart loop wraps.
                 val theta = progress * 2f * PI.toFloat() + index * 1.7f
                 val center = Offset(
                     x = size.width * (0.5f + 0.34f * cos(theta)),
-                    y = size.height * (0.5f + 0.28f * sin(theta * 1.3f + index)),
+                    y = size.height * (0.5f + 0.28f * sin(theta + index)),
                 )
                 val radius = max(
                     1f,
-                    size.maxDimension * (0.52f + 0.12f * sin(theta * 0.9f + index * 0.6f)),
+                    size.maxDimension * (0.52f + 0.12f * sin(theta + index * 0.6f)),
                 )
                 drawRect(
                     brush = Brush.radialGradient(
@@ -101,7 +103,8 @@ fun AuroraBackground(
 
 /**
  * Diagonal meteor shower inspired by Aceternity UI "Meteors". Positions are deterministic per
- * index (no per-frame allocations or random draws), so recomposition never restarts the shower.
+ * index (no random draws), so recomposition never restarts the shower; gradient brushes are
+ * rebuilt in the draw phase, not during composition.
  */
 @Composable
 fun MeteorShower(
@@ -205,9 +208,10 @@ fun DotGridBackground(
             val baseRadius = radius.toPx().coerceAtLeast(0.5f)
             val progress = phase.value
             val theta = progress * 2f * PI.toFloat()
+            // Integer multiple of theta keeps the glow continuous where the Restart loop wraps.
             val glowCenter = Offset(
                 x = size.width * (0.5f + 0.38f * cos(theta)),
-                y = size.height * (0.5f + 0.28f * sin(theta * 1.4f)),
+                y = size.height * (0.5f + 0.28f * sin(theta * 2f)),
             )
             val glowReach = max(size.width, size.height) * 0.42f
             var y = gap / 2f

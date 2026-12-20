@@ -4,8 +4,9 @@ import com.itos.coui.material3.CouiMaterial3Style
 import com.itos.coui.theme.Coui
 
 /**
- * Library bootstrap. COUI-Kit must be initialised exactly once, before any Compose UI is created;
- * call this from `Application.onCreate()`.
+ * Library bootstrap. COUI-Kit must be initialised before any Compose UI is created; call this
+ * from `Application.onCreate()`. The call is idempotent, so a repeated call is harmless. A first
+ * call that throws leaves the library uninitialised and the call retryable.
  */
 object UiKit {
     @Volatile

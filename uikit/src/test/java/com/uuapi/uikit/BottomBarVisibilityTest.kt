@@ -38,17 +38,47 @@ class BottomBarVisibilityTest {
     }
 
     @Test
-    fun availableFlingVelocityAlsoCounts() {
-        val state = state()
-        state.onFling(consumedVelocityY = 0f, availableVelocityY = -500f)
-        assertFalse(state.visible)
-    }
-
-    @Test
     fun splitFlingVelocityUsesCombinedMagnitude() {
         val state = state()
         state.onFling(consumedVelocityY = -100f, availableVelocityY = -100f)
         assertFalse(state.visible)
+    }
+
+    @Test
+    fun flingThePageScrolledWithUsesItsFullMagnitude() {
+        // Each half is below the 180 px/s threshold; together they are a real 500 px/s fling the
+        // page scrolled with (it consumed 60% before running out of content).
+        val state = state()
+        state.onFling(consumedVelocityY = -300f, availableVelocityY = -200f)
+        assertFalse(state.visible)
+    }
+
+    @Test
+    fun flingOnAPageThatCannotScrollIsIgnored() {
+        // Nothing to scroll: the scrollable cancels at once and hands (almost) everything back.
+        val state = state()
+        state.onFling(consumedVelocityY = 0f, availableVelocityY = -500f)
+        assertTrue(state.visible)
+        state.onFling(consumedVelocityY = -50f, availableVelocityY = -4950f)
+        assertTrue(state.visible)
+    }
+
+    @Test
+    fun flingWithAlmostNoContentLeftDoesNotToggleBar() {
+        val state = state()
+        state.onFling(consumedVelocityY = -300f, availableVelocityY = -2700f)
+        assertTrue(state.visible)
+        state.accumulate(-40f)
+        assertFalse(state.visible)
+        state.onFling(consumedVelocityY = 300f, availableVelocityY = 2700f)
+        assertFalse(state.visible)
+    }
+
+    @Test
+    fun unavailableVelocityAloneNeverHidesBar() {
+        val state = state()
+        state.onFling(consumedVelocityY = 0f, availableVelocityY = -5000f)
+        assertTrue(state.visible)
     }
 
     @Test
