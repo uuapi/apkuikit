@@ -7,6 +7,7 @@
 - **状态不丢失**：切换皮肤时保留当前页签、弹窗、滚动位置与可保存状态
 - **12 个现代动效组件**：极光/流星/点阵背景、聚光卡片、移动描边、磁吸、3D 倾斜、点击火花、渐变/微光文字、滚动计数与跑马灯
 - **P0 一条龙组件**：输入框/搜索框/复选框/筛选胶囊/分段控件/滑杆 + Toast/确认弹窗/骨架/下拉刷新 + `ApkUiState`/`AsyncContent`/`ApkUiScaffold`/`WindowWidthClass`
+- **0.12.0 新增**：四皮肤通用 `StyleBottomSheet`、受控 HSV 选色器 `StyleColorPicker` / `StyleColorSwatchGrid`；工程加入 Kover 覆盖率、Konsist 架构单测与 tag 自动 Release 工作流
 - **完整示例 App**：所有截图与用法都来自 `sample` 可运行工程
 
 | 组件页 | Mochi / iOS 液态玻璃 |
@@ -116,13 +117,45 @@ ApkUiKitTheme(appearance = appearance) {
 
 ---
 
-## 三、快速开始
+## 三、从零开始：新项目接入教程
 
-### 1. 依赖
+> 本章面向第一次接触 ApkUiKit 的开发者：从 Android Studio 新建空工程开始，到第一个四皮肤页面、外观持久化、页面模板与异步状态，每一步都给出可直接复制的完整文件。已经建好工程、只想查依赖坐标的读者可直接跳到 **3.3**；想先看组件清单的可跳到[第四章组件速查](#四组件速查)。
+
+### 3.1 环境与新建工程
+
+| 项目 | 要求 |
+|---|---|
+| JDK | **17+**（建议 Android Studio 内置 JBR 17 或更高） |
+| Android Studio | 支持 **AGP 9.1.0** 的版本（本库示例使用 AGP 内置 Kotlin 支持） |
+| Gradle | 随 Android Studio 模板生成（本仓库验证版本 Gradle 9.7.1） |
+| Kotlin | **2.4.20**，并应用 `org.jetbrains.kotlin.plugin.compose`（版本与 Kotlin 一致） |
+| compileSdk | **37.2**（`compileSdk { version = release(37) { minorApiLevel = 2 } }`） |
+| minSdk | **31**（Android 12） |
+| Compose BOM | `androidx.compose:compose-bom:2026.09.00`，Material 3 `1.5.0` |
+
+**新建空工程：**
+
+1. Android Studio → **New Project** → 选择 **Empty Activity**（Jetpack Compose 模板）→ Next。
+2. Name 填 `MyFirstApkUi`，Package name 填 `com.example.myfirstapkui`，Language 选 **Kotlin**，Minimum SDK 选 **API 31**（Android 12）→ Finish。
+3. 等待首次 Gradle Sync 完成。随后按下面 3.2 / 3.3 替换仓库与构建配置（不同 Android Studio 版本生成的模板略有差异，以本仓库 `sample` 的配置为准）。
+
+> 如果你是在已有工程里接入：确认 `minSdk >= 31`、已开启 `buildFeatures { compose = true }`、Kotlin 版本为 2.4.x 并应用了 Compose 编译器插件，然后直接看 3.2 与 3.3 的依赖部分。
+
+### 3.2 配置仓库（`settings.gradle.kts`）
+
+ApkUiKit 发布在 JitPack，必须让**所有模块**都能解析 `com.github.uuapi:apkuikit`。打开工程根目录的 `settings.gradle.kts`，替换为：
 
 ```kotlin
-// settings.gradle.kts
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
     repositories {
         google()
         mavenCentral()
@@ -130,73 +163,581 @@ dependencyResolutionManagement {
     }
 }
 
-// app/build.gradle.kts
-dependencies {
-    implementation("com.github.uuapi:apkuikit:0.11.0")
+rootProject.name = "MyFirstApkUi"
+include(":app")
+```
 
-    // 或直接克隆仓库作为本地模块
-    // implementation(project(":apkuikit"))
+要点：
+
+- `maven("https://jitpack.io")` 必须在 `dependencyResolutionManagement.repositories` 里，否则 `com.github.uuapi:apkuikit` 会解析失败。
+- 如果工程在 `settings.gradle.kts` 之外还在 `build.gradle(.kts)` 或 `allprojects {}` 里声明了仓库，请保持两处都包含 `google()`、`mavenCentral()`、`maven("https://jitpack.io")`，或统一切到上面的集中声明。
+- 首次从 JitPack 拉取依赖可能较慢（JitPack 按需构建）；构建失败重试一次通常会命中已生成的缓存。
+
+### 3.3 配置构建文件（`build.gradle.kts`、`gradle.properties`）
+
+**根目录 `build.gradle.kts`：**
+
+```kotlin
+plugins {
+    id("com.android.application") version "9.1.0" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.20" apply false
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.11.0 为全量重命名版本：库名、Gradle 模块、Maven 坐标、Kotlin 包名与公开 `Ui*` 符号统一迁移到 `apkuikit` / `ApkUi`，详见下方「0.11.0 重命名迁移」；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.11.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
->
-> **0.11.0 重命名迁移**（破坏性）：依赖坐标改为 `com.github.uuapi:apkuikit:0.11.0`（Maven Local `com.github.uuapi.apkuikit:apkuikit:0.11.0`）；包名 `com.uuapi.uikit` → `com.uuapi.apkuikit`；公开 API `UiKitTheme` → `ApkUiKitTheme`、`UiKit` → `ApkUiKit`、`UiKitText` → `ApkUiKitText`、`UiTokens` → `ApkUiTokens`、`UiStyle` → `ApkUiStyle`、`UiState` → `ApkUiState`、`UiScaffold` → `ApkUiScaffold`、`UiAvatar` → `ApkUiAvatar` 等（所有 `Ui*` 顶层符号同一规则）；`AppearanceSettings.uiStyle` → `apkUiStyle`，`LocalUiStyle` → `LocalApkUiStyle`，`uiKitTextStyle` → `apkUiKitTextStyle`，`toUiState` → `toApkUiState`。
->
-> **0.5.3 迁移**：Nothing 皮肤已移除，`ApkUiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
->
-> **0.6.0 变更**：纯新增 `com.uuapi.apkuikit.motion` 包，既有 API 与数据类无破坏性修改。
->
-> **0.10.1 修订**：英语改为默认资源（中文在 `values-zh/`，其他语言不再回退中文）；输入/分段/滑杆/底栏/头像/模板的多项边界与无障碍修复；`WaveChart` 过渡重采样、`sampleTrend` 波动判定、`ShimmerText`/`GradientText` 改绘制期动画；`MotionSettings` 共享观察者且不在组合期写状态；模板新增 `contentPadding`、IME 提交与返回手势；`PageColumn(imePadding)`、`ApkUiScaffold` 延迟 inset 与 FAB 避让。
->
-> **0.10.0 新增**：`StyleTextField` / `StyleCheckbox` / `SegmentedTabs` / `StyleSlider` 按皮肤分发到 COUI / Miuix / Mochi 原生控件（不支持的特性自动回落 Material 实现）；新增 `com.uuapi.apkuikit.templates` 六套页面模板（登录、验证码、仪表盘、列表详情、设置、关于）；示例新增「模板」页签。
->
-> **0.9.0 新增**：皮肤字体 `apkUiKitTextStyle`/`skinInputTextStyle` 接入输入控件；`StyleStepper` 越界夹紧、`ApkUiNotice`/`StyleChip` 48dp 热区与语义、`StyleDropdownField` 锚点等宽与展开状态、`StyleSearchField` 统一清除按钮、`StyleFilterChipRow(allowDeselect)`；`StyleButton(loading)` 保持启用观感与静态环；`ApkUiLinearProgress(indeterminate)`、`ApkUiStepIndicator` 动画与进度语义；`ApkUiScaffold(imePadding)`；`ApkUiTokens`、`ApkUiAvatar`/`ApkUiAvatarGroup`/`ApkUiImagePlaceholder`、`ApkUiLoadMoreFooter`、`ApkUiState.Content` 分页字段。
->
-> **0.8.0 新增**：`StyleTextField` 增加前后缀/字数计数/清除/焦点请求；新增 `StyleDropdownField`、`StyleFilterChipRow`、`StyleStepper`、`StyleButton(loading)`、`ApkUiNotice`、`ApkUiBadge`、`ApkUiLinearProgress`、`ApkUiStepIndicator`、`ApkUiAdaptiveGrid`、`ApkUiScaffold(floatingActionButton)`；`ApkUiState` 增加 `dataOrNull`/`map`/`isLoading`/`isRefreshing`/`toApkUiState`；`WindowWidthClass` 增加 `gridColumns`/`horizontalMarginDp`/`paneCount`；系统动效开关支持热更新并覆盖按压反馈；新增 8 项 P0 Compose UI 测试。
->
-> **0.7.1 修复**：`SegmentedTabs` 指示器等分宽度并放大字号余量；`LocalMotionEnabled` 接入全部 `motion` 组件；P0 默认文案资源化；`ConfirmDialog` 滚动/`styleSurface`/危险按钮按压反馈；`SkeletonBlock`/`Checkbox` 语义；`ToastHost` 队列上限与重复合并；`ApkUiScaffold` 底部安全区与顶栏限宽；`ApkUiState.Error` 增加 `cause`/`retryable`。
->
-> **0.7.0 变更**：新增 P0 组件（`StyleTextField`、`StyleSearchField`、`StyleCheckbox`、`StyleChip`、`SegmentedTabs`、`StyleSlider`、`ToastHost`、`ConfirmDialog`、`SkeletonBlock`、`AsyncContent`/`ApkUiState`、`ApkUiScaffold`、`ApkUiPullRefresh`、`LocalMotionEnabled`），既有 API 无破坏性修改。
+**`gradle.properties`：**
 
-### 2. 最小页面
+```properties
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.suppressUnsupportedCompileSdk=37.2
+```
+
+**`app/build.gradle.kts`：**
 
 ```kotlin
-var appearance by remember { mutableStateOf(AppearanceSettings()) }
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
 
-ApkUiKitTheme(appearance = appearance) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        CompositionLocalProvider(LocalBottomContentInset provides 92.dp) {
+android {
+    namespace = "com.example.myfirstapkui"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    buildToolsVersion = "37.0.0"
+
+    defaultConfig {
+        applicationId = "com.example.myfirstapkui"
+        minSdk = 31
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+}
+
+dependencies {
+    // ApkUiKit：四皮肤主题、控件、动效与页面模板
+    implementation("com.github.uuapi:apkuikit:0.12.0")
+
+    // Compose BOM + Material 3（ApkUiKit 也传递依赖它们，显式声明便于统一版本）
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation("androidx.compose.material3:material3:1.5.0")
+
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.core:core-ktx:1.19.1")
+}
+```
+
+> **旧模板兼容提示**：如果 Android Studio 模板还带有 `org.jetbrains.kotlin.android` 插件，可保留但版本需与 Kotlin 2.4.x 对齐；关键是**必须**应用 `org.jetbrains.kotlin.plugin.compose`。若依赖解析不到新版本 SDK，请在 Android Studio 的 SDK Manager 安装 **Android 15/16 对应平台**与 **Build-Tools 37.0.0**，并确认 `compileSdk` 为 37.2。
+>
+> **本地模块方式**（不需要 JitPack）：把仓库 `apkuikit/` 目录放到工程根目录，`settings.gradle.kts` 加 `include(":apkuikit")`，并把依赖改成 `implementation(project(":apkuikit"))`。
+>
+> **Maven Local 兜底**：在克隆的本仓库执行 `./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.0`，然后 `settings.gradle.kts` 加 `mavenLocal()`，依赖改为 `implementation("com.github.uuapi.apkuikit:apkuikit:0.12.0")`。首次 JitPack 构建较慢时可用这条路径。
+
+Sync 成功后，先跑一次空工程确认工具链正常：
+
+```bash
+./gradlew :app:assembleDebug
+```
+
+### 3.4 初始化：`Application` 里调用一次 `ApkUiKit.initialize()`
+
+COUI-Kit 需要全局初始化，必须在任何 Compose UI 创建之前完成。新建 `app/src/main/java/com/example/myfirstapkui/MyApplication.kt`：
+
+```kotlin
+package com.example.myfirstapkui
+
+import android.app.Application
+import com.uuapi.apkuikit.ApkUiKit
+
+class MyApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // 幂等：重复调用安全；首次抛错后会保持可重试
+        ApkUiKit.initialize()
+    }
+}
+```
+
+在 `AndroidManifest.xml` 的 `<application>` 上注册：
+
+```xml
+<application
+    android:name=".MyApplication"
+    android:label="@string/app_name"
+    android:theme="@style/Theme.MyFirstApkUi">
+    <!-- 保留模板里的 MainActivity 声明 -->
+</application>
+```
+
+注意：
+
+- 只在 `Application.onCreate()` 调用，不要在 Activity / Composable 里反复初始化。
+- 不需要用 `CouiTheme` 包裹页面；`ApkUiKitTheme` 已经处理 COUI 的桥接。
+
+### 3.5 第一屏：主题 + 皮肤切换 + 颜色选择器
+
+替换 `MainActivity.kt` 为下面完整代码（先不持久化外观，3.6 再加）：
+
+```kotlin
+package com.example.myfirstapkui
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import com.uuapi.apkuikit.ApkUiKitText
+import com.uuapi.apkuikit.ApkUiTextRole
+import com.uuapi.apkuikit.GroupBlock
+import com.uuapi.apkuikit.GroupCard
+import com.uuapi.apkuikit.PageColumn
+import com.uuapi.apkuikit.RowDivider
+import com.uuapi.apkuikit.SectionHeader
+import com.uuapi.apkuikit.SettingsActionRow
+import com.uuapi.apkuikit.StyleColorPicker
+import com.uuapi.apkuikit.TopBarTitle
+import com.uuapi.apkuikit.theme.ApkUiKitTheme
+import com.uuapi.apkuikit.theme.ApkUiStyle
+import com.uuapi.apkuikit.theme.AppearanceSettings
+import com.uuapi.apkuikit.theme.ColorMode
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { FirstScreen() }
+    }
+}
+
+@Composable
+private fun FirstScreen() {
+    // 3.6 会把这里换成带 Saver 的 rememberSaveable + 持久化
+    var appearance by remember { mutableStateOf(AppearanceSettings()) }
+
+    ApkUiKitTheme(appearance = appearance) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+        ) {
             PageColumn(Modifier.fillMaxSize()) {
                 item {
-                    Column(Modifier.padding(24.dp)) {
-                        TopBarTitle("我的应用", "四套设计皮肤 · 可组合组件")
+                    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)) {
+                        TopBarTitle("我的第一个 ApkUiKit 应用", "四套皮肤 · 一套 API")
+                        Spacer(Modifier.height(6.dp))
+                        ApkUiKitText(
+                            text = "当前皮肤：${appearance.apkUiStyle.label} · 配色模式：${appearance.colorMode.key}",
+                            role = ApkUiTextRole.Note,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-                item { SectionHeader("设置分类") }
+
+                item { SectionHeader("先跑起来") }
                 item {
-                    SettingsCategoryGrid(
-                        entries = listOf(
-                            SettingsCategoryEntry("appearance", "外观", R.drawable.ic_palette),
-                            SettingsCategoryEntry("push", "通知", R.drawable.ic_notifications),
-                            SettingsCategoryEntry("network", "网络", R.drawable.ic_refresh),
-                        ),
-                        onOpen = { entry -> /* 导航到分类页 */ },
-                    )
+                    GroupCard {
+                        SettingsActionRow(
+                            icon = android.R.drawable.ic_menu_manage,
+                            title = "切换皮肤",
+                            summary = "COUI → MIUIX → Mochi → Material 循环切换",
+                            trailingIcon = android.R.drawable.ic_media_next,
+                            onClick = {
+                                val styles = ApkUiStyle.entries
+                                val next = styles[(appearance.apkUiStyle.ordinal + 1) % styles.size]
+                                appearance = appearance.copy(apkUiStyle = next)
+                            },
+                        )
+                        RowDivider()
+                        SettingsActionRow(
+                            icon = android.R.drawable.ic_menu_view,
+                            title = "切换深浅色",
+                            summary = "当前：${appearance.colorMode.key}",
+                            onClick = {
+                                val next = when (appearance.colorMode) {
+                                    ColorMode.SYSTEM, ColorMode.MONET_SYSTEM -> ColorMode.LIGHT
+                                    ColorMode.LIGHT, ColorMode.MONET_LIGHT -> ColorMode.DARK
+                                    else -> ColorMode.SYSTEM
+                                }
+                                appearance = appearance.copy(colorMode = next)
+                            },
+                        )
+                    }
                 }
+
+                item { SectionHeader("0.12.0 新增 · StyleColorPicker") }
+                item {
+                    GroupCard {
+                        GroupBlock(Modifier.padding(16.dp)) {
+                            StyleColorPicker(
+                                color = Color(appearance.keyColor),
+                                onColorChange = { picked ->
+                                    // 壁纸取色模式会忽略主色种子，挑种子时顺手切回普通模式
+                                    val nextMode = when (appearance.colorMode) {
+                                        ColorMode.MONET_SYSTEM -> ColorMode.SYSTEM
+                                        ColorMode.MONET_LIGHT -> ColorMode.LIGHT
+                                        ColorMode.MONET_DARK -> ColorMode.DARK
+                                        else -> appearance.colorMode
+                                    }
+                                    appearance = appearance.copy(
+                                        keyColor = picked.toArgb(),
+                                        colorMode = nextMode,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
+                item { Spacer(Modifier.height(24.dp)) }
             }
         }
     }
 }
 ```
 
-### 3. 持久化外观设置
+运行 `./gradlew :app:installDebug` 或点 Android Studio 的 Run：
 
-`AppearanceSettings` 是纯数据类，库不强制存储方案。推荐写入 `SharedPreferences` / DataStore，只保存 `apkUiStyle.key`、`colorMode.key`、`paletteStyle.key`、`colorSpec.key`、`contrast.key`、`keyColor` 等字段，再还原为 `AppearanceSettings`。
+- 点击「切换皮肤」应立刻在 COUI / MIUIX / Mochi / Material 四套真实皮肤间切换；页面滚动位置由 `movableContentOf` 保留。
+- 拖拽 `StyleColorPicker` 的饱和度/明度面板或色相滑杆，整套主题色立即变化；底部预设色块对应 `KeyColors` 的 15 个种子。
+
+> 第一次接入建议先保持 `enableEdgeToEdge()` 并在页面外层自行处理状态栏图标明暗（进一步可参考 `sample` 的 `SampleApp`：由 `LocalAppDark` 同步 `WindowCompat.getInsetsController`）。`ApkUiKitTheme` 只负责内容主题，不会接管 Activity 窗口。
+
+### 3.6 外观持久化（切皮肤 / 选色不丢）
+
+`AppearanceSettings` 是纯数据类，库不绑定存储方案。推荐保存 6 个字段并还原：`apkUiStyle.key`、`colorMode.key`、`keyColor`、`paletteStyle.key`、`colorSpec.key`、`contrast.key`。新建 `AppearanceStorage.kt`：
+
+```kotlin
+package com.example.myfirstapkui
+
+import android.content.Context
+import androidx.compose.runtime.saveable.listSaver
+import com.uuapi.apkuikit.theme.AppearanceSettings
+import com.uuapi.apkuikit.theme.ApkUiStyle
+import com.uuapi.apkuikit.theme.ColorMode
+import com.uuapi.apkuikit.theme.ColorSpecOption
+import com.uuapi.apkuikit.theme.ContrastOption
+import com.uuapi.apkuikit.theme.KeyColors
+import com.uuapi.apkuikit.theme.PaletteStyleOption
+
+private const val PREFS = "appearance"
+private const val KEY_STYLE = "apkUiStyle"
+private const val KEY_MODE = "colorMode"
+private const val KEY_COLOR = "keyColor"
+private const val KEY_PALETTE = "paletteStyle"
+private const val KEY_SPEC = "colorSpec"
+private const val KEY_CONTRAST = "contrast"
+
+fun loadAppearance(context: Context): AppearanceSettings {
+    val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    return AppearanceSettings(
+        apkUiStyle = ApkUiStyle.from(p.getString(KEY_STYLE, null)),
+        colorMode = ColorMode.from(p.getString(KEY_MODE, null)),
+        keyColor = p.getInt(KEY_COLOR, KeyColors.DEFAULT_SEED),
+        paletteStyle = PaletteStyleOption.from(p.getString(KEY_PALETTE, null)),
+        colorSpec = ColorSpecOption.from(p.getString(KEY_SPEC, null)),
+        contrast = ContrastOption.from(p.getString(KEY_CONTRAST, null)),
+    )
+}
+
+fun saveAppearance(context: Context, settings: AppearanceSettings) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        .putString(KEY_STYLE, settings.apkUiStyle.key)
+        .putString(KEY_MODE, settings.colorMode.key)
+        .putInt(KEY_COLOR, settings.keyColor)
+        .putString(KEY_PALETTE, settings.paletteStyle.key)
+        .putString(KEY_SPEC, settings.colorSpec.key)
+        .putString(KEY_CONTRAST, settings.contrast.key)
+        .apply()
+}
+
+/** 让 AppearanceSettings 直接用于 rememberSaveable（旋转 / 进程重建不丢外观状态）。 */
+val AppearanceSaver = listSaver<AppearanceSettings, Any>(
+    save = {
+        listOf(
+            it.apkUiStyle.key,
+            it.colorMode.key,
+            it.keyColor,
+            it.paletteStyle.key,
+            it.colorSpec.key,
+            it.contrast.key,
+        )
+    },
+    restore = {
+        AppearanceSettings(
+            apkUiStyle = ApkUiStyle.from(it[0] as String),
+            colorMode = ColorMode.from(it[1] as String),
+            keyColor = it[2] as Int,
+            paletteStyle = PaletteStyleOption.from(it[3] as String),
+            colorSpec = ColorSpecOption.from(it[4] as String),
+            contrast = ContrastOption.from(it[5] as String),
+        )
+    },
+)
+```
+
+然后在 `MainActivity.kt` 中替换 `FirstScreen()` 里的外观状态（注意补上 `LocalContext`、`LaunchedEffect`、`rememberSaveable` 导入）：
+
+```kotlin
+val context = LocalContext.current.applicationContext
+var appearance by rememberSaveable(stateSaver = AppearanceSaver) {
+    mutableStateOf(loadAppearance(context))
+}
+LaunchedEffect(appearance) { saveAppearance(context, appearance) }
+```
+
+现在切换皮肤、选择主色种子、改变深浅色或调色板后再杀掉进程重开，外观都会还原。
+
+### 3.7 5 分钟搭业务页：六套页面模板
+
+模板位于 `com.uuapi.apkuikit.templates`，会自动适配当前皮肤、主题色与中英文资源；它们只是普通 Composable，放进 `ApkUiKitTheme` 里即可。
+
+**登录页 `LoginTemplate`：**
+
+```kotlin
+var username by remember { mutableStateOf("") }
+var password by remember { mutableStateOf("") }
+var loading by remember { mutableStateOf(false) }
+var error by remember { mutableStateOf<String?>(null) }
+
+LoginTemplate(
+    username = username,
+    onUsernameChange = { username = it },
+    password = password,
+    onPasswordChange = { password = it },
+    onSubmit = {
+        loading = true
+        error = null
+        // 调用你的 ViewModel / Repository；完成后更新 loading 与 error
+    },
+    loading = loading,
+    errorMessage = error,
+    onForgot = { /* 跳转找回密码 */ },
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = PaddingValues(24.dp),
+)
+```
+
+**验证码页 `VerifyCodeTemplate`：**
+
+```kotlin
+VerifyCodeTemplate(
+    code = code,
+    onCodeChange = { code = it.filter(Char::isDigit).take(6) },
+    onSubmit = { viewModel.verify(code) },
+    resendRemainingSeconds = countdown,
+    onResend = { viewModel.sendCode() },
+    loading = loading,
+    errorMessage = error,
+    modifier = Modifier.fillMaxSize(),
+)
+```
+
+**自适应列表-详情页 `ListDetailTemplate`（窄屏列表↔详情，宽屏双栏）：**
+
+```kotlin
+val entries = listOf(
+    ListDetailEntry(id = "1", title = "第一条消息", subtitle = "刚刚", badge = "2"),
+    ListDetailEntry(id = "2", title = "第二条消息", subtitle = "10 分钟前"),
+)
+var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+
+ListDetailTemplate(
+    entries = entries,
+    selectedId = selectedId,
+    onSelect = { selectedId = it },
+    title = "消息",
+    modifier = Modifier.fillMaxSize(),
+    detail = { entry ->
+        if (entry == null) {
+            // 宽屏未选择时显示占位；窄屏不会进入这里
+            ApkUiKitText("选择一项查看详情", ApkUiTextRole.EmptyDescription)
+        } else {
+            Column(Modifier.fillMaxSize().padding(24.dp)) {
+                TopBarTitle(entry.title, entry.subtitle)
+                Spacer(Modifier.height(12.dp))
+                ApkUiKitText("这里放详情内容，列表滚动位置会被保留。", ApkUiTextRole.Note)
+            }
+        }
+    },
+)
+```
+
+模板还包含 `DashboardTemplate`（仪表盘 + `DashboardMetric` / `DashboardItem`）、`SettingsTemplate`（`TemplateSettingSection` / `TemplateSetting`）与 `AboutTemplate`（`AboutLink`）；完整参数与示例见第四章「页面模板」与 `sample` 的「模板」页签。
+
+### 3.8 异步状态、刷新、Toast 与通用底部面板
+
+**统一异步状态 `ApkUiState` + `AsyncContent`：**
+
+```kotlin
+sealed interface OrdersState {
+    data object Loading : OrdersState
+    data class Ready(val items: List<String>, val refreshing: Boolean = false) : OrdersState
+    data class Failed(val message: String?) : OrdersState
+}
+
+@Composable
+fun OrdersScreen(
+    state: ApkUiState<List<String>>,
+    onRetry: () -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val toast = rememberToastHostState()
+    Box(Modifier.fillMaxSize()) {
+        ApkUiPullRefresh(
+            isRefreshing = (state as? ApkUiState.Content)?.refreshing == true,
+            onRefresh = onRefresh,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            AsyncContent(
+                state = state,
+                onRetry = onRetry,
+                modifier = Modifier.fillMaxSize(),
+            ) { orders ->
+                PageColumn(Modifier.fillMaxSize()) {
+                    item {
+                        Column(Modifier.padding(24.dp)) {
+                            TopBarTitle("订单", "共 ${orders.size} 条 · 下拉刷新")
+                        }
+                    }
+                    item {
+                        GroupCard {
+                            GroupBlock(Modifier.padding(16.dp)) {
+                                orders.forEachIndexed { index, order ->
+                                    ApkUiKitText(order, ApkUiTextRole.ActionLabel)
+                                    if (index != orders.lastIndex) Spacer(Modifier.height(10.dp))
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(24.dp)) }
+                }
+            }
+        }
+        ToastHost(
+            state = toast,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            bottomPadding = 24.dp,
+        )
+    }
+}
+```
+
+调用方只需把 `Loading / Content(data, refreshing=true) / Empty / Error / Offline` 映射为 `ApkUiState`；`AsyncContent` 会统一显示骨架、空状态、错误重试、离线与内容分支，各分支都可用 `loading = {} / empty = {} / error = {} / offline = {}` 覆写。想弹提示时调用 `toast.success("已保存")`、`toast.error("保存失败")`、`toast.info("已刷新", actionLabel = "撤销", onAction = { ... })`。
+
+**通用底部面板 `StyleBottomSheet`（0.12.0 新增）：**
+
+```kotlin
+var showSheet by remember { mutableStateOf(false) }
+
+if (showSheet) {
+    StyleBottomSheet(
+        title = "筛选条件",
+        onDismissRequest = { showSheet = false },
+        skipPartiallyExpanded = false, // 仅 Material 皮肤生效
+    ) {
+        ApkUiKitText("任意内容都可以放进这个四皮肤原生底部面板。", ApkUiTextRole.Note)
+        Spacer(Modifier.height(16.dp))
+        StyleButton(
+            text = "完成",
+            onClick = { showSheet = false },
+            primary = true,
+        )
+    }
+}
+```
+
+`StyleBottomSheet` 在 COUI / MIUIX / Mochi 下走各自真实底部面板宿主，Material 使用 Material 3 `ModalBottomSheet`；现有 `ActionBottomSheet`（大号 tonal 图标动作网格）仍适合快速操作菜单，两者按场景选择。
+
+### 3.9 构建、测试、发布与问题排查
+
+**常用命令（在新工程根目录执行）：**
+
+```bash
+./gradlew :app:assembleDebug                 # 编译 Debug APK
+./gradlew :app:assembleRelease               # 编译 Release APK
+./gradlew :app:installDebug                  # 安装到已连接设备
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+**如果你克隆了本仓库做二次开发 / 贡献：**
+
+```bash
+./gradlew :apkuikit:testDebugUnitTest        # 90 项 JVM 单测（含 Konsist 架构规则）
+./gradlew :apkuikit:koverXmlReportDebug      # Kover 覆盖率报告（XML + HTML）
+./gradlew :apkuikit:koverHtmlReportDebug
+./gradlew :apkuikit:lintDebug                # Android Lint
+./gradlew :apkuikit:assembleRelease          # 库 Release AAR
+./gradlew :apkuikit:assembleDebugAndroidTest # 编译 26 项 Compose UI 测试 APK
+ANDROID_SERIAL=<serial> ./gradlew :apkuikit:connectedDebugAndroidTest
+./gradlew :sample:assembleDebug              # 示例 App
+./gradlew :sample:assembleRelease            # 示例 Release（R8）
+```
+
+CI 与发布：
+
+- `.github/workflows/android.yml`：push / PR 到 `main` 时跑单测、Kover、Lint、库 Release、UI 测试 APK 与示例 Release，并上传报告。
+- `.github/workflows/release.yml`：推送 `x.y.z` 这类 tag 时构建并创建 GitHub Release，自动附带 `apkuikit-release.aar` 与 `sample-release.apk`（由 `softprops/action-gh-release` 生成发布说明）。发布新版本：
+
+```bash
+# 先在 apkuikit/build.gradle、sample/build.gradle、README 更新版本号并提交
+git tag 0.12.0 && git push origin main 0.12.0
+```
+
+**常见问题排查：**
+
+| 现象 | 原因与处理 |
+|---|---|
+| 解析不到 `com.github.uuapi:apkuikit` | `settings.gradle.kts` 缺少 `maven("https://jitpack.io")`；或 JitPack 首次构建仍在进行，等待后重试 Sync |
+| `Unsupported compileSdk 37.2` / 找不到平台 | 安装 Android SDK Platform 37.2 与 Build-Tools 37.0.0；`gradle.properties` 加 `android.suppressUnsupportedCompileSdk=37.2`；确认 AGP 9.1+ |
+| 启动崩溃 / COUI 初始化异常 | 忘记在 `Application.onCreate()` 调 `ApkUiKit.initialize()`；`AndroidManifest` 的 `android:name` 没指向自定义 Application |
+| 切换皮肤后页签 / 滚动位置重置 | 调用的页面状态必须用 `rememberSaveable`（或 ViewModel）保存；不要在每个皮肤分支各自 `remember` |
+| `GroupCard` 内写 `Column { ... }` 编译报错 | Mochi 皮肤要求行作为 `GroupCard` 直接子项；块级内容用 `GroupBlock { ... }` 或 `GroupBlockColumn { ... }` |
+| 输入框 / 列表被键盘遮挡 | 页面用 `PageColumn(Modifier.fillMaxSize(), imePadding = true)`，或 `ApkUiScaffold(imePadding = true)`；不要重复叠加 `imePadding` |
+| 深色模式文字发黑 / 状态栏看不清 | 主题已提供 `LocalContentColor`；状态栏图标明暗由宿主根据 `LocalAppDark` 调 `WindowCompat.getInsetsController(...)` 同步 |
+| Mochi 玻璃 / 模糊不显示 | AGSL / 实时模糊依赖 Android 13+ 且部分设备受限；库会自动降级为静态/半透明，不要静默假设实时模糊可用 |
+| R8 后类缺失 | 宿主自定义混淆规则前先验证 `minifyEnabled=true` 的 Release 构建；ApkUiKit 自带 `consumer-rules.pro`，仍冲突时先看第四章兼容性说明 |
+| 旧代码 `com.uuapi.uikit` 报红 | 0.11.0 起全量改名到 `com.uuapi.apkuikit`，公开 `Ui*` 符号统一为 `ApkUi*`；迁移表见 3.10 与第八章 |
+
+### 3.10 版本与迁移速览
+
+- **0.12.0 新增**：`StyleColorPicker` / `StyleColorSwatchGrid`（HSV 选色、保留 alpha、48dp 语义）、`StyleBottomSheet`（四皮肤通用底部面板）；工程加入 Kover 覆盖率、Konsist 架构单测、tag 自动 Release 工作流。
+- **0.11.0 重命名迁移**（破坏性）：依赖坐标 `com.github.uuapi:apkuikit:0.11.0`（Maven Local `com.github.uuapi.apkuikit:apkuikit:0.11.0`）；包名 `com.uuapi.uikit` → `com.uuapi.apkuikit`；公开 API `UiKitTheme` → `ApkUiKitTheme`、`UiKit` → `ApkUiKit`、`UiKitText` → `ApkUiKitText`、`UiTokens` → `ApkUiTokens`、`UiStyle` → `ApkUiStyle`、`UiState` → `ApkUiState`、`UiScaffold` → `ApkUiScaffold`、`UiAvatar` → `ApkUiAvatar` 等（所有顶层 `Ui*` 符号同一规则）；`AppearanceSettings.uiStyle` → `apkUiStyle`，`LocalUiStyle` → `LocalApkUiStyle`，`uiKitTextStyle` → `apkUiKitTextStyle`，`toUiState` → `toApkUiState`。
+- **0.10.x**：`StyleTextField` / `StyleCheckbox` / `SegmentedTabs` / `StyleSlider` 接入 COUI / Miuix / Mochi 原生控件；新增 `com.uuapi.apkuikit.templates` 六套页面模板与 `contentPadding` / IME 提交 / 返回手势。
+- **0.9.0 / 0.8.0 / 0.7.x**：皮肤字体、头像/加载更多、下拉/筛选/步进器/Toast/确认弹窗/骨架/`ApkUiState`/`ApkUiScaffold`；`ApkUiTokens`、`ApkUiNotice`、`ApkUiBadge`、`ApkUiLinearProgress`、`ApkUiStepIndicator`、`ApkUiAdaptiveGrid`。
+- **0.6.0**：新增 `com.uuapi.apkuikit.motion` 12 个现代动效组件；**0.5.3** 移除 Nothing 皮肤，旧持久化值 `"nothing"` 会自动回退到 `MOCHI`（`ApkUiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`）。
+
+> 完整逐版本说明见[第八章 变更记录](#八变更记录)。
 
 ---
 
@@ -244,6 +785,7 @@ GroupCard {
 | `MorphDigits` | 指标变化时逐位上下滑动 |
 | `EmptyState` | 图标 + 标题 + 说明 + 可选操作按钮 |
 | `ActionBottomSheet` / `SheetAction` | 大号 tonal 图标按钮的底部操作面板 |
+| `StyleBottomSheet` | 四皮肤通用底部面板，承载任意内容；COUI / MIUIX / Mochi 用原生宿主，Material 走 `ModalBottomSheet`（`skipPartiallyExpanded` 仅 Material 生效） |
 | `WaveChart` | 平滑波线 + 渐变填充 + 插值动画 |
 | `FirstRunGuide` / `GuideStep` | 可跳过的多步骤滑动引导 |
 | `stylePress` / `folkPressScale` | 按压缩放 + 径向光效 / 弹簧回弹 |
@@ -347,6 +889,7 @@ COUI 皮肤下 `FolkDropdownRow` 使用真实 `CouiMenu` 并按触点定位，`A
 | `StyleChip` | 筛选 | 单选/多选共用筛选胶囊，选中态与按压反馈 |
 | `SegmentedTabs` | 筛选 | 2–5 段分段控件，弹簧指示器（`LocalMotionEnabled=false` 时瞬切） |
 | `StyleSlider` / `StyleSliderRow` | 输入 | 皮肤色滑杆 + 带标题/数值的滑杆行 |
+| `StyleColorPicker` / `StyleColorSwatchGrid` | 选色 | 受控 HSV 选色器（饱和度/明度面板 + 色相滑杆 + 预设色板），保留 alpha；48dp 色块、单选语义与禁用态；默认预设 `DefaultStyleColorPresets`（15 个 `KeyColors`） |
 | `ToastHost` / `rememberToastHostState()` | 反馈 | 队列式底部提示：`show(message, tone, actionLabel, onAction)`，自动消失、可取消、支持撤销动作 |
 | `ConfirmDialog` | 反馈 | 标题/正文/取消/确认；`destructive = true` 使用错误色确认胶囊 |
 | `SkeletonBlock` / `SkeletonList` | 加载 | 流光骨架与默认列表骨架，关闭动效时静态 |
@@ -536,6 +1079,8 @@ apkuikit/
 │       ├── Inputs.kt                    0.7.0：StyleTextField/Search/Checkbox/Chip/SegmentedTabs/Slider
 │       ├── MoreInputs.kt                0.8.0：StyleDropdownField/StyleFilterChipRow/StyleStepper
 │       ├── Widgets.kt                   0.8.0：ApkUiNotice/ApkUiBadge/ApkUiLinearProgress/ApkUiStepIndicator/ApkUiState 扩展
+│       ├── ColorPicker.kt               0.12.0：StyleColorPicker/StyleColorSwatchGrid/HSV 数学与预设
+│       ├── Sheets.kt                    0.12.0：StyleBottomSheet 四皮肤通用底部面板
 │       ├── Media.kt                     0.9.0：ApkUiAvatar/ApkUiAvatarGroup/ApkUiImagePlaceholder
 │       ├── SkinTypography.kt            0.9.0：皮肤字体 TextStyle helper
 │       ├── Tokens.kt                    0.9.0：ApkUiTokens 间距/尺寸/时长
@@ -550,10 +1095,11 @@ apkuikit/
 │           ├── MotionBackgrounds.kt     AuroraBackground / MeteorShower / DotGridBackground
 │           ├── MotionSurfaces.kt        SpotlightCard / MovingBorderBox / MagneticBox / TiltCard3D / ClickSparkBox
 │           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
-│   └── src/test/java/com/uuapi/apkuikit/  62 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态、断点与扩展
-│   └── src/androidTest/...             24 项 Compose UI 语义测试（需真机/模拟器执行）
+│   └── src/test/java/com/uuapi/apkuikit/  90 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态、断点、扩展、HSV 颜色与 Konsist 架构规则
+│   └── src/androidTest/...             26 项 Compose UI 语义测试（需真机/模拟器执行）
 ├── sample/                              示例 App（com.uuapi.apkuikit.sample）
 ├── docs/                                README 截图
+├── .github/workflows/                   android.yml（CI + Kover）与 release.yml（tag 自动 Release）
 ├── LICENSE                              GPL-3.0
 ├── NOTICE                               作者与第三方许可说明
 └── README.md
@@ -586,21 +1132,23 @@ AppearanceSettings + MaterialKolor
 ./gradlew :sample:assembleDebug           # 构建示例 APK
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
-ANDROID_SERIAL=<serial> ./gradlew :apkuikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.11.0
+ANDROID_SERIAL=<serial> ./gradlew :apkuikit:testDebugUnitTest        # 90 项 JVM 单测
+./gradlew :apkuikit:koverHtmlReportDebug     # Kover 覆盖率 HTML 报告
+./gradlew :apkuikit:connectedDebugAndroidTest  # 真机执行 26 项 Compose UI 测试
+./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.0
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:apkuikit:0.11.0
-Maven Local：         com.github.uuapi.apkuikit:apkuikit:0.11.0
+JitPack（推荐）：       com.github.uuapi:apkuikit:0.12.0
+Maven Local：         com.github.uuapi.apkuikit:apkuikit:0.12.0
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/apkuikit>  
-Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
+Release：<https://github.com/uuapi/apkuikit/releases/tag/0.12.0>
 
 ---
 
@@ -615,11 +1163,19 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.11.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.12.0 通过 tag 构建（推送 tag 后 `Release` 工作流自动附加 AAR 与示例 APK）；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.12.0
+
+- **选色组件**：新增 `ColorPicker.kt`：`StyleColorPicker`（饱和度/明度二维面板 + 色相滑杆 + 预设色块，受控 API、保留 alpha、非有限输入安全回退、颜色变灰时保留色相）、`StyleColorSwatchGrid`（自动换行、48dp 热区、RadioButton 语义与选中描边）、`DefaultStyleColorPresets`；新增中英文无障碍资源 4 条，并补充 7 项 HSV 数学单测。
+- **通用底部面板**：新增 `Sheets.kt` 的 `StyleBottomSheet`：按皮肤分发 `CouiBottomSheet` / `WindowBottomSheet` / `MochiSheet` / Material 3 `ModalBottomSheet`，支持标题、`modifier` 与 Material 侧 `skipPartiallyExpanded`，填补 `ActionBottomSheet` 只能放图标动作的空白。
+- **工程与 CI**：接入 Kover 0.9.11（`koverXmlReportDebug` / `koverHtmlReportDebug`，排除 `R` / `BuildConfig`）与 Konsist 0.18.1 架构规则（生产代码留在 `com.uuapi.apkuikit` 命名空间、模板不依赖 sample / motion）；CI 上传覆盖率报告；新增 `.github/workflows/release.yml`，tag 触发构建并通过 `action-gh-release` 发布 AAR 与示例 APK。
+- **示例与文档**：示例「组件」页新增 `StyleColorPicker` 与 `StyleBottomSheet` 演示；新增 2 项 Compose UI 语义测试（累计 26 项）；README 第三章重写为「从零开始：新项目接入教程」（环境、完整 Gradle 文件、初始化、第一屏、持久化、模板、异步状态、构建/排查/迁移）。
+- **单测**：90 项 JVM 单测全过（81 + 7 颜色数学 + 2 Konsist 架构规则）；lint 零告警。
 
 ### 0.11.0
 
@@ -1059,7 +1615,7 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `ApkUiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:apkuikit:0.11.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
+2. **UI 基座**：依赖 `com.github.uuapi:apkuikit:0.12.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `ApkUiState`（Loading / Content / Empty / Error）与事件；UI 层用 ApkUiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。
@@ -1404,7 +1960,7 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 | **Shape Shifter** · <https://shapeshifter.design/> | 可访问（200） | [工具] 在线把 SVG 转为 Android VectorDrawable / AnimatedVectorDrawable，支持路径变换 |
 | **Android Asset Studio** · <https://github.com/romannurik/AndroidAssetStudio> | ~6.6k★ · Apache-2.0 · 最后推送 2024-05 | [工具/legacy] 经典在线资源生成器（图标、通知图标、九宫格、操作栏图标）；站点仍可用但少更新，新项目优先官方 Image Asset Studio / IconKitchen |
 | **Material Theme Builder** · <https://material-foundation.github.io/material-theme-builder/> | 官方站点可访问；仓库 2025-05 后归档 | [工具] 生成 Material 3 动态色/自定义主题并导出 token，可用于对照 `AppearanceSettings` 的色板管线 |
-| **Kover**（kotlinx-kover） · <https://github.com/Kotlin/kotlinx-kover> | ~1.6k★ · Apache-2.0 · 2026-11 | [推荐] Kotlin/Android 覆盖率工具（Gradle 插件 `org.jetbrains.kotlinx.kover` 0.9.11）；与现有 81 项单测配合做覆盖率门禁，和 JaCoCo 二选一 |
+| **Kover**（kotlinx-kover） · <https://github.com/Kotlin/kotlinx-kover> | ~1.6k★ · Apache-2.0 · 2026-11 | [推荐] Kotlin/Android 覆盖率工具（Gradle 插件 `org.jetbrains.kotlinx.kover` 0.9.11）；与现有 90 项单测配合做覆盖率门禁，和 JaCoCo 二选一 |
 
 > 本轮结论：新增里最值得优先落地的是 **Kover 覆盖率**、**awesome-android-ui 目录补漏**、**ScreensDesign / Pttrns 灵感源**、**Simple Icons / Squoosh / SVGO** 这几类低成本工具；ComposeCraft、toon-ui、Yaru、Icon Monks 属于小众高贴合探索项，不进默认依赖。
 
@@ -1498,7 +2054,7 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 | **action-gh-release** · <https://github.com/softprops/action-gh-release> | ~5.8k★ · MIT · 2026-12 | [工具] CI 创建 GitHub Release 并上传 APK/AAR；补全从 tag 到 Release 的自动化 |
 | **upload-google-play** · <https://github.com/r0adkll/upload-google-play> | ~1.1k★ · MIT · 2026-12 | [工具] GitHub Action 上传 AAB/APK 到 Play Console；有上架流程时用 |
 | **android-emulator-runner** · <https://github.com/ReactiveCircus/android-emulator-runner> | ~1.3k★ · Apache-2.0 · 2026-12 | [工具] CI 启动硬件加速 Android 模拟器跑 `connectedDebugAndroidTest`；云 Runner 无虚拟化时仍走真机/本地 |
-| **test-reporter** · <https://github.com/dorny/test-reporter> | ~1.2k★ · MIT · 2026-12 | [工具] 把 JUnit/XML 测试结果渲染成 PR 注释/检查；CI 可视化 81 项单测结果时用 |
+| **test-reporter** · <https://github.com/dorny/test-reporter> | ~1.2k★ · MIT · 2026-12 | [工具] 把 JUnit/XML 测试结果渲染成 PR 注释/检查；CI 可视化 90 项单测结果时用 |
 
 #### G. 参考 App（Compose / CMP 实践，含低星）
 
@@ -1525,6 +2081,8 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 | **compose-kotlin-agent-skills** · <https://github.com/haidrrrry/compose-kotlin-agent-skills> | 73★ · MIT · 2026-07 | Compose/Kotlin 的 AI Agent Skills（强调严格 MVI）；可与官方/高星 skills 对照，不单独作为规范来源 |
 
 > 本轮结论：**值得优先评估**的是 Konsist（架构规则测试）、Compose Stability Analyzer（稳定性排查）、ComposablePreviewScanner（截图测试自动化）、Decompose/Voyager（CMP 导航备选）、FlexibleBottomSheet / compose-dnd / colorpicker-compose（组件实验），以及发布链路 action-gh-release / upload-google-play。其余低星/实验项按需抽取思路即可，避免为了“多”把依赖树撑大。
+>
+> **0.12.0 已落地**：Kover 覆盖率、Konsist 架构单测、`StyleColorPicker`（受 colorpicker-compose 启发的自研四皮肤选色器）、`StyleBottomSheet`（参考 FlexibleBottomSheet 的通用底部面板，原生四皮肤宿主）、`release.yml`（`action-gh-release`）；其余 IDE 插件/导航框架/截图扫描器仍保持「按需引入」，不绑进默认依赖。
 
 ---
 

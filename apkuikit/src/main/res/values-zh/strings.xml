@@ -130,4 +130,10 @@
     <string name="apkuikit_guide_skip">跳过</string>
     <string name="apkuikit_guide_next">下一步</string>
     <string name="apkuikit_guide_page_description">第 %1$d 页，共 %2$d 页</string>
+
+    <!-- Color picker -->
+    <string name="apkuikit_color_picker_preview">当前颜色</string>
+    <string name="apkuikit_color_picker_saturation_value">饱和度与明度</string>
+    <string name="apkuikit_color_picker_hue">色相</string>
+    <string name="apkuikit_color_picker_presets">预设</string>
 </resources>

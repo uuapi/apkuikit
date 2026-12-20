@@ -71,6 +71,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -111,7 +112,9 @@ import com.uuapi.apkuikit.AsyncContent
 import com.uuapi.apkuikit.ConfirmDialog
 import com.uuapi.apkuikit.SegmentedTabs
 import com.uuapi.apkuikit.SkeletonBlock
+import com.uuapi.apkuikit.StyleBottomSheet
 import com.uuapi.apkuikit.StyleCheckbox
+import com.uuapi.apkuikit.StyleColorPicker
 import com.uuapi.apkuikit.StyleChip
 import com.uuapi.apkuikit.NoticeTone
 import com.uuapi.apkuikit.StyleDropdownField
@@ -497,6 +500,8 @@ private fun ComponentsTab(
     onOpenGuide: () -> Unit,
     onResetEmpty: () -> Unit,
 ) {
+    var pickedColor by remember { mutableStateOf(Color(0xFF3F51B5)) }
+    var showStyleSheet by remember { mutableStateOf(false) }
     // Hosts the text fields, so the list has to stay above the keyboard.
     PageColumn(Modifier.fillMaxSize(), imePadding = true) {
         item {
@@ -627,6 +632,30 @@ private fun ComponentsTab(
             }
         }
 
+        item { SectionHeader("颜色选择与通用底部面板") }
+        item {
+            GroupCard {
+                GroupBlock(Modifier.padding(16.dp)) {
+                    StyleColorPicker(
+                        color = pickedColor,
+                        onColorChange = { pickedColor = it },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StyleButton(
+                            text = "打开底部面板",
+                            onClick = { showStyleSheet = true },
+                            primary = true,
+                        )
+                        StyleButton(
+                            text = "恢复默认色",
+                            onClick = { pickedColor = Color(0xFF3F51B5) },
+                        )
+                    }
+                }
+            }
+        }
+
         item { SectionHeader("交互组件") }
         item {
             GroupCard {
@@ -662,6 +691,20 @@ private fun ComponentsTab(
             }
         }
         item { Spacer(Modifier.height(12.dp)) }
+    }
+    if (showStyleSheet) {
+        StyleBottomSheet(
+            title = "通用底部面板",
+            onDismissRequest = { showStyleSheet = false },
+        ) {
+            Text(
+                "StyleBottomSheet 按皮肤分发到 COUI / MIUIX / Mochi / Material 3 原生底部面板。",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(16.dp))
+            StyleButton(text = "完成", onClick = { showStyleSheet = false }, primary = true)
+        }
     }
 }
 

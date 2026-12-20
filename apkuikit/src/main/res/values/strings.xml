@@ -131,4 +131,10 @@
     <string name="apkuikit_guide_skip">Skip</string>
     <string name="apkuikit_guide_next">Next</string>
     <string name="apkuikit_guide_page_description">Page %1$d of %2$d</string>
+
+    <!-- Color picker -->
+    <string name="apkuikit_color_picker_preview">Selected color</string>
+    <string name="apkuikit_color_picker_saturation_value">Saturation and brightness</string>
+    <string name="apkuikit_color_picker_hue">Hue</string>
+    <string name="apkuikit_color_picker_presets">Presets</string>
 </resources>

@@ -1,6 +1,7 @@
 apply plugin: 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 apply plugin: 'maven-publish'
+apply plugin: 'org.jetbrains.kotlinx.kover'
 
 android {
     namespace = "com.uuapi.apkuikit"
@@ -68,10 +69,21 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.13.0'
 
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.lemonappdev:konsist:0.18.1'
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes('*.BuildConfig', '*.R', '*.R$*')
+            }
+        }
+    }
 }
 
 afterEvaluate {
@@ -81,7 +93,7 @@ afterEvaluate {
                 from components.release
                 groupId = 'com.github.uuapi.apkuikit'
                 artifactId = 'apkuikit'
-                version = project.findProperty('apkuikitVersion') ?: '0.11.0'
+                version = project.findProperty('apkuikitVersion') ?: '0.12.0'
             }
         }
     }

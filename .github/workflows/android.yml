@@ -35,10 +35,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests, lint and release builds
+      - name: Run unit tests, coverage, lint and release builds
         run: >-
           bash ./gradlew --no-daemon
           :apkuikit:testDebugUnitTest
+          :apkuikit:koverXmlReportDebug
           :apkuikit:lintDebug
           :apkuikit:assembleRelease
           :apkuikit:assembleDebugAndroidTest
@@ -52,4 +53,5 @@ jobs:
           path: |
             **/build/reports/tests/**
             **/build/reports/lint-results*.html
+            **/build/reports/kover/**
           if-no-files-found: ignore
