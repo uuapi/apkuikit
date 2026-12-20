@@ -781,7 +781,7 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 
 ## 九、设计资源库（Design Resource Library）
 
-> 整理日期：**2026-12-19**。用于后续 UI 设计、组件选型、规范评审时直接抽取。
+> 整理日期：**2026-12-19**（最近扩充 2026-12-21）。用于后续 UI 设计、组件选型、规范评审时直接抽取。
 > 来源：① 用户提供的两张截图（Web 动效/UI 库清单、设计 Skills/工具清单、UI/UX Studio 36 微交互）；② 补充的开源 Android / Compose 布局、动效、测试、设计规范与参考工程。
 >
 > 状态图例：
@@ -797,19 +797,19 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 | 动效 / 微交互 | 本仓库 `com.uuapi.apkuikit.motion`、Emil Kowalski Skills、Motion Primitives、React Bits | Aceternity UI、Magic UI、Cult UI、Animate UI、Motion |
 | 控件 / 弹层 / 表单 | COUI、MIUIX、Mochi、Material 原生组件 | Radix UI、Floating UI、Sonner、shadcn/ui |
 | 布局 / 响应式 | `material3-adaptive`、WindowSizeClass、`FlowRow`、Lazy 网格、`graphics-shapes` | Carbon 2x Grid、Now in Android、Compose Samples |
-| 图标 | Lucide（Mochi 内置）、Phosphor、Tabler、Fluent System Icons、Material Icons | — |
+| 图标 | Lucide（Mochi 内置）、Phosphor、Tabler、Fluent System Icons、Material Icons | Simple Icons（品牌图标）、Icon Monks（小众 Compose 图标） |
 | 插画 / 空状态 | Open Doodles、unDraw、Storyset | — |
 | 拖拽 / 滑动 | `saket/swipe`、`Calvin-LL/Reorderable` | dnd-kit |
 | 图表 | 现有 `WaveChart`、Vico | Recharts（思路） |
-| 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase | Storybook、Playwright |
+| 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase、Kover（覆盖率） | Storybook、Playwright |
 | 线框 / 原型 | Penpot、Excalidraw、diagrams.net | — |
 | 快速产出 APK（一条龙） | 见 9.10：ApkUiKit + 官方架构模板 + Hilt/Retrofit/Coil/AboutLibraries | 9.10 的补强清单与红线 |
-| 配色 / 设计 Token | Open Props、Radix Colors、Adobe Leonardo | Catppuccin、Catppuccin 之外的中性色板、DTCG 规范 |
-| 字体 / 中文排版 | 四皮肤原生字体、LXGW WenKai、Noto CJK、Inter | google/fonts、Fontsource、fonttools |
+| 配色 / 设计 Token | Open Props、Radix Colors、Adobe Leonardo、Realtime Colors | Catppuccin、Happy Hues、Poline、Color Names、DTCG 规范 |
+| 字体 / 中文排版 | 四皮肤原生字体、LXGW WenKai、Noto CJK、Inter | google/fonts、Fontsource、Modern Font Stacks、Fontshare、fonttools |
 | 头像 / 插画素材 | DiceBear（头像）、Open Peeps、unDraw、Open Doodles | Boring Avatars、DrawKit、Blush、ManyPixels（注意各自授权） |
 | 架构 / 状态管理 | Slack Circuit、CashApp Molecule、官方 ViewModel + ApkUiState | Orbit MVI、MVIKotlin、Metro、kotlin-inject |
 | 工程规范 / 单测工具 | Detekt、ktlint、Spotless、Turbine、MockK、Robolectric | Kotest、Gradle Versions Plugin、Dependency Analysis、Renovate |
-| 设计灵感 / 流程参考 | Mobbin、Refero、Page Flows（非开源） | Godly、Land-book、Dribbble、Figma Community |
+| 设计灵感 / 流程参考 | Mobbin、Refero、Page Flows（非开源） | Godly、Land-book、Dribbble、Figma Community、Pttrns、ScreensDesign、Collect UI、UI Goodies（X）；apkui.com 待复核 |
 
 ### 9.2 设计 / 评审 Skills（截图 2 清单）
 
@@ -1345,6 +1345,68 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 | 伪本地化 / 多语言 | **Android resources pseudo-locales** | 开发者选项/`pseudoLocalesEnabled` 检查截断与 RTL |
 
 > 本轮补充原则：**素材(配色/字体/图标/头像/插画) 与工程工具优先**；架构框架只列候选，ApkUiKit 默认仍坚持「Compose 原生 + 官方库 + 四皮肤」；设计灵感站点只做参考，不复制受版权保护的界面素材。
+
+### 9.14 第三轮扩充（2026-12-21 核验 · X/apkui 线索与工具补缺）
+
+> 筛选口径同 9.13：**高 Star + 近期活跃为主，许可证清晰，与 Android/Compose 或设计流程相关**；另收录少量高贴合度但小众的项目，均如实标注星数并标 `[小众/观望]`，不混入默认栈。
+> 关于 X / apkui：X 站内搜索需登录且对自动抓取返回空页/拦截，公开搜索索引也未出现 apkui 相关推文，因此本节只收**可验证**的 X 设计聚合入口与站点实测结果；`apkui.com` 实测返回「审核中」拦截页，标为待复核。星数、更新日期为 2026-12-21 GitHub API 近似值；星数低的小众项目单独说明，不作为高星库推荐。
+
+#### A. 移动 UI 灵感与截图库（含 X / apkui 线索）
+
+| 站点 | 状态 / 核验（2026-12-21） | 适合看什么 |
+|---|---|---|
+| **UI Goodies · Best Designs on X.com** · <https://uigoodies.com/resources/best-designs-on-x-com> | 可访问（200）；人工策展 feed | 收集 X 上设计师/工作室公开发布的设计作品与动态；弥补 X 站内搜索不可用，仅作灵感浏览 |
+| **Pttrns** · <https://www.pttrns.com/> | 可访问（200） | 按 iOS / Android / 平板 / 手表分类的真实 App 界面截图；看控件与页面模式 |
+| **ScreensDesign** · <https://screensdesign.com/> | 可访问；`uisources.com` 现跳转至此 | 按页面类型/流程检索的 App 设计库 + AI 截图分析；免费档有限，适合做竞品流程参考 |
+| **Collect UI** · <https://collectui.com/> | 可访问（200） | 按登录、注册、设置、卡片等界面类型归档的每日 UI 灵感 |
+| **APKUI** · <http://www.apkui.com/> | **[待复核]** 200 但返回「审核中 · Reviewing」拦截页，无法确认原站内容 | 历史上的中文安卓应用界面精选站（按场景分类、曾由 `apkui8` 公众号更新）；恢复可用后再作为灵感源，不要作为唯一来源 |
+
+> 已实测不可用/已改作他用的同批站点不再入库：`mobile-patterns.com`（跳转到 OpenSearch 登录页）、`androidniceties.tumblr.com`（无法访问）；`screenlane.com` 目前落到 Page Flows（9.13 已收），不重复列。
+
+#### B. Compose UI Kit 与参考工程（新增）
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **awesome-android-ui**（wasabeef） · <https://github.com/wasabeef/awesome-android-ui> | ~59.0k★ · MIT · 2026-06 | [推荐目录] Android UI/UX 库总表，含独立 Jetpack Compose 分区；用来补漏找库，引入前仍需逐个核对维护状态 |
+| **ComposeCraft** · <https://github.com/whoharsh0/jetpack-compose-ui-kit> | 1★ · MIT · 2026-07 | [小众/观望] 自述 119 组件 / 134 SVG 图标 / 24 模板 / 100 主题 / 180 工具，提供 JitPack 依赖与可浏览 catalog APK；适合抄组件清单与主题预设思路，星数很低，生产使用前先审计 |
+| **toon-ui** · <https://github.com/youndie/toon-ui> | 5★ · MIT · 2026-12 | [小众/参考] Compose Multiplatform 卡通墨线风套件，27 组件、无 Material 依赖、三套主题；亮点是逐帧/像素 golden 回归与 reduce-motion 逐动画处理，可借它的视觉验收方法 |
+| **Yaru Compose UI** · <https://github.com/NucleusFramework/yaru-compose-ui> | 4★ · 许可待核对（GitHub 未识别为单一标准许可） · 2026-08 | [小众/慎用] Ubuntu/GNOME Yaru 设计系统的 Compose Multiplatform 移植（50+ 控件、29 强调色、高对比主题）；可作第五皮肤或桌面风参考，先用前核对 LICENSE |
+| **Komi Store** · <https://github.com/komi-store/komi-store> | ~25.9k★ · Apache-2.0 · 2026-12 | [参考工程] 开源应用商店（原 GitHub Store），Compose Multiplatform；可看应用列表/详情、下载状态、跨平台导航与主题组织 |
+| **Animeko** · <https://github.com/open-ani/animeko> | ~22.7k★ · AGPL-3.0 · 2026-12 | [参考/慎用] 100% Kotlin + Compose Multiplatform 的大型内容 App，可看播放器/列表/多端布局；**AGPL 有传染性，只看交互与结构，不复制代码** |
+
+#### C. 配色、字体与动效工具（W / 参考为主）
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Color Names** · <https://github.com/meodai/color-names> | ~3.1k★ · MIT · 2026-12 | [工具] 3 万+ 手工命名颜色表；为自定义主题、主色种子与调试面板起语义名时参考 |
+| **Poline** · <https://github.com/meodai/poline> | ~1.3k★ · MIT · 2026-06 | [W/参考] 在 HSL 笛卡尔空间插值的调色板微库；做色板阶梯、渐变与状态色过渡时借算法 |
+| **Realtime Colors** · <https://www.realtimecolors.com/> | 可访问（200） | [W/工具] 把配色实时套到真实页面看可读性；先验证前景/背景对比再写入 token |
+| **Happy Hues** · <https://www.happyhues.co/> | 可访问（200） | [W/参考] 带上下文的精选配色示例，适合挑空状态/卡片/底色的组合 |
+| **Huemint** · <https://huemint.com/> | 可访问（200） | [工具] 按品牌描述生成整套配色（含深浅与强调色）；生成后仍需过 WCAG 对比校验 |
+| **ColorSpace** · <https://mycolor.space/> | 可访问（200） | [工具] 由单个主色推导调色板与渐变；做新皮肤配色初稿用 |
+| **Modern Font Stacks** · <https://github.com/system-fonts/modern-font-stacks> | ~3.5k★ · CC0-1.0 · 2026-03 | [W/参考] 按字体分类整理的各系统原生字体栈；研究“不下载字体也能有层次”的降级策略，Android 仍以四皮肤真实字体为准 |
+| **Fontshare** · <https://www.fontshare.com/> | 可访问（200） | [参考] ITF 免费商用字体库；仅用于品牌物料/阅读页，按家族逐个核对许可，不替换皮肤原生字体 |
+| **Fontjoy** · <https://fontjoy.com/> | 可访问（200） | [工具] 一键字体搭配参考；可用来找标题/正文的对比组合 |
+| **Typescale** · <https://typescale.com/> | 可访问（200） | [工具] 字号阶梯生成器；校验标题/正文比例与行高 |
+| **Easings.net** · <https://github.com/ai/easings.net> | ~8.7k★ · GPL-3.0 · 2026-04 | [参考/慎用] 缓动函数速查表（ease-out、back、spring 近似曲线）；**GPL 内容只看曲线参数，不复制代码** |
+| **cubic-bezier.com** · <https://cubic-bezier.com/> | 可访问（200） | [工具] 可视化对比两条 cubic-bezier 曲线；调 `StyleButton`/弹层时长与曲线时用 |
+
+#### D. 素材处理、数据交付与工程补充
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Simple Icons** · <https://github.com/simple-icons/simple-icons> | ~26.4k★ · CC0-1.0 · 2026-12 | [图标源] 品牌/平台 Logo 单色 SVG（社交、开源项目、支付渠道）；用于 About/开源许可页，注意商标使用规范 |
+| **Icon Monks** · <https://github.com/designmonks-llc/icon-monks> | 8★ · MIT · 2026-12 | [小众/可评估] 6,054 图标 / 31 分类，输出 Compose `ImageVector` 与 XML VectorDrawable，6 种字重，v0.4.3（2026-11-03），坐标 `com.github.designmonks-llc:icon-monks:v0.4.3`；每个图标是独立扩展属性便于 R8 裁剪，星数低，先小范围评估 |
+| **SVGO / SVGOMG** · <https://github.com/svg/svgo> · <https://jakearchibald.github.io/svgomg/> | ~22.9k★ · MIT · 2026-12 | [工具] 转换 Android VectorDrawable 前压缩 SVG、清理冗余节点；SVGOMG 是浏览器图形界面 |
+| **Squoosh** · <https://github.com/GoogleChromeLabs/squoosh> | ~26.3k★ · Apache-2.0 · 2026-12 | [工具] 本地浏览器压缩截图/封面为 WebP/AVIF，减 README 与商店素材体积 |
+| **Screenshot.rocks** · <https://github.com/daveearley/screenshot.rocks> | ~813★ · MIT · 2026-09 | [工具] 把原始截图套进手机/浏览器外框，生成 README 与商店截图 |
+| **IconKitchen** · <https://icon.kitchen/> | 可访问（200） | [工具] 生成 Android 自适应/单色/主题启动图标与预览；做示例 App 与文档图标时用 |
+| **Shape Shifter** · <https://shapeshifter.design/> | 可访问（200） | [工具] 在线把 SVG 转为 Android VectorDrawable / AnimatedVectorDrawable，支持路径变换 |
+| **Android Asset Studio** · <https://github.com/romannurik/AndroidAssetStudio> | ~6.6k★ · Apache-2.0 · 最后推送 2024-05 | [工具/legacy] 经典在线资源生成器（图标、通知图标、九宫格、操作栏图标）；站点仍可用但少更新，新项目优先官方 Image Asset Studio / IconKitchen |
+| **Material Theme Builder** · <https://material-foundation.github.io/material-theme-builder/> | 官方站点可访问；仓库 2025-05 后归档 | [工具] 生成 Material 3 动态色/自定义主题并导出 token，可用于对照 `AppearanceSettings` 的色板管线 |
+| **Kover**（kotlinx-kover） · <https://github.com/Kotlin/kotlinx-kover> | ~1.6k★ · Apache-2.0 · 2026-11 | [推荐] Kotlin/Android 覆盖率工具（Gradle 插件 `org.jetbrains.kotlinx.kover` 0.9.11）；与现有 81 项单测配合做覆盖率门禁，和 JaCoCo 二选一 |
+
+> 本轮结论：新增里最值得优先落地的是 **Kover 覆盖率**、**awesome-android-ui 目录补漏**、**ScreensDesign / Pttrns 灵感源**、**Simple Icons / Squoosh / SVGO** 这几类低成本工具；ComposeCraft、toon-ui、Yaru、Icon Monks 属于小众高贴合探索项，不进默认依赖。
 
 ---
 
