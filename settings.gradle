@@ -21,6 +21,6 @@ dependencyResolutionManagement {
     }
 }
 
-include ':uikit'
+include ':apkuikit'
 include ':sample'
-rootProject.name = "uikit"
+rootProject.name = "apkuikit"

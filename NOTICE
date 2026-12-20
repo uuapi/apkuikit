@@ -1,4 +1,4 @@
-UI Kit (uikit)
+ApkUiKit (apkuikit)
 Copyright (C) 2026 uuapi
 
 This program is free software: you can redistribute it and/or modify it under the
@@ -17,7 +17,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 Authorship
 ----------
 
-UI Kit is an independent Jetpack Compose UI integration authored and maintained
+ApkUiKit is an independent Jetpack Compose UI integration authored and maintained
 by uuapi. It combines multiple public design systems behind one theme, layout
 and interaction layer.
 
@@ -30,7 +30,7 @@ Third-party runtime dependencies retain their own licenses:
   - Liquid (io.github.fletchmckee.liquid:liquid-android), Apache-2.0
   - AndroidX Compose, Material 3, Core, Apache-2.0
 
-Motion components (com.uuapi.uikit.motion) are original Jetpack Compose
+Motion components (com.uuapi.apkuikit.motion) are original Jetpack Compose
 implementations inspired by the public interaction ideas of React Bits,
 Aceternity UI, Motion Primitives, Cult UI and Animate UI. No source code,
 scripts or runtime dependencies from those projects are bundled.

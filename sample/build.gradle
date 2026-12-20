@@ -2,18 +2,18 @@ apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 android {
-    namespace = "com.uuapi.uikit.sample"
+    namespace = "com.uuapi.apkuikit.sample"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.uuapi.uikit.sample"
+        applicationId = "com.uuapi.apkuikit.sample"
         minSdkVersion 31
         targetSdkVersion 35
         versionCode = 1
-        versionName = "0.10.1"
+        versionName = "0.11.0"
     }
 
     buildTypes {
@@ -43,7 +43,7 @@ dependencies {
     // Call DependencyHandler.project(String) explicitly: inside this closure a bare project()
     // resolves to Project.project(), and a Project object is no longer a valid dependency
     // notation (an error from Gradle 10).
-    implementation(delegate.project(':uikit'))
+    implementation(delegate.project(':apkuikit'))
     implementation platform('androidx.compose:compose-bom:2026.09.00')
     implementation 'androidx.compose.material3:material3:1.5.0'
     implementation 'androidx.activity:activity-compose:1.13.0'

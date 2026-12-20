@@ -38,10 +38,10 @@ jobs:
       - name: Run unit tests, lint and release builds
         run: >-
           bash ./gradlew --no-daemon
-          :uikit:testDebugUnitTest
-          :uikit:lintDebug
-          :uikit:assembleRelease
-          :uikit:assembleDebugAndroidTest
+          :apkuikit:testDebugUnitTest
+          :apkuikit:lintDebug
+          :apkuikit:assembleRelease
+          :apkuikit:assembleDebugAndroidTest
           :sample:assembleRelease
 
       - name: Upload verification reports
