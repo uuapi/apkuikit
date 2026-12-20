@@ -132,18 +132,20 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.uuapi:uikit:0.10.0")
+    implementation("com.github.uuapi:uikit:0.10.1")
 
     // 或直接克隆仓库作为本地模块
     // implementation(project(":uikit"))
 }
 ```
 
-> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.10.0 为四皮肤原生输入桥接与页面模板的版本；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.10.0` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
+> 本库要求 **minSdk 31、compileSdk 37.2、Kotlin 2.4、JDK 17+**。0.10.1 为 0.10.0 的健壮性、无障碍、本地化与模板体验修订版；如果云端构建暂时不可用，可改用本地模块，或执行 `./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.10.1` 后从 `mavenLocal()` 获取。首次 JitPack 构建可能较慢。
 >
 > **0.5.3 迁移**：Nothing 皮肤已移除，`UiStyle` 仅保留 `COUI / MIUIX / MOCHI / MATERIAL`；旧持久化值 `"nothing"` 会自动回退到 `MOCHI`。
 >
 > **0.6.0 变更**：纯新增 `com.uuapi.uikit.motion` 包，既有 API 与数据类无破坏性修改。
+>
+> **0.10.1 修订**：英语改为默认资源（中文在 `values-zh/`，其他语言不再回退中文）；输入/分段/滑杆/底栏/头像/模板的多项边界与无障碍修复；`WaveChart` 过渡重采样、`sampleTrend` 波动判定、`ShimmerText`/`GradientText` 改绘制期动画；`MotionSettings` 共享观察者且不在组合期写状态；模板新增 `contentPadding`、IME 提交与返回手势；`PageColumn(imePadding)`、`UiScaffold` 延迟 inset 与 FAB 避让。
 >
 > **0.10.0 新增**：`StyleTextField` / `StyleCheckbox` / `SegmentedTabs` / `StyleSlider` 按皮肤分发到 COUI / Miuix / Mochi 原生控件（不支持的特性自动回落 Material 实现）；新增 `com.uuapi.uikit.templates` 六套页面模板（登录、验证码、仪表盘、列表详情、设置、关于）；示例新增「模板」页签。
 >
@@ -583,20 +585,20 @@ AppearanceSettings + MaterialKolor
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 
 ANDROID_SERIAL=<serial> ./gradlew :uikit:connectedDebugAndroidTest  # 真机执行 Compose UI 测试
-./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.10.0
+./gradlew :uikit:publishToMavenLocal -PuikitVersion=0.10.1
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:uikit:0.10.0
-Maven Local：         com.github.uuapi.uikit:uikit:0.10.0
+JitPack（推荐）：       com.github.uuapi:uikit:0.10.1
+Maven Local：         com.github.uuapi.uikit:uikit:0.10.1
 ```
 
 JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
 
 GitHub：<https://github.com/uuapi/uikit>  
-Release：<https://github.com/uuapi/uikit/releases/tag/0.10.0>
+Release：<https://github.com/uuapi/uikit/releases/tag/0.10.1>
 
 ---
 
@@ -611,11 +613,20 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.10.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.10.0 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.10.1 通过 tag 构建；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 0.10.1
+
+- **本地化**：英语成为默认资源（`values/`），中文迁至 `values-zh/`，其他语言不再回退中文；`FirstRunGuide` 与图表无障碍文案全部资源化；UI 测试不再依赖设备语言。
+- **输入健壮性与无障碍**：`StyleTextField` 的 `maxLength` 不再拆坏代理对、只读时禁止清除、Mochi 支持 `onClear` / 自定义清除描述、Miuix `label+placeholder` 与 Mochi `minLines > 1` 回退共享实现；`SegmentedTabs` 禁用 Miuix 回退共享实现；`StyleSlider` 归一化反向/非有限范围；`StyleStepper` 溢出改为增长；`UiAvatar` 不可点时也播报名称；`SettingsActionRow` Mochi trailing 图标、`FolkDropdownRow` `leadingSize` 修正；`FloatingCapsuleBar` 索引夹紧并跟随减弱动效。
+- **动效与图表**：`MotionSettings` 全进程共享一个 `ContentObserver` 且不在组合期写状态；`ShimmerText` / `GradientText` 绘制期动画；`MorphDigits` / `UiStepIndicator` 跟随减弱动效；Aurora/DotGrid/Meteor 循环接缝连续、`loopGradient` 夹紧、倾斜与密度无关；`WaveChart` 过渡从当前帧重新采样；`sampleTrend` 识别突增回落；`BottomBarVisibility` fling 阈值按 KDoc 执行。
+- **模板与布局**：`ListDetailTemplate` 支持系统返回手势并保留列表滚动位置；`LoginTemplate` 新增 `usernameKeyboardType` 与 IME Next/Done 提交；`VerifyCodeTemplate` IME Done 提交；各模板支持 `contentPadding`；`UiScaffold` 延迟解析底部 inset、`imePadding` 不重复计算键盘、FAB 避开导航栏/键盘；`PageColumn(imePadding)`。
+- **示例**：窗口级统一 `ToastHost`、页签状态保留、胶囊栏底部边界含导航栏、输入页随键盘上移并滚动获焦字段、强制深色启动不再闪白、选择主色种子时自动退出 Monet。
+- **测试与依赖**：单测 81 项、Compose UI 测试 24 项（新增输入安全、动效数学、图表与模板用例）；`androidx.test:runner` 升至 1.7.0，库 lint 零告警。
 
 ### 0.10.0
 
@@ -1033,7 +1044,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.10.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `UiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.10.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
+2. **UI 基座**：依赖 `com.github.uuapi:uikit:0.10.1` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `UiState`（Loading / Content / Empty / Error）与事件；UI 层用 UiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。

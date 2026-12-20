@@ -43,12 +43,12 @@ private object SystemMotionObserver {
     private var resolver: ContentResolver? = null
     private var observer: ContentObserver? = null
 
-    /** Current value, reading the setting synchronously when no live observer guarantees it. */
+    /**
+     * Current value. With no live observer it reads the setting synchronously without mutating
+     * snapshot state during composition; [start] publishes the observed value from an effect.
+     */
     fun current(context: Context): Boolean {
-        if (!fresh) {
-            enabled.value = readSystemMotionEnabled(context)
-            fresh = true
-        }
+        if (!fresh) return readSystemMotionEnabled(context)
         return enabled.value
     }
 

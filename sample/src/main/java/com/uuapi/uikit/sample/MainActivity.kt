@@ -2,6 +2,7 @@ package com.uuapi.uikit.sample
 
 import android.app.Activity
 import android.content.Context
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,20 +35,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,16 +64,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -114,6 +128,7 @@ import com.uuapi.uikit.StyleSearchField
 import com.uuapi.uikit.StyleSliderRow
 import com.uuapi.uikit.StyleTextField
 import com.uuapi.uikit.ToastHost
+import com.uuapi.uikit.ToastHostState
 import com.uuapi.uikit.ToastTone
 import com.uuapi.uikit.UiState
 import com.uuapi.uikit.rememberToastHostState
@@ -226,10 +241,27 @@ private val AppearanceSaver = listSaver<AppearanceSettings, Any>(
     },
 )
 
+/**
+ * Space the floating capsule bar takes above the navigation bar: its 72dp body plus the 14dp
+ * margins [FloatingCapsuleBar] draws around itself.
+ */
+private val CapsuleBarSpace = 100.dp
+
+/** The sample's single toast host, owned by [SampleApp] and anchored to the window. */
+internal val LocalSampleToast = compositionLocalOf<ToastHostState> { error("ToastHostState is not provided") }
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The manifest theme only follows the system. When the app itself forces dark mode, paint
+        // the launch window dark too, so no light flash precedes the first Compose frame.
+        val initial = loadAppearance(applicationContext)
+        if (initial.colorMode.forcedDark) {
+            window.setBackgroundDrawable(
+                ColorDrawable(if (initial.colorMode.amoled) android.graphics.Color.BLACK else 0xFF111318.toInt()),
+            )
+        }
         setContent {
             val context = LocalContext.current.applicationContext
             var appearance by rememberSaveable(stateSaver = AppearanceSaver) {
@@ -304,8 +336,17 @@ private fun SampleApp(
     var taps by remember { mutableIntStateOf(3) }
     var message by remember { mutableStateOf("") }
     val barVisibility = rememberBottomBarVisibility()
+    val toastState = rememberToastHostState()
+    // Tab content is disposed once the switch animation ends; keep each tab's saved state anyway.
+    val tabStateHolder = rememberSaveableStateHolder()
     val liquidState = rememberGlassLiquidState()
     val liquidAvailable = isRealTimeBlurAvailable()
+    // Pages scroll behind the capsule bar, so the band kept clear of it starts at the window
+    // bottom and has to include the navigation bar; a fixed height leaves the last rows under
+    // the bar on three-button navigation.
+    val bottomInset = with(LocalDensity.current) {
+        WindowInsets.navigationBars.getBottom(this).toDp()
+    } + CapsuleBarSpace
     LaunchedEffect(tab) { barVisibility.reset() }
 
     val items = listOf(
@@ -329,7 +370,10 @@ private fun SampleApp(
                 .fillMaxSize()
                 .liquefiableBackdrop(if (frosted && liquidAvailable) liquidState else null),
         ) {
-            CompositionLocalProvider(LocalBottomContentInset provides 92.dp) {
+            CompositionLocalProvider(
+                LocalBottomContentInset provides bottomInset,
+                LocalSampleToast provides toastState,
+            ) {
                 AnimatedContent(
                     targetState = tab,
                     transitionSpec = {
@@ -346,23 +390,25 @@ private fun SampleApp(
                     },
                     label = "sampleTab",
                 ) { current ->
-                    when (current) {
-                        0 -> ComponentsTab(
-                            taps = taps,
-                            onTap = { taps++ },
-                            message = message,
-                            onOpenSheet = { showSheet = true },
-                            onOpenGuide = { showGuide = true },
-                            onResetEmpty = { taps = 3 },
-                        )
-                        1 -> SettingsTab(onOpenAppearance = { tab = 2 })
-                        3 -> TemplatesTab()
-                        else -> AppearanceTab(
-                            appearance = appearance,
-                            onAppearanceChange = onAppearanceChange,
-                            frosted = frosted,
-                            onFrostedChange = onFrostedChange,
-                        )
+                    tabStateHolder.SaveableStateProvider(current) {
+                        when (current) {
+                            0 -> ComponentsTab(
+                                taps = taps,
+                                onTap = { taps++ },
+                                message = message,
+                                onOpenSheet = { showSheet = true },
+                                onOpenGuide = { showGuide = true },
+                                onResetEmpty = { taps = 3 },
+                            )
+                            1 -> SettingsTab(onOpenAppearance = { tab = 2 })
+                            3 -> TemplatesTab()
+                            else -> AppearanceTab(
+                                appearance = appearance,
+                                onAppearanceChange = onAppearanceChange,
+                                frosted = frosted,
+                                onFrostedChange = onFrostedChange,
+                            )
+                        }
                     }
                 }
             }
@@ -381,6 +427,15 @@ private fun SampleApp(
                 liquidState = if (liquidAvailable) liquidState else null,
             )
         }
+        // One toast host for the whole app, anchored to the window rather than to a list item that
+        // scrolls away, and lifted above the floating bar and an open keyboard alike.
+        ToastHost(
+            state = toastState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+            bottomPadding = CapsuleBarSpace,
+        )
     }
 
     if (showGuide) {
@@ -442,7 +497,8 @@ private fun ComponentsTab(
     onOpenGuide: () -> Unit,
     onResetEmpty: () -> Unit,
 ) {
-    PageColumn(Modifier.fillMaxSize()) {
+    // Hosts the text fields, so the list has to stay above the keyboard.
+    PageColumn(Modifier.fillMaxSize(), imePadding = true) {
         item {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp)) {
                 TopBarTitle("UI Kit", "四套设计皮肤 · 可组合组件")
@@ -624,7 +680,7 @@ private fun DemoTile(
     val interaction = remember { MutableInteractionSource() }
     val clickModifier = if (onClick != null) {
         Modifier
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(role = Role.Button, interactionSource = interaction, indication = null, onClick = onClick)
             .stylePress(interaction, shape, style = style)
     } else {
         Modifier
@@ -745,6 +801,7 @@ private fun AppearanceTab(
     frosted: Boolean,
     onFrostedChange: (Boolean) -> Unit,
 ) {
+    val sampleToast = LocalSampleToast.current
     PageColumn(Modifier.fillMaxSize()) {
         item {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 4.dp)) {
@@ -792,7 +849,21 @@ private fun AppearanceTab(
                             KeyColorSwatch(
                                 option = option,
                                 selected = appearance.keyColor == option.argb,
-                                onClick = { onAppearanceChange(appearance.copy(keyColor = option.argb)) },
+                                onClick = {
+                                    // Wallpaper colours ignore the seed, so picking a seed also
+                                    // leaves the Monet modes; otherwise the tap would do nothing.
+                                    val mode = appearance.colorMode
+                                    val nextMode = when (mode) {
+                                        ColorMode.MONET_SYSTEM -> ColorMode.SYSTEM
+                                        ColorMode.MONET_LIGHT -> ColorMode.LIGHT
+                                        ColorMode.MONET_DARK -> ColorMode.DARK
+                                        else -> mode
+                                    }
+                                    if (mode.monet) {
+                                        sampleToast.info("已切换到主色种子配色：壁纸取色不使用主色")
+                                    }
+                                    onAppearanceChange(appearance.copy(keyColor = option.argb, colorMode = nextMode))
+                                },
                             )
                         }
                     }
@@ -1068,6 +1139,22 @@ private fun MotionShowcase() {
     }
 }
 
+/**
+ * Keeps a text field visible while the keyboard opens. Compose scrolls to a field when it gains
+ * focus, which is before the keyboard starts rising and the list above it shrinks, so a field low
+ * in the list would end up covered. [keyboardInset] is the keyboard's bottom inset in pixels.
+ */
+@Composable
+private fun Modifier.keepAboveKeyboard(keyboardInset: IntState): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        // Every animation frame of the keyboard resizes the list, so re-check after each one.
+        if (focused) snapshotFlow { keyboardInset.intValue }.collect { requester.bringIntoView() }
+    }
+    return onFocusChanged { focused = it.hasFocus }.bringIntoViewRequester(requester)
+}
+
 @Composable
 private fun P0Showcase() {
     var name by rememberSaveable { mutableStateOf("") }
@@ -1083,7 +1170,15 @@ private fun P0Showcase() {
     var stepValue by rememberSaveable { mutableIntStateOf(2) }
     var submitting by remember { mutableStateOf(false) }
     var asyncState by remember { mutableStateOf<UiState<String>>(UiState.Content("已连接 · 延迟 42 ms")) }
-    val toastState = rememberToastHostState()
+    // Provided by SampleApp: the host sits at the window root, not in this scrolling item.
+    val toastState = LocalSampleToast.current
+    // Observed here rather than at the fields: the list's imePadding() consumes the inset inside.
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val keyboardInset = remember { mutableIntStateOf(0) }
+    LaunchedEffect(keyboard, density) {
+        snapshotFlow { keyboard.getBottom(density) }.collect { keyboardInset.intValue = it }
+    }
     LaunchedEffect(submitting) {
         if (submitting) {
             kotlinx.coroutines.delay(900)
@@ -1100,16 +1195,19 @@ private fun P0Showcase() {
                 label = "名称",
                 placeholder = "输入设备名称",
                 helperText = "用于区分多台设备",
+                modifier = Modifier.keepAboveKeyboard(keyboardInset),
             )
             StyleTextField(
                 value = invalid,
                 onValueChange = { invalid = it },
                 label = "服务地址",
                 errorText = if (invalid.startsWith("http://")) "请使用 https:// 地址" else null,
+                modifier = Modifier.keepAboveKeyboard(keyboardInset),
             )
             StyleSearchField(
                 query = search,
                 onQueryChange = { search = it },
+                modifier = Modifier.keepAboveKeyboard(keyboardInset),
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_search),
@@ -1125,6 +1223,7 @@ private fun P0Showcase() {
                 label = "密码",
                 isPassword = true,
                 singleLine = true,
+                modifier = Modifier.keepAboveKeyboard(keyboardInset),
             )
             StyleTextField(
                 value = name,
@@ -1136,6 +1235,7 @@ private fun P0Showcase() {
                 showCounter = true,
                 clearable = true,
                 helperText = "最多 12 个字符",
+                modifier = Modifier.keepAboveKeyboard(keyboardInset),
             )
             StyleDropdownField(
                 options = listOf("自动", "Wi-Fi 优先", "仅移动网络"),
@@ -1241,7 +1341,8 @@ private fun P0Showcase() {
                 UiStepIndicator(
                     count = 3,
                     current = stepValue.coerceIn(0, 2),
-                    contentDescription = "步骤 $stepValue",
+                    // Matches what is drawn: the third step for any value from 2 up.
+                    contentDescription = "步骤 ${stepValue.coerceIn(0, 2) + 1} / 3",
                 )
             }
             UiLoadMoreFooter(
@@ -1299,11 +1400,6 @@ private fun P0Showcase() {
                 }
             }
         }
-        ToastHost(
-            state = toastState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            bottomPadding = 0.dp,
-        )
     }
 
     ConfirmDialog(

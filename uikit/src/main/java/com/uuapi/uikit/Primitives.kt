@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -412,19 +413,24 @@ fun Modifier.groupItem(index: Int, count: Int, color: Color): Modifier {
 
 /**
  * A page's scroll container. On a tablet a single column stretched edge to edge reads badly, so
- * the content is capped at 900dp and centred; phones keep the full width.
+ * the content is capped at 900dp and centred; phones keep the full width. With [imePadding] the
+ * list stays above the keyboard, so a focused field is scrolled into view instead of covered.
  */
 @Composable
 fun PageColumn(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
     state: LazyListState = rememberLazyListState(),
+    imePadding: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val padding = contentPadding ?: PaddingValues(bottom = 24.dp + LocalBottomContentInset.current)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.widthIn(max = 900.dp).fillMaxHeight(),
+            modifier = Modifier
+                .widthIn(max = 900.dp)
+                .fillMaxHeight()
+                .then(if (imePadding) Modifier.imePadding() else Modifier),
             state = state,
             contentPadding = padding,
             content = content,

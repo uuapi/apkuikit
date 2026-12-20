@@ -6,9 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +31,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,7 +73,8 @@ import com.uuapi.uikit.R
  * Login screen block: brand header, username/password fields, inline error, loading submit and
  * optional forgot-password action. Embed inside [UiScaffold] or a centered page container.
  * The username field defaults to an email keyboard; pass [usernameKeyboardType] for phone or
- * plain-account logins.
+ * plain-account logins. [contentPadding] is applied inside the scroll container, so it scrolls
+ * with the content; use it to keep the last rows clear of a floating bar or the keyboard.
  */
 @Composable
 fun LoginTemplate(
@@ -85,8 +95,10 @@ fun LoginTemplate(
     errorMessage: String? = null,
     enabled: Boolean = true,
     usernameKeyboardType: KeyboardType = KeyboardType.Email,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scheme = MaterialTheme.colorScheme
+    val layoutDirection = LocalLayoutDirection.current
     val resolvedTitle = title ?: stringResource(R.string.uikit_tpl_login_title)
     val resolvedSubtitle = subtitle ?: stringResource(R.string.uikit_tpl_login_subtitle)
     val resolvedUser = usernameLabel ?: stringResource(R.string.uikit_tpl_username)
@@ -94,11 +106,13 @@ fun LoginTemplate(
     val resolvedSubmit = submitLabel ?: stringResource(R.string.uikit_tpl_sign_in)
     val resolvedForgot = forgotLabel ?: stringResource(R.string.uikit_tpl_forgot)
     val canSubmit = enabled && !loading && username.isNotBlank() && password.isNotBlank()
+    val focusManager = LocalFocusManager.current
     Column(
         modifier
             .fillMaxWidth()
             .widthIn(max = 420.dp)
             .verticalScroll(rememberScrollState())
+            .applyContentPadding(contentPadding, layoutDirection)
             .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -163,7 +177,8 @@ fun LoginTemplate(
 
 /**
  * Verification-code block: code field, inline error, verify button and a resend action that
- * displays [resendRemainingSeconds] until the caller enables resending.
+ * displays [resendRemainingSeconds] until the caller enables resending. [contentPadding] behaves
+ * as in [LoginTemplate].
  */
 @Composable
 fun VerifyCodeTemplate(
@@ -182,8 +197,10 @@ fun VerifyCodeTemplate(
     errorMessage: String? = null,
     enabled: Boolean = true,
     codeLength: Int = 6,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scheme = MaterialTheme.colorScheme
+    val layoutDirection = LocalLayoutDirection.current
     val resolvedTitle = title ?: stringResource(R.string.uikit_tpl_verify_title)
     val resolvedSubtitle = subtitle ?: stringResource(R.string.uikit_tpl_verify_subtitle)
     val resolvedCode = codeLabel ?: stringResource(R.string.uikit_tpl_code)
@@ -201,6 +218,7 @@ fun VerifyCodeTemplate(
             .fillMaxWidth()
             .widthIn(max = 420.dp)
             .verticalScroll(rememberScrollState())
+            .applyContentPadding(contentPadding, layoutDirection)
             .padding(horizontal = 24.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -227,7 +245,11 @@ fun VerifyCodeTemplate(
             enabled = enabled && !loading,
             singleLine = true,
             maxLength = codeLength,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.NumberPassword,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
         )
         StyleButton(
             text = resolvedSubmit,
@@ -269,6 +291,7 @@ data class DashboardItem(val title: String, val subtitle: String? = null)
 /**
  * Dashboard block: greeting header, responsive two-column metric tiles, recent activity card
  * and a loading skeleton state. Uses [UiTokens] spacing and skin surfaces throughout.
+ * [contentPadding] is applied inside the scroll container, so it scrolls with the content.
  */
 @Composable
 fun DashboardTemplate(
@@ -280,11 +303,16 @@ fun DashboardTemplate(
     recentItems: List<DashboardItem> = emptyList(),
     onItemClick: ((Int) -> Unit)? = null,
     loading: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scheme = MaterialTheme.colorScheme
     val resolvedRecent = recentTitle ?: stringResource(R.string.uikit_tpl_recent)
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .applyContentPadding(contentPadding, LocalLayoutDirection.current)
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(UiTokens.Spacing.md),
     ) {
         Column(Modifier.padding(horizontal = UiTokens.Spacing.lg)) {
@@ -387,7 +415,8 @@ data class ListDetailEntry(
  * the selected entry or null on wide layouts with nothing selected.
  *
  * In a compact window the system back gesture returns from the detail to the list; pass [onBack]
- * to handle that yourself instead, for example to leave the screen.
+ * to handle that yourself instead, for example to leave the screen. [contentPadding] is applied
+ * inside the list's scroll container, so it scrolls with the content.
  */
 @Composable
 fun ListDetailTemplate(
@@ -401,6 +430,7 @@ fun ListDetailTemplate(
     emptyTitle: String? = null,
     emptyDescription: String? = null,
     onBack: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scheme = MaterialTheme.colorScheme
     val window = rememberWindowWidthClass()
@@ -411,6 +441,7 @@ fun ListDetailTemplate(
     val resolvedEmptyTitle = emptyTitle ?: stringResource(R.string.uikit_tpl_empty_title)
     val resolvedEmptyDesc = emptyDescription ?: stringResource(R.string.uikit_tpl_empty_desc)
     val resolvedNoSelection = stringResource(R.string.uikit_tpl_no_selection)
+    val layoutDirection = LocalLayoutDirection.current
 
     if (!twoPane && selected != null) {
         // Mirrors the on-screen back label: leaving the detail reselects nothing.
@@ -436,7 +467,12 @@ fun ListDetailTemplate(
                     description = resolvedEmptyDesc,
                 )
             } else {
-                Column(Modifier.fillMaxWidth().verticalScroll(listScrollState)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(listScrollState)
+                        .applyContentPadding(contentPadding, layoutDirection),
+                ) {
                     GroupCard {
                         entries.forEachIndexed { index, entry ->
                             val isSelected = entry.id == selectedId
@@ -540,6 +576,7 @@ fun SettingsTemplate(
     navigationIcon: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit)? = null,
     contentWindowInsets: WindowInsets = WindowInsets.safeDrawing,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scheme = MaterialTheme.colorScheme
     UiScaffold(
@@ -551,7 +588,11 @@ fun SettingsTemplate(
         contentWindowInsets = contentWindowInsets,
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = padding.calculateBottomPadding()),
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .applyContentPadding(contentPadding, LocalLayoutDirection.current)
+                .padding(bottom = padding.calculateBottomPadding()),
         ) {
             Spacer(Modifier.height(4.dp))
             sections.forEach { section ->
@@ -606,6 +647,7 @@ data class AboutLink(
 /**
  * About screen template: app avatar/name/version, description, grouped links and an open-source
  * licenses action. Pair with AboutLibraries on the host side for the licenses page.
+ * [contentPadding] is applied inside the scroll container, so it scrolls with the content.
  */
 @Composable
 fun AboutTemplate(
@@ -617,11 +659,16 @@ fun AboutTemplate(
     links: List<AboutLink> = emptyList(),
     onLicenses: (() -> Unit)? = null,
     licensesLabel: String? = null,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val scheme = MaterialTheme.colorScheme
     val resolvedLicenses = licensesLabel ?: stringResource(R.string.uikit_tpl_licenses)
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .applyContentPadding(contentPadding, LocalLayoutDirection.current)
+            .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -675,3 +722,11 @@ fun AboutTemplate(
         )
     }
 }
+
+/** Applies a [PaddingValues] using the ambient [LayoutDirection] for start/end sides. */
+private fun Modifier.applyContentPadding(values: PaddingValues, direction: LayoutDirection): Modifier = padding(
+    start = values.calculateStartPadding(direction),
+    top = values.calculateTopPadding(),
+    end = values.calculateEndPadding(direction),
+    bottom = values.calculateBottomPadding(),
+)
