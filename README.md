@@ -795,19 +795,19 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 |---|---|---|
 | 设计评审 / 视觉规范 | Impeccable、UI UX Pro Max、Taste Skill | Material 3、Carbon、Primer、Apple HIG |
 | 动效 / 微交互 | 本仓库 `com.uuapi.apkuikit.motion`、Emil Kowalski Skills、Motion Primitives、React Bits | Aceternity UI、Magic UI、Cult UI、Animate UI、Motion |
-| 控件 / 弹层 / 表单 | COUI、MIUIX、Mochi、Material 原生组件 | Radix UI、Floating UI、Sonner、shadcn/ui |
+| 控件 / 弹层 / 表单 | COUI、MIUIX、Mochi、Material 原生组件、FlexibleBottomSheet | Radix UI、Floating UI、Sonner、shadcn/ui、compose-sonner（低星） |
 | 布局 / 响应式 | `material3-adaptive`、WindowSizeClass、`FlowRow`、Lazy 网格、`graphics-shapes` | Carbon 2x Grid、Now in Android、Compose Samples |
 | 图标 | Lucide（Mochi 内置）、Phosphor、Tabler、Fluent System Icons、Material Icons | Simple Icons（品牌图标）、Icon Monks（小众 Compose 图标） |
 | 插画 / 空状态 | Open Doodles、unDraw、Storyset | — |
-| 拖拽 / 滑动 | `saket/swipe`、`Calvin-LL/Reorderable` | dnd-kit |
-| 图表 | 现有 `WaveChart`、Vico | Recharts（思路） |
-| 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase、Kover（覆盖率） | Storybook、Playwright |
+| 拖拽 / 滑动 | `saket/swipe`、`Calvin-LL/Reorderable`、compose-dnd（低星） | dnd-kit |
+| 图表 | 现有 `WaveChart`、Vico | Recharts（思路）、KoalaPlot、tehras/charts |
+| 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase、Kover（覆盖率） | Storybook、Playwright、Konsist、Compose Stability Analyzer、ComposablePreviewScanner |
 | 线框 / 原型 | Penpot、Excalidraw、diagrams.net | — |
 | 快速产出 APK（一条龙） | 见 9.10：ApkUiKit + 官方架构模板 + Hilt/Retrofit/Coil/AboutLibraries | 9.10 的补强清单与红线 |
 | 配色 / 设计 Token | Open Props、Radix Colors、Adobe Leonardo、Realtime Colors | Catppuccin、Happy Hues、Poline、Color Names、DTCG 规范 |
 | 字体 / 中文排版 | 四皮肤原生字体、LXGW WenKai、Noto CJK、Inter | google/fonts、Fontsource、Modern Font Stacks、Fontshare、fonttools |
 | 头像 / 插画素材 | DiceBear（头像）、Open Peeps、unDraw、Open Doodles | Boring Avatars、DrawKit、Blush、ManyPixels（注意各自授权） |
-| 架构 / 状态管理 | Slack Circuit、CashApp Molecule、官方 ViewModel + ApkUiState | Orbit MVI、MVIKotlin、Metro、kotlin-inject |
+| 架构 / 状态管理 | Slack Circuit、CashApp Molecule、官方 ViewModel + ApkUiState | Orbit MVI、MVIKotlin、Metro、kotlin-inject、Decompose、Voyager、FlowMVI |
 | 工程规范 / 单测工具 | Detekt、ktlint、Spotless、Turbine、MockK、Robolectric | Kotest、Gradle Versions Plugin、Dependency Analysis、Renovate |
 | 设计灵感 / 流程参考 | Mobbin、Refero、Page Flows（非开源） | Godly、Land-book、Dribbble、Figma Community、Pttrns、ScreensDesign、Collect UI、UI Goodies（X）；apkui.com 待复核 |
 
@@ -1407,6 +1407,124 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.11.0>
 | **Kover**（kotlinx-kover） · <https://github.com/Kotlin/kotlinx-kover> | ~1.6k★ · Apache-2.0 · 2026-11 | [推荐] Kotlin/Android 覆盖率工具（Gradle 插件 `org.jetbrains.kotlinx.kover` 0.9.11）；与现有 81 项单测配合做覆盖率门禁，和 JaCoCo 二选一 |
 
 > 本轮结论：新增里最值得优先落地的是 **Kover 覆盖率**、**awesome-android-ui 目录补漏**、**ScreensDesign / Pttrns 灵感源**、**Simple Icons / Squoosh / SVGO** 这几类低成本工具；ComposeCraft、toon-ui、Yaru、Icon Monks 属于小众高贴合探索项，不进默认依赖。
+
+### 9.15 第四轮扩充（2026-12-21 · X 帖文检索 + APK 全链路低星补缺）
+
+> 检索口径：本轮按「构建一个 APK 会用到的所有环节」横向扫：架构/状态/导航/DI、动效/手势/弹层/输入、图片/媒体/文本/图表、网络/存储/平台能力、测试/性能/发布、参考 App。**低星也收**：标 `[低星]`（<1k★，个别注明超低星）与 `[少更新/许可待核对]` 的项目均如实给出星数、许可和最近推送，不混进默认依赖，按需取用或只借思路。
+> X 检索说明：X 站内搜索仍需登录、直连抓取被拦截；改用公开搜索索引定位 `site:x.com` 推文（Brave / DuckDuckGo），再回查推文提到的 GitHub 仓库。A 节是带原帖链接的 X 发现；B–H 节是同一轮横向补缺（GitHub API 实测，2026-12-21）。
+
+#### A. 来自 X 帖文的发现（@handle + 原帖）
+
+| 项目 | X 原帖 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|---|
+| **FlexibleBottomSheet** · <https://github.com/skydoves/FlexibleBottomSheet> | @github_skydoves · <https://x.com/github_skydoves/status/1736260040796086777> | ~1.1k★ · Apache-2.0 · 2026-09 | [可选] Compose Multiplatform 底部弹层：分段高度、非模态、弹层展开时背后仍可交互（类似 Google Maps）；底部面板实验候选，与官方 `ModalBottomSheet` 二选一 |
+| **compose-dnd** · <https://github.com/MohamedRejeb/compose-dnd> | @MohamadRejeb · <https://x.com/MohamadRejeb/status/1740386166929793439> | 562★ · Apache-2.0 · 2026-10 | [低星] Compose Multiplatform 拖拽与放置；看板、拖拽排序、跨容器 DnD 可评估，与现有 `saket/swipe`、`Reorderable` 互补 |
+| **PageCurl** · <https://github.com/oleksandrbalan/pagecurl> | @androiddevnotes · <https://x.com/androiddevnotes/status/1700315934185898388> | 460★ · Apache-2.0 · 2024-02 | [低星/少更新] 仿真翻页卷曲效果（阅读器、引导页、故事卡片）；最后更新 2024-02，接入前先验证 Compose 版本兼容 |
+| **Jetpack-Compose-Tables** · <https://github.com/breezybreens/Jetpack-Compose-Tables> | @androiddevnotes · <https://x.com/androiddevnotes/status/1684516781510246401> | 276★ · 许可未声明 · 2024-08 | [低星/许可待核对] Compose 数据表格；同类可对比 `sproctor/compose-data-table`（224★ · Apache-2.0 · 2026-12）与 `sunny-chung/composable-table`（142★ · MIT · 2025-03），表格需求优先自研或三选一 |
+| **Compose Performance Skills** · <https://github.com/skydoves/compose-performance-skills> | @github_skydoves · <https://x.com/github_skydoves/status/2049401974052057505> | 542★ · Apache-2.0 · 2026-06 | [低星] 面向 Jetpack Compose 性能的 Agent Skills 合集（组合、重组、基准、工具链）；与 `android-testing-skills` 同系列，当评审检查表用，不是运行时库 |
+| **OpenUI** · <https://github.com/thesysdev/openui> | @iCarossio · <https://x.com/iCarossio/status/2132513863744549189> | ~24.6k★ · MIT · 2026-12 | [参考/实验] Generative UI 规范与运行时；README 提供 `com.openui:openui-compose`（Compose renderer + KSP），可把流式模型输出渲染成 dashboard/表单/图表。与静态皮肤库定位不同，先观察 |
+| **Confetti** · <https://github.com/joreilly/Confetti> | @joreilly · <https://x.com/joreilly/status/1679633610024923137> | 1.07k★ · Apache-2.0 · 2026-12 | [参考工程] KMP/CMP GraphQL 会议 App（Android / Wear / iOS / Desktop / Web）；看多端模块拆分、主题与数据层组织 |
+
+> X 上另有只附截图/文章、没有可核验公开仓库的帖文（如若干 loading animation、container transform 演示），不入库以免断链；官方动态如 Navigation 3 1.1、Compose First 声明以官方文档为准。
+
+#### B. 架构 / 状态 / 导航 / DI（新候选）
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Decompose** · <https://github.com/arkivanov/Decompose> | ~2.9k★ · Apache-2.0 · 2026-12 | [可选] Kotlin Multiplatform 生命周期感知的业务组件 + 组件化导航；适合多屏/多端共享导航与状态，和 Circuit/ViewModel 路线二选一 |
+| **Voyager** · <https://github.com/adrielcafe/voyager> | ~3.1k★ · MIT · 2026-06 | [可选] 实用的 Compose Multiplatform 导航库（Screen/Tab/Navigator）；比 Navigation 3 更轻，先评估是否满足深链与返回栈 |
+| **Compose Destinations** · <https://github.com/raamcosta/compose-destinations> | ~3.4k★ · Apache-2.0 · 2025-10 | [可选/少更新] KSP 注解生成类型安全 NavHost；无破坏性路由改造时可评估，最后更新 2025-10 |
+| **FlowMVI** · <https://github.com/respawn-llc/FlowMVI> | 964★ · Apache-2.0 · 2026-12 | [低星/可选] 面向 Kotlin 的 MVI 架构框架，强调复用与统一错误处理；与 `ApkUiState` 不冲突但别重复包装状态 |
+| **Stately** · <https://github.com/touchlab/Stately> | 648★ · Apache-2.0 · 2025-10 | [低星/可选] KMP 并发原语（原子集合、锁、线程本地）；做多线程缓存/共享状态时评估 |
+| **retained** · <https://github.com/marcellogalhardo/retained> | 328★ · Apache-2.0 · 2026-12 | [低星/观望] 比 ViewModel 更轻的实例保留库；只在确实想脱离 ViewModel 生命周期时评估，先小范围验证 |
+| **resaca** · <https://github.com/sebaslogen/resaca> | 653★ · MIT · 2026-12 | [低星/可选] 把 ViewModel/状态作用域绑定到 Composable，跨配置变更保留；适合多 backstack 页面状态隔离 |
+| **Sandwich** · <https://github.com/skydoves/sandwich> | ~1.8k★ · Apache-2.0 · 2026-12 | [可选] 轻量密封 API 响应封装（成功/失败/加载）；与 `ApkUiState` 有重叠，仅宿主需要网络响应类型时参考 |
+| **Square Workflow** · <https://github.com/square/workflow> | ~1.17k★ · Apache-2.0 · 2026-12 | [参考] 可组合状态机驱动 UI（Kotlin/Swift）；大型复杂流程或多端状态机可看其分层 |
+| **Ktorfit** · <https://github.com/Foso/Ktorfit> | ~2.1k★ · Apache-2.0 · 2026-12 | [可选] 基于 Ktor 的 KSP Retrofit 风格 HTTP 客户端生成器（KMP）；纯 Android 继续 Retrofit，跨端再评估 |
+
+#### C. 网络 / 存储 / 数据 / 平台能力
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Ktor Client/Server** · <https://github.com/ktorio/ktor> | ~14.6k★ · Apache-2.0 · 2026-12 | [可选] Kotlin 官方生态跨平台 HTTP 客户端/服务端；纯 Android 仍优先 OkHttp/Retrofit，KMP 或需要插件拦截时用 |
+| **SQLDelight** · <https://github.com/cashapp/sqldelight> | ~6.9k★ · Apache-2.0 · 2026-12 | [可选] SQL 生成类型安全 Kotlin API（KMP）；纯 Android 优先 Room，多端共享数据库时评估 |
+| **MMKV** · <https://github.com/Tencent/MMKV> | ~18.8k★ · 许可待核对（以仓库 LICENSE 为准） · 2026-12 | [慎用/可选] 微信开源的高性能 mmap 键值存储；仅在大批量/高频 KV 场景评估，普通设置继续 DataStore |
+| **kotlinx-datetime** · <https://github.com/Kotlin/kotlinx-datetime> | ~2.8k★ · Apache-2.0 · 2026-12 | [可选] KMP 日期时间库；涉及跨端时区/日历逻辑时与 Java time 对照选型 |
+| **FileKit** · <https://github.com/vinceglb/FileKit> | ~1.6k★ · MIT · 2026-12 | [可选] KMP/CMP 文件选择器与文件操作；Android 主机端 Photo Picker/SAF 已够用时不必加 |
+| **PermissionX** · <https://github.com/guolindev/PermissionX> | ~3.6k★ · Apache-2.0 · 2024-08 | [少更新/慎用] 简化运行时权限请求；最后更新 2024-08，Compose 项目优先官方 `rememberLauncherForActivityResult`，只在已有 Views 链路时用 |
+
+#### D. 图片 / 媒体 / 文本 / 图表（低星与替代方案）
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Zoomable** · <https://github.com/usuiat/Zoomable> | 761★ · Apache-2.0 · 2026-12 | [低星] Compose 双指缩放/平移/双击手势；轻量图片预览、地图式内容可评估；重载图片链路仍优先 Telephoto/Coil |
+| **Sketch** · <https://github.com/panpf/sketch> | ~2.4k★ · Apache-2.0 · 2026-10 | [可选/对比] 面向 Compose Multiplatform 与 Android View 的图片加载库（多格式/变换/缓存）；与 Coil 二选一，新项目先看 Coil 生态 |
+| **Scale** · <https://github.com/jvziyaoyao/scale> | 264★ · Apache-2.0 · 2026-12 | [低星] 带转场动画的图片查看器（Android + CMP）；可作 Telephoto 之外的轻量选择 |
+| **compose-webview-multiplatform** · <https://github.com/KevinnZou/compose-webview-multiplatform> | ~1.0k★ · Apache-2.0 · 2025-12 | [可选] CMP 跨平台 WebView 封装；仅确实需要内嵌网页时加，并注意安全与 JS 桥接边界 |
+| **compose-markdown** · <https://github.com/jeziellago/compose-markdown> | 880★ · MIT · 2026-10 | [低星] 轻量 Compose Markdown 文本渲染；更新日志/说明页够用 |
+| **Markwon** · <https://github.com/noties/Markwon> | ~3.4k★ · Apache-2.0 · 2024-04 | [少更新/参考] 成熟 Android Markdown 库（无 WebView、Views 体系）；复杂 Markdown 需求再评估，最后更新 2024-04 |
+| **TextKit** · <https://github.com/jjrodcast/TextKit> | 101★ · MIT · 2026-10 | [超低星/实验] Compose Multiplatform 富文本编辑引擎（Android/iOS/Web/Desktop）；富文本编辑器自研前先看其实现 |
+| **dotLottie Android** · <https://github.com/LottieFiles/dotlottie-android> | 158★ · MIT · 2026-11 | [低星] LottieFiles 官方 Lottie / dotLottie 播放器（Compose + Views）；只有 .lottie 包或品牌动效才需要，普通转场用 motion 自研 |
+| **KoalaPlot** · <https://github.com/KoalaPlot/koalaplot-core> | 790★ · MIT · 2026-12 | [低星] Compose Multiplatform 科学绘图/图表（折线、散点、柱状等）；复杂图表对比 Vico，轻量先用现有 `WaveChart` |
+| **tehras/charts** · <https://github.com/tehras/charts> | 777★ · Apache-2.0 · 2026-03 | [低星] 简单 Compose 图表集；作为 WaveChart 与 Vico 之间的轻量候选 |
+| **HDCharts** · <https://github.com/HDCharts/charts> | 467★ · MIT · 2026-12 | [低星] Compose Multiplatform 图表（Android/iOS/Web/Desktop）；多端一致时评估 |
+| **Charty** · <https://github.com/hi-manshu/charty> | ~1.3k★ · 许可待核对 · 2026-08 | [可选/许可核对] Compose 图表（折线/柱状/饼等，动画丰富）；外观灵感可借，生产前核对 LICENSE |
+| **AndroidChart** · <https://github.com/AppDevNext/AndroidChart> | 212★ · Apache-2.0 · 2026-12 | [超低星] 纯 Kotlin Android 图表，自带 Espresso 与截图对比测试；可借其图表验收方式 |
+
+#### E. 弹层 / 输入 / 组件 / 交互（低星与替代）
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **colorpicker-compose** · <https://github.com/skydoves/colorpicker-compose> | 764★ · Apache-2.0 · 2026-10 | [低星] 从图片取色/调色板选择（KMP）；主题/主色种子自定义页可评估 |
+| **sheets-compose-dialogs** · <https://github.com/maxkeppeler/sheets-compose-dialogs> | 923★ · Apache-2.0 · 2024-10 | [低星/少更新] 底部面板与各类 Dialog 合集；新代码优先官方 Material 3 弹层或 FlexibleBottomSheet，此项作旧项目/思路参考 |
+| **Dropdown** · <https://github.com/AndroidPoet/Dropdown> | 420★ · Apache-2.0 · 2026-12 | [低星] CMP 自定义下拉菜单（级联/动画）；与现有 `StyleDropdownField` 形态不同，可作动效参考 |
+| **compose-sonner** · <https://github.com/dokar3/compose-sonner> | 364★ · Apache-2.0 · 2026-12 | [低星] Sonner 风格 Compose Multiplatform Toast；对比现有 `ToastHost` 的队列/滑走/主题适配思路 |
+| **compose-placeholder** · <https://github.com/eygraber/compose-placeholder> | 331★ · Apache-2.0 · 2026-12 | [低星] `Modifier.placeholder` 加载占位修饰符；轻量骨架/占位，复杂骨架仍用 `SkeletonBlock` |
+| **Orbital** · <https://github.com/skydoves/Orbital> | ~1.2k★ · Apache-2.0 · 2025-10 | [参考/可选] Compose Multiplatform 动态过渡动画；可作为共享元素/界面转场的轻量候选，接入前核对当前 API 与 Compose 版本 |
+| **Android-Iconics** · <https://github.com/mikepenz/Android-Iconics> | ~5.3k★ · Apache-2.0 · 2026-12 | [可选] 用任意图标字体/矢量 SVG 作 Drawable；与现有 VectorDrawable 图标方案重叠，只在需要图标字体或大量动态着色时用 |
+
+#### F. 工程 / 测试 / 性能 / 发布 / Agent Skills
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Konsist** · <https://github.com/LemonAppDev/konsist> | ~1.8k★ · Apache-2.0 · 2026-11 | [推荐] 用单测强制 Kotlin 架构/命名/依赖规则（分层、模块边界）；与 Detekt/ktlint 互补，补架构约束缺口 |
+| **ktfmt** · <https://github.com/Kotlin/ktfmt> | ~1.4k★ · Apache-2.0 · 2026-12 | [可选] Google 风格 Kotlin 格式化器；与 ktlint/Spotless 组合或二选一，避免两套格式规则打架 |
+| **Compose Stability Analyzer** · <https://github.com/skydoves/compose-stability-analyzer> | ~1.7k★ · Apache-2.0 · 2026-11 | [推荐] IDE 内实时分析 Composable 稳定性/重组风险；配合 Compose 编译器报告定位性能问题 |
+| **ComposablePreviewScanner** · <https://github.com/sergio-sastre/ComposablePreviewScanner> | 377★ · MIT · 2026-12 | [低星] 从 `@Preview` 自动生成截图测试用例；和 Compose Preview Screenshot Testing/Roborazzi 配合减少手写 golden 列表 |
+| **Ultron** · <https://github.com/open-tool/ultron> | 313★ · Apache-2.0 · 2026-11 | [低星/可选] Android / CMP UI 测试框架；已有 Compose UI Test 足够时不叠加，复杂多端测试时评估 |
+| **Android Testing Skills** · <https://github.com/skydoves/android-testing-skills> | 361★ · Apache-2.0 · 2026-05 | [低星] Compose UI/AndroidX Test/JVM 单测/ADB 的 Agent Skills 合集；AI 辅助写测试时作检查表 |
+| **kotlin-footguns** · <https://github.com/maxrave-dev/kotlin-footguns> | ~3.5k★ · GPL-3.0 · 2026-10 | [参考/慎用] Kotlin、Compose Multiplatform 与桌面端常见踩坑手册；GPL 只作阅读参考，不复制内容进仓库 |
+| **vanniktech maven-publish** · <https://github.com/vanniktech/gradle-maven-publish-plugin> | ~1.75k★ · Apache-2.0 · 2026-12 | [可选] Gradle 发布 Android/Kotlin 库到 Maven Central 的成熟插件；当前走 JitPack 可暂不引，需正式 Central 发布时用 |
+| **action-gh-release** · <https://github.com/softprops/action-gh-release> | ~5.8k★ · MIT · 2026-12 | [工具] CI 创建 GitHub Release 并上传 APK/AAR；补全从 tag 到 Release 的自动化 |
+| **upload-google-play** · <https://github.com/r0adkll/upload-google-play> | ~1.1k★ · MIT · 2026-12 | [工具] GitHub Action 上传 AAB/APK 到 Play Console；有上架流程时用 |
+| **android-emulator-runner** · <https://github.com/ReactiveCircus/android-emulator-runner> | ~1.3k★ · Apache-2.0 · 2026-12 | [工具] CI 启动硬件加速 Android 模拟器跑 `connectedDebugAndroidTest`；云 Runner 无虚拟化时仍走真机/本地 |
+| **test-reporter** · <https://github.com/dorny/test-reporter> | ~1.2k★ · MIT · 2026-12 | [工具] 把 JUnit/XML 测试结果渲染成 PR 注释/检查；CI 可视化 81 项单测结果时用 |
+
+#### G. 参考 App（Compose / CMP 实践，含低星）
+
+| 项目 | Star / 许可 / 最近更新 | 适合看什么 |
+|---|---|---|
+| **kotlinconf-app** · <https://github.com/JetBrains/kotlinconf-app> | ~3.6k★ · Apache-2.0 · 2026-12 | 官方 KotlinConf 多端 App（CMP）；看大会日程、离线缓存、跨端导航与主题组织 |
+| **PeopleInSpace** · <https://github.com/joreilly/PeopleInSpace> | ~3.4k★ · Apache-2.0 · 2026-12 | KMP 多端示例（Android/Wear/Desktop/iOS/Web，Compose + SwiftUI）；看 Ktor/Koin 与模块共享 |
+| **Alkaa** · <https://github.com/igorescodro/alkaa> | ~1.7k★ · Apache-2.0 · 2026-12 | KMP 任务管理 App（Android/iOS/Desktop/Web）；看共享业务、Room/SQL 与 Compose 多端页面 |
+| **Twine** · <https://github.com/msasikanth/twine> | ~2.5k★ · GPL-3.0 · 2026-12 | KMP RSS 阅读器（Android/iOS/Desktop/Web）；AGPL/GPL 仅作交互与结构参考，不复制代码 |
+| **Pokedex Compose** · <https://github.com/skydoves/pokedex-compose> | ~1.1k★ · Apache-2.0 · 2026-04 | 经典现代 Android 架构示例（Compose + Hilt + Coroutines + 主题）；看页面状态与列表细节 |
+| **compose_chat** · <https://github.com/leavesczy/compose_chat> | 389★ · Apache-2.0 · 2026-12 | [低星] Jetpack Compose 聊天 App 最佳实践；看消息列表、输入栏、键盘/滚动与状态处理 |
+| **ComposeNews** · <https://github.com/Kaaveh/ComposeNews> | 380★ · Apache-2.0 · 2026-12 | [低星] 更新较勤的 Compose 实践游乐场；适合抄新库用法与页面结构 |
+| **Tv-Maniac** · <https://github.com/thomaskioko/tv-maniac> | 371★ · Apache-2.0 · 2026-12 | [低星] KMP 追剧/推荐 App；看媒体列表、筛选、多端数据层与主题 |
+
+#### H. 超低星实验清单（<100★ 或 0★，仅观察，不进默认栈）
+
+| 项目 | Star / 许可 / 最近更新 | 一句话判断 |
+|---|---|---|
+| **ComposePinInput** · <https://github.com/sharp-edge/ComposePinInput> | 18★ · Apache-2.0 · 2026-07 | Material 3 PIN 输入组件；验证码/口令场景小而全，自己写也不难，先观察 |
+| **JetPref** · <https://github.com/patrickgold/jetpref> | 30★ · 许可待核对 · 2026-11 | 带 Compose UI 的偏好设置库；许可未识别，商用前核对，可借偏好页数据模型 |
+| **ComposeShield** · <https://github.com/abdo-essam/ComposeShield> | 73★ · Apache-2.0 · 2026-12 | 保护敏感界面防截屏/录屏（FLAG_SECURE 类，KMP）；安全页、支付/密钥页可评估 |
+| **system-ui-bars-tweaker** · <https://github.com/stoyan-vuchev/system-ui-bars-tweaker> | 14★ · Apache-2.0 · 2026-12 | 调整状态栏/导航栏颜色、scrim 与明暗图标；与 edge-to-edge 皮肤适配相关，代码量小可借鉴 |
+| **Mekuri** · <https://github.com/AniCanon/mekuri> | 0★ · MIT · 2026-09 | SwiftUI + Compose 仿真翻页 Pager；实验项目，先观察，翻页需求优先 PageCurl |
+| **compose-kotlin-agent-skills** · <https://github.com/haidrrrry/compose-kotlin-agent-skills> | 73★ · MIT · 2026-07 | Compose/Kotlin 的 AI Agent Skills（强调严格 MVI）；可与官方/高星 skills 对照，不单独作为规范来源 |
+
+> 本轮结论：**值得优先评估**的是 Konsist（架构规则测试）、Compose Stability Analyzer（稳定性排查）、ComposablePreviewScanner（截图测试自动化）、Decompose/Voyager（CMP 导航备选）、FlexibleBottomSheet / compose-dnd / colorpicker-compose（组件实验），以及发布链路 action-gh-release / upload-google-play。其余低星/实验项按需抽取思路即可，避免为了“多”把依赖树撑大。
 
 ---
 
