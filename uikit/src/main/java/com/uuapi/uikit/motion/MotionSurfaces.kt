@@ -83,7 +83,7 @@ fun SpotlightCard(
         if (runMotion) glow.animateTo(target, tween(durationMillis = 220)) else glow.snapTo(target)
     }
 
-    val pointerTracker = rememberPointerTracker(
+    val pointerTracker = Modifier.rememberPointerTracker(
         onDown = {
             pointer = it
             active = true
@@ -227,7 +227,7 @@ fun MagneticBox(
         label = "magneticY",
     )
     val interaction = remember { MutableInteractionSource() }
-    val pointerTracker = rememberPointerTracker(
+    val pointerTracker = Modifier.rememberPointerTracker(
         onDown = { pointer = it },
         onMove = { pointer = it },
         onUp = { pointer = null },
@@ -292,7 +292,7 @@ fun TiltCard3D(
     }
     val density = LocalDensity.current.density
     val interaction = remember { MutableInteractionSource() }
-    val pointerTracker = rememberPointerTracker(
+    val pointerTracker = Modifier.rememberPointerTracker(
         onDown = { pointer = it },
         onMove = { pointer = it },
         onUp = { pointer = null },

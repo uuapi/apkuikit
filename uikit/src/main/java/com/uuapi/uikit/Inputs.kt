@@ -33,9 +33,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -46,9 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,7 +66,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.R
 import com.uuapi.uikit.theme.LocalAppDark
@@ -88,6 +84,36 @@ import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSlider
 
 private val FieldShape get() = RoundedCornerShape(50)
+
+/**
+ * Clips [text] to at most [limit] UTF-16 units for a `maxLength` bound. A surrogate pair that
+ * straddles the cut is dropped whole, so an emoji never leaves a lone half in the caller's state
+ * (which would render as a broken glyph and corrupt on UTF-8 encoding).
+ */
+internal fun clipToMaxLength(text: String, limit: Int): String {
+    if (text.length <= limit) return text
+    var end = limit.coerceAtLeast(0)
+    if (end in 1 until text.length && text[end - 1].isHighSurrogate() && text[end].isLowSurrogate()) end--
+    return text.substring(0, end)
+}
+
+/**
+ * Normalises a slider's [valueRange] and [value] for every skin: a reversed range is swapped
+ * instead of throwing from `coerceIn`, non-finite bounds fall back to 0..1 and a non-finite
+ * value lands on the range start.
+ */
+internal fun safeSliderArgs(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+): Pair<ClosedFloatingPointRange<Float>, Float> {
+    val range = if (valueRange.start.isFinite() && valueRange.endInclusive.isFinite()) {
+        minOf(valueRange.start, valueRange.endInclusive)..maxOf(valueRange.start, valueRange.endInclusive)
+    } else {
+        0f..1f
+    }
+    val clamped = if (value.isFinite()) value.coerceIn(range.start, range.endInclusive) else range.start
+    return range to clamped
+}
 
 /**
  * Material 3 fallback implementation of [StyleTextField]. Kept internal so the public
@@ -131,15 +157,17 @@ internal fun MaterialStyleTextField(
     }
     val limit = maxLength?.takeIf { it > 0 }
     val handleChange: (String) -> Unit = { next ->
-        if (limit == null || next.length <= limit) onValueChange(next) else onValueChange(next.take(limit))
+        onValueChange(if (limit == null || next.length <= limit) next else clipToMaxLength(next, limit))
     }
     val clearDescription = clearContentDescription ?: stringResource(R.string.uikit_action_clear)
+    // A read-only field cannot be edited, so it must not be clearable either.
+    val showClear = clearable && !readOnly && value.isNotEmpty()
     val hasSupporting = errorText != null || helperText != null || (showCounter && limit != null)
-    val effectiveTrailing: (@Composable () -> Unit)? = if (trailingIcon != null || (clearable && value.isNotEmpty())) {
+    val effectiveTrailing: (@Composable () -> Unit)? = if (trailingIcon != null || showClear) {
         {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 trailingIcon?.invoke()
-                if (clearable && value.isNotEmpty()) {
+                if (showClear) {
                     FieldClearButton(
                         description = clearDescription,
                         enabled = enabled,
@@ -484,8 +512,10 @@ private fun Modifier.graphicsLayerScale(scale: Float): Modifier =
     this.then(Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
 
 /**
- * Segmented control with a spring indicator sliding between equal-width segments. Works for
- * 2–5 short labels such as "全部 / 推送 / 连接 / 断线".
+ * Segmented control. COUI and Mochi use their native controls; MIUIX does too while enabled,
+ * because its TabRow has no disabled state. Everything else (Material, and MIUIX when
+ * disabled) draws the shared implementation below: a spring indicator sliding between
+ * equal-width segments. Works for 2–5 short labels such as "全部 / 推送 / 连接 / 断线".
  */
 @Composable
 fun SegmentedTabs(
@@ -497,7 +527,8 @@ fun SegmentedTabs(
 ) {
     if (options.isEmpty()) return
     val selected = selectedIndex.coerceIn(0, options.lastIndex)
-    when (LocalUiStyle.current) {
+    val style = LocalUiStyle.current
+    when (style) {
         UiStyle.COUI -> {
             CouiSegmentedControl(
                 modifier = modifier.fillMaxWidth(),
@@ -508,12 +539,12 @@ fun SegmentedTabs(
             )
             return
         }
-        UiStyle.MIUIX -> {
+        UiStyle.MIUIX -> if (enabled) {
             MiuixTabRow(
                 tabs = options,
                 selectedTabIndex = selected,
-                onTabSelected = { if (enabled) onSelect(it) },
-                modifier = modifier.alpha(if (enabled) 1f else 0.5f),
+                onTabSelected = onSelect,
+                modifier = modifier,
             )
             return
         }
@@ -521,7 +552,7 @@ fun SegmentedTabs(
             MochiSegmentedControl(
                 selectedIndex = selected,
                 onSelect = onSelect,
-                items = options.toImmutableList(),
+                items = remember(options) { options.toImmutableList() },
                 modifier = modifier.fillMaxWidth(),
                 enabled = enabled,
             )
@@ -530,28 +561,22 @@ fun SegmentedTabs(
         UiStyle.MATERIAL -> Unit
     }
     val scheme = MaterialTheme.colorScheme
-    val style = LocalUiStyle.current
-    val containerShape = when (style) {
-        UiStyle.COUI -> RoundedCornerShape(50)
-        UiStyle.MIUIX -> RoundedCornerShape(14.dp)
-        UiStyle.MOCHI -> RoundedCornerShape(14.dp)
-        UiStyle.MATERIAL -> RoundedCornerShape(50)
-    }
-    val indicatorShape = when (style) {
-        UiStyle.MIUIX -> RoundedCornerShape(10.dp)
-        UiStyle.MOCHI -> RoundedCornerShape(10.dp)
-        else -> RoundedCornerShape(50)
-    }
+    val pill = RoundedCornerShape(50)
+    val containerShape = if (style == UiStyle.MIUIX) RoundedCornerShape(14.dp) else pill
+    val indicatorShape = if (style == UiStyle.MIUIX) RoundedCornerShape(10.dp) else pill
     val safeSelected = selected
+    val motion = motionEnabled()
     val animatedFraction by animateFloatAsState(
         targetValue = safeSelected.toFloat(),
-        animationSpec = if (motionEnabled()) {
+        animationSpec = if (motion) {
             spring(dampingRatio = 0.78f, stiffness = 420f)
         } else {
             tween(0)
         },
         label = "segmentedIndicator",
     )
+    // One motion lookup for every segment instead of one inside the loop.
+    val textDuration = motionDuration(180)
     val pad = 4.dp
     BoxWithConstraints(
         modifier = modifier
@@ -599,7 +624,7 @@ fun SegmentedTabs(
                             enabled -> scheme.onSurfaceVariant
                             else -> scheme.onSurface.copy(alpha = 0.38f)
                         },
-                        animationSpec = tween(motionDuration(180)),
+                        animationSpec = tween(textDuration),
                         label = "segmentText",
                     )
                     UiKitText(
@@ -618,7 +643,10 @@ fun SegmentedTabs(
     }
 }
 
-/** Skin-aware slider with optional value label helper left to the caller. */
+/**
+ * Skin-aware slider with optional value label helper left to the caller. A reversed or
+ * non-finite [valueRange] is normalised (see [safeSliderArgs]) instead of crashing.
+ */
 @Composable
 fun StyleSlider(
     value: Float,
@@ -631,7 +659,7 @@ fun StyleSlider(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = LocalAppDark.current
-    val clamped = value.coerceIn(valueRange.start, valueRange.endInclusive)
+    val (safeRange, clamped) = safeSliderArgs(value, valueRange)
     val safeSteps = steps.coerceAtLeast(0)
     when (LocalUiStyle.current) {
         UiStyle.COUI -> CouiSlider(
@@ -639,7 +667,7 @@ fun StyleSlider(
             value = clamped,
             onValueChange = onValueChange,
             dark = dark,
-            valueRange = valueRange,
+            valueRange = safeRange,
             steps = safeSteps,
             enabled = enabled,
             onValueChangeFinished = { onValueChangeFinished?.invoke() },
@@ -649,7 +677,7 @@ fun StyleSlider(
             onValueChange = onValueChange,
             modifier = modifier.fillMaxWidth(),
             enabled = enabled,
-            valueRange = valueRange,
+            valueRange = safeRange,
             steps = safeSteps,
             onValueChangeFinished = onValueChangeFinished,
         )
@@ -658,7 +686,7 @@ fun StyleSlider(
             onValueChange = onValueChange,
             modifier = modifier.fillMaxWidth(),
             enabled = enabled,
-            valueRange = valueRange,
+            valueRange = safeRange,
             steps = safeSteps,
             onValueChangeFinished = onValueChangeFinished,
         )
@@ -667,7 +695,7 @@ fun StyleSlider(
             onValueChange = onValueChange,
             modifier = modifier.fillMaxWidth(),
             enabled = enabled,
-            valueRange = valueRange,
+            valueRange = safeRange,
             steps = safeSteps,
             onValueChangeFinished = onValueChangeFinished,
             colors = SliderDefaults.colors(
@@ -715,12 +743,3 @@ fun StyleSliderRow(
         )
     }
 }
-
-@Suppress("unused")
-private val FieldCorner: Dp = 16.dp
-
-@Suppress("unused")
-private fun Modifier.fieldBorder(color: Color, shape: Shape): Modifier = border(1.dp, color, shape)
-
-@Suppress("unused")
-private val fieldCenter = Offset.Zero

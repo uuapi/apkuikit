@@ -67,6 +67,11 @@ import ui.feice.mochi.list.MochiListRow
 /**
  * Dropdown settings row: title and explanatory summary on the leading side, current
  * value in primary on the trailing side, tap opens a menu anchored at that trailing value.
+ * [leadingSize] is honoured on every skin: rows without a leading-size slot centre the leading
+ * content in a box of that size.
+ *
+ * @throws IllegalArgumentException if [options] is empty or [selectedIndex] is out of range.
+ * Unlike [StyleDropdownField], which clamps silently, this row treats both as caller bugs.
  */
 @Composable
 fun FolkDropdownRow(
@@ -85,6 +90,9 @@ fun FolkDropdownRow(
     var expanded by remember { mutableStateOf(false) }
     val style = LocalUiStyle.current
     val leadingSlot: (@Composable () -> Unit)? = leading ?: icon?.let { { StyleRowIcon(it) } }
+    val sizedLeading: (@Composable () -> Unit)? = leadingSlot?.let { slot ->
+        { Box(Modifier.size(leadingSize), contentAlignment = Alignment.Center) { slot() } }
+    }
     if (style == UiStyle.MIUIX) {
         val interaction = remember { MutableInteractionSource() }
         val haptics = LocalHapticFeedback.current
@@ -105,7 +113,7 @@ fun FolkDropdownRow(
             modifier = modifier,
             title = title,
             summary = summary,
-            startAction = leadingSlot,
+            startAction = sizedLeading,
             interactionSource = interaction,
             onClick = {
                 val opening = !expanded
@@ -177,7 +185,7 @@ fun FolkDropdownRow(
             title = title,
             modifier = modifier,
             subtitle = summary,
-            leading = leadingSlot,
+            leading = sizedLeading,
             leadingStyle = MochiListLeadingStyle.Tile,
             trailing = {
                 MochiDropdown(

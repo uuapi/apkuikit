@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Platform theme for the cold-start window only; Compose paints the real UI. The night
+      variant lives in values-night/ so dark-mode launches do not flash a white window first.
+    -->
+    <style name="Theme.UiKitSample" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

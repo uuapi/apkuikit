@@ -38,7 +38,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -534,8 +534,9 @@ fun StyleIcon(
             modifier = modifier,
         )
         UiStyle.MOCHI -> {
-            val context = LocalContext.current
-            val resourceName = runCatching { context.resources.getResourceEntryName(icon) }.getOrDefault("")
+            // LocalResources (not LocalContext.resources) so a configuration change re-resolves.
+            val resources = LocalResources.current
+            val resourceName = runCatching { resources.getResourceEntryName(icon) }.getOrDefault("")
             val key = mochiIconKey(resourceName)
             MochiIcon(
                 key = key,
@@ -561,10 +562,17 @@ fun StyleIcon(
     }
 }
 
-/** Leading/trailing row icon per skin. */
+/**
+ * Leading/trailing row icon per skin. Defaults to 24dp; a caller's [modifier] wins when it also
+ * sets a size, because outer size modifiers constrain the inner default.
+ */
 @Composable
-fun StyleRowIcon(icon: Int, tint: Color = Color.Unspecified, modifier: Modifier = Modifier.size(24.dp)) {
-    StyleIcon(icon = icon, contentDescription = null, tint = tint, modifier = modifier)
+fun StyleRowIcon(
+    icon: Int,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.Unspecified,
+) {
+    StyleIcon(icon = icon, contentDescription = null, tint = tint, modifier = modifier.size(24.dp))
 }
 
 

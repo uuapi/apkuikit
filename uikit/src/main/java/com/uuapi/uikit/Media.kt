@@ -15,8 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -64,27 +64,28 @@ fun UiAvatar(
     } else {
         Modifier
     }
-    val shape = if (LocalUiStyle.current == com.uuapi.uikit.theme.UiStyle.MATERIAL) CircleShape else CircleShape
+    val shape = CircleShape
     Box(
         modifier
             .size(size)
             .clip(shape)
             .background(pair.first)
             .then(clickModifier)
-            .semantics(mergeDescendants = true) {
-                if (onClick != null) contentDescription = name
-            },
+            // TalkBack announces the person's name on every avatar, clickable or not.
+            .semantics(mergeDescendants = true) { contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         if (image != null) {
             image(Modifier.fillMaxSize())
         } else {
+            // The initials are a visual stand-in for [name]; keep them out of the semantics tree.
             UiKitText(
                 text = avatarInitials(name),
                 role = UiTextRole.ActionLabel,
                 color = pair.second,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics { },
             )
         }
     }
@@ -161,6 +162,3 @@ fun UiImagePlaceholder(
         )
     }
 }
-
-@Suppress("unused")
-private val AvatarUnused: Color = Color.Unspecified

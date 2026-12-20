@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -40,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -277,8 +277,10 @@ fun StyleStepper(
             role = UiTextRole.ActionLabel,
             color = if (enabled) scheme.onSurface else scheme.onSurface.copy(alpha = 0.38f),
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.width(52.dp),
+            // Grow with the value so long numbers or large font scales are not clipped.
+            modifier = Modifier.widthIn(min = 52.dp).padding(horizontal = 6.dp),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         StepperButton(

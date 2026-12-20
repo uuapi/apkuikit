@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -18,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -40,7 +38,12 @@ import ui.feice.mochi.basic.MochiTextField
 /**
  * Skin-aware text field. Dispatches to the real native COUI / Miuix / Mochi input controls where
  * they support the requested features, and falls back to the shared Material 3 implementation for
- * combinations the native control lacks (for example Miuix line prefix/suffix or Mochi read-only).
+ * combinations the native control lacks: COUI with a [focusRequester]; Miuix with a prefix/suffix
+ * or with both a label and a placeholder (its label doubles as the placeholder); Mochi with a
+ * prefix/suffix, a focus requester, a read-only state or `minLines > 1`.
+ *
+ * A read-only field is never clearable. With [onClear] or [clearContentDescription] set, Mochi's
+ * built-in clear button gives way to the shared one so both apply on every skin.
  */
 @Composable
 fun StyleTextField(
@@ -74,8 +77,8 @@ fun StyleTextField(
     val useMaterialFallback = when (style) {
         UiStyle.MATERIAL -> true
         UiStyle.COUI -> focusRequester != null
-        UiStyle.MIUIX -> prefix != null || suffix != null
-        UiStyle.MOCHI -> prefix != null || suffix != null || focusRequester != null || readOnly
+        UiStyle.MIUIX -> prefix != null || suffix != null || (label != null && placeholder != null)
+        UiStyle.MOCHI -> prefix != null || suffix != null || focusRequester != null || readOnly || minLines > 1
     }
     if (useMaterialFallback) {
         MaterialStyleTextField(
@@ -134,6 +137,7 @@ fun StyleTextField(
             enabled = enabled, singleLine = singleLine, minLines = minLines, isPassword = isPassword,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape,
             maxLength = maxLength, showCounter = showCounter, clearable = clearable,
+            onClear = onClear, clearContentDescription = clearContentDescription,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
         )
         UiStyle.MATERIAL -> Unit
@@ -201,18 +205,20 @@ private fun CouiNativeTextField(
     val options = if (isPassword) keyboardOptions.copy(keyboardType = KeyboardType.Password) else keyboardOptions
     val limit = maxLength?.takeIf { it > 0 }
     val handleChange: (String) -> Unit = { next ->
-        if (limit == null || next.length <= limit) onValueChange(next) else onValueChange(next.take(limit))
+        onValueChange(if (limit == null || next.length <= limit) next else clipToMaxLength(next, limit))
     }
     val clearDescription = clearContentDescription ?: stringResource(R.string.uikit_action_clear)
+    // A read-only field cannot be edited, so it must not be clearable either.
+    val showClear = clearable && !readOnly && value.isNotEmpty()
     val hasSupporting = errorText != null || helperText != null || (showCounter && limit != null)
-    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || suffix != null || (clearable && value.isNotEmpty())) {
+    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || suffix != null || showClear) {
         {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (suffix != null) {
                     Text(suffix, style = skinCaptionTextStyle(), color = scheme.onSurfaceVariant)
                 }
                 trailingIcon?.invoke()
-                if (clearable && value.isNotEmpty()) {
+                if (showClear) {
                     FieldClearButton(
                         description = clearDescription,
                         enabled = enabled,
@@ -296,15 +302,16 @@ private fun MiuixNativeTextField(
     val options = if (isPassword) keyboardOptions.copy(keyboardType = KeyboardType.Password) else keyboardOptions
     val limit = maxLength?.takeIf { it > 0 }
     val handleChange: (String) -> Unit = { next ->
-        if (limit == null || next.length <= limit) onValueChange(next) else onValueChange(next.take(limit))
+        onValueChange(if (limit == null || next.length <= limit) next else clipToMaxLength(next, limit))
     }
     val clearDescription = clearContentDescription ?: stringResource(R.string.uikit_action_clear)
+    val showClear = clearable && !readOnly && value.isNotEmpty()
     val hasSupporting = errorText != null || helperText != null || (showCounter && limit != null)
-    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || (clearable && value.isNotEmpty())) {
+    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || showClear) {
         {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 trailingIcon?.invoke()
-                if (clearable && value.isNotEmpty()) {
+                if (showClear) {
                     FieldClearButton(
                         description = clearDescription,
                         enabled = enabled,
@@ -373,6 +380,8 @@ private fun MochiNativeTextField(
     maxLength: Int?,
     showCounter: Boolean,
     clearable: Boolean,
+    onClear: (() -> Unit)?,
+    clearContentDescription: String?,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
 ) {
@@ -380,7 +389,27 @@ private fun MochiNativeTextField(
     val options = if (isPassword) keyboardOptions.copy(keyboardType = KeyboardType.Password) else keyboardOptions
     val limit = maxLength?.takeIf { it > 0 }
     val handleChange: (String) -> Unit = { next ->
-        if (limit == null || next.length <= limit) onValueChange(next) else onValueChange(next.take(limit))
+        onValueChange(if (limit == null || next.length <= limit) next else clipToMaxLength(next, limit))
+    }
+    // Mochi's built-in clear button cannot report a custom callback or description, so a caller
+    // supplying either gets the shared FieldClearButton, exactly like the other skins.
+    val customClear = onClear != null || clearContentDescription != null
+    val clearDescription = clearContentDescription ?: stringResource(R.string.uikit_action_clear)
+    val trailing: (@Composable () -> Unit)? = if (trailingIcon != null || (customClear && clearable && value.isNotEmpty())) {
+        {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                trailingIcon?.invoke()
+                if (customClear && clearable && value.isNotEmpty()) {
+                    FieldClearButton(
+                        description = clearDescription,
+                        enabled = enabled,
+                        onClick = { if (onClear != null) onClear() else onValueChange("") },
+                    )
+                }
+            }
+        }
+    } else {
+        null
     }
     Column(modifier.fillMaxWidth()) {
         if (!label.isNullOrEmpty()) {
@@ -405,16 +434,13 @@ private fun MochiNativeTextField(
             error = errorText,
             supportingText = if (errorText == null) helperText else null,
             maxLength = if (showCounter) limit else null,
-            clearButton = clearable,
+            clearButton = clearable && !customClear,
             keyboardOptions = options,
             keyboardActions = keyboardActions,
             shape = shape ?: styleShapeLg(UiStyle.MOCHI),
             textStyle = skinInputTextStyle().copy(color = scheme.onSurface),
             leading = leadingIcon,
-            trailing = trailingIcon,
+            trailing = trailing,
         )
     }
 }
-
-@Suppress("unused")
-private val NativeFieldSpacer: Modifier = Modifier.width(1.dp)

@@ -2,6 +2,7 @@ package com.uuapi.uikit
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.fletchmckee.liquid.LiquidState
+import com.uuapi.uikit.motionEnabled
 import com.uuapi.uikit.theme.folkPressScale
 import kotlin.math.roundToInt
 
@@ -61,7 +63,9 @@ data class FloatingNavItem(
 /**
  * A floating navigation capsule: a clean opaque 72dp pill by default, or a frosted glass
  * panel once [frosted] is true (pass a Liquid state to enable real-time blur on Android 13+).
- * A sliding secondaryContainer indicator tracks the selected destination.
+ * A sliding secondaryContainer indicator tracks the selected destination. An out-of-range
+ * [selectedIndex] is clamped instead of throwing, and every animation is skipped when the global
+ * motion switch is off.
  */
 @Composable
 fun FloatingCapsuleBar(
@@ -73,7 +77,6 @@ fun FloatingCapsuleBar(
     liquidState: LiquidState? = null,
 ) {
     if (items.isEmpty()) return
-    require(selectedIndex in items.indices) { "selectedIndex must be within items.indices" }
     val itemSize = 56.dp
     val itemSpacing = 4.dp
     val containerPadding = 7.dp
@@ -82,14 +85,23 @@ fun FloatingCapsuleBar(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val direction = if (rtl) -1f else 1f
     val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
+    val motion = motionEnabled()
     val animatedIndex by animateFloatAsState(
         targetValue = safeIndex.toFloat(),
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        animationSpec = if (motion) {
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+        } else {
+            snap()
+        },
         label = "floatingBarIndex",
     )
     val indicatorScale by animateFloatAsState(
         targetValue = if (frosted) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        animationSpec = if (motion) {
+            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+        } else {
+            snap()
+        },
         label = "floatingBarScale",
     )
     val contentWidth = itemSize * items.size + itemSpacing * (items.size - 1) + containerPadding * 2
@@ -112,12 +124,12 @@ fun FloatingCapsuleBar(
             val containerPaddingPx = with(density) { containerPadding.toPx() }
             // On narrow screens with many destinations the capsule keeps 56dp touch targets and
             // scrolls horizontally; keep the selected destination visible as it changes.
-            LaunchedEffect(safeIndex, scrollable, viewportPx, contentWidthPx) {
+            LaunchedEffect(safeIndex, scrollable, viewportPx, contentWidthPx, motion) {
                 if (scrollable) {
                     val maxScroll = (contentWidthPx - viewportPx).coerceAtLeast(0f).toInt()
                     val itemStart = containerPaddingPx + itemStepPx * safeIndex
                     val target = (itemStart - (viewportPx - itemSizePx) / 2f).toInt().coerceIn(0, maxScroll)
-                    scrollState.animateScrollTo(target)
+                    if (motion) scrollState.animateScrollTo(target) else scrollState.scrollTo(target)
                 } else if (scrollState.value != 0) {
                     scrollState.scrollTo(0)
                 }

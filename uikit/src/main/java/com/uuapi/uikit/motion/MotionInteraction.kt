@@ -14,7 +14,7 @@ import androidx.compose.ui.input.pointer.pointerInput
  * clickable children keep working. Used by spotlight, magnetic and tilt effects.
  */
 @Composable
-internal fun rememberPointerTracker(
+internal fun Modifier.rememberPointerTracker(
     onDown: (Offset) -> Unit = {},
     onMove: (Offset) -> Unit = {},
     onUp: () -> Unit = {},
@@ -22,7 +22,7 @@ internal fun rememberPointerTracker(
     val down by rememberUpdatedState(onDown)
     val move by rememberUpdatedState(onMove)
     val up by rememberUpdatedState(onUp)
-    return Modifier.pointerInput(Unit) {
+    return this.pointerInput(Unit) {
         awaitEachGesture {
             val first = awaitFirstDown(requireUnconsumed = false)
             down(first.position)

@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.uuapi.uikit.SegmentedTabs
 import com.uuapi.uikit.UiKitText
@@ -35,8 +36,19 @@ import com.uuapi.uikit.templates.VerifyCodeTemplate
 
 private val TEMPLATE_TABS = listOf("登录", "验证码", "仪表盘", "列表详情", "设置", "关于")
 
+/** Version shown by the sample's About / Settings templates, read from the installed package. */
+@Composable
+private fun rememberAppVersionName(): String {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: ""
+    }
+}
+
 @Composable
 fun TemplatesTab() {
+    val appVersion = rememberAppVersionName()
     var selected by rememberSaveable { mutableIntStateOf(0) }
     var username by rememberSaveable { mutableStateOf("dev@example.com") }
     var password by rememberSaveable { mutableStateOf("secret") }
@@ -143,7 +155,7 @@ fun TemplatesTab() {
                                     title = "关于",
                                     summary = "版本与开源许可",
                                     icon = R.drawable.ic_report,
-                                    trailingText = "0.9.0",
+                                    trailingText = appVersion,
                                 ),
                             ),
                         ),
@@ -156,7 +168,7 @@ fun TemplatesTab() {
                 )
                 else -> AboutTemplate(
                     appName = "UiKit Sample",
-                    version = "0.9.0",
+                    version = appVersion,
                     description = "四套真实皮肤的 Jetpack Compose 组件库示例，包含动效、P0 输入反馈与页面模板。",
                     links = listOf(
                         AboutLink("项目主页", "GitHub 仓库", R.drawable.ic_open_in_new) {},

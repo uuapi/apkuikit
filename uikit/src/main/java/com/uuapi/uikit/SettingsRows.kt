@@ -61,7 +61,9 @@ fun SettingsActionRow(
             subtitle = summary,
             leading = { StyleRowIcon(icon) },
             leadingStyle = MochiListLeadingStyle.Tile,
-            chevron = trailingIcon != null,
+            // Draw the caller's icon; a chevron, an "open" glyph and so on are all meaningful,
+            // so Mochi's built-in chevron must not replace whatever was passed in.
+            trailing = trailingIcon?.let { { StyleRowIcon(it) } },
             onClick = onClick,
             enabled = enabled,
         )

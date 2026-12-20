@@ -1,6 +1,8 @@
 package com.uuapi.uikit
 
 import android.animation.ValueAnimator
+import android.content.ContentResolver
+import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
@@ -10,7 +12,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -30,6 +31,69 @@ private fun readSystemMotionEnabled(context: android.content.Context): Boolean {
 }
 
 /**
+ * Process-wide observer of the system animator setting. Every call site of
+ * [rememberSystemMotionEnabled] shares it, so a screen with dozens of animated components
+ * registers one ContentObserver and makes one binder read instead of one per component.
+ * Main-thread only: composition, effects and the observer callback all run there.
+ */
+private object SystemMotionObserver {
+    val enabled = mutableStateOf(true)
+    private var clients = 0
+    private var fresh = false
+    private var resolver: ContentResolver? = null
+    private var observer: ContentObserver? = null
+
+    /** Current value, reading the setting synchronously when no live observer guarantees it. */
+    fun current(context: Context): Boolean {
+        if (!fresh) {
+            enabled.value = readSystemMotionEnabled(context)
+            fresh = true
+        }
+        return enabled.value
+    }
+
+    fun start(context: Context) {
+        if (clients == 0) {
+            // The setting may have changed while nobody was observing it.
+            enabled.value = readSystemMotionEnabled(context)
+            fresh = true
+            val created = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    enabled.value = readSystemMotionEnabled(context)
+                }
+            }
+            val registered = runCatching {
+                context.contentResolver.registerContentObserver(
+                    Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                    false,
+                    created,
+                )
+                true
+            }.getOrDefault(false)
+            observer = if (registered) created else null
+            resolver = context.contentResolver
+        }
+        clients++
+    }
+
+    fun stop() {
+        clients--
+        if (clients <= 0) {
+            clients = 0
+            // Without an observer the cached value can go stale, so the next reader re-reads.
+            fresh = false
+            val registered = observer
+            val registeredWith = resolver
+            if (registered != null && registeredWith != null) {
+                runCatching { registeredWith.unregisterContentObserver(registered) }
+            }
+            observer = null
+            resolver = null
+        }
+    }
+}
+
+/**
  * Reads whether system animator duration scale is non-zero and keeps observing changes, so
  * toggling "Remove animations" in system settings updates the UI without recreating it.
  * Preview always assumes enabled.
@@ -37,29 +101,12 @@ private fun readSystemMotionEnabled(context: android.content.Context): Boolean {
 @Composable
 fun rememberSystemMotionEnabled(): Boolean {
     if (LocalInspectionMode.current) return true
-    val context = LocalContext.current
-    var enabled by remember(context) { mutableStateOf(readSystemMotionEnabled(context)) }
-    DisposableEffect(context) {
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                enabled = readSystemMotionEnabled(context)
-            }
-        }
-        val registered = runCatching {
-            context.contentResolver.registerContentObserver(
-                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
-                false,
-                observer,
-            )
-            true
-        }.getOrDefault(false)
-        onDispose {
-            if (registered) {
-                runCatching { context.contentResolver.unregisterContentObserver(observer) }
-            }
-        }
+    val context = LocalContext.current.applicationContext
+    DisposableEffect(Unit) {
+        SystemMotionObserver.start(context)
+        onDispose { SystemMotionObserver.stop() }
     }
-    return enabled
+    return SystemMotionObserver.current(context)
 }
 
 /** True when animations should run, combining the system setting with a local override. */

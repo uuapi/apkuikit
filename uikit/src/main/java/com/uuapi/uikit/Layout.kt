@@ -80,10 +80,12 @@ enum class WindowWidthClass(val key: String, val minWidthDp: Int) {
 }
 
 /** Current window width bucket from the activity configuration. */
+@Suppress("ConfigurationScreenWidthHeight") // deliberate first-frame fallback, see below
 @Composable
 fun rememberWindowWidthClass(): WindowWidthClass {
     // WindowInfo.containerSize reflects the actual window (multi-window, free-form, foldables)
     // and avoids Configuration.screenWidthDp's inset inconsistencies on newer target SDKs.
+    // screenWidthDp is only read before the first layout pass, when containerSize is still 0x0.
     val density = LocalDensity.current
     val containerWidthPx = LocalWindowInfo.current.containerSize.width
     val widthDp = if (containerWidthPx > 0) {
