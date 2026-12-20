@@ -1,5 +1,6 @@
 package com.uuapi.uikit.templates
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,8 @@ import com.uuapi.uikit.R
 /**
  * Login screen block: brand header, username/password fields, inline error, loading submit and
  * optional forgot-password action. Embed inside [UiScaffold] or a centered page container.
+ * The username field defaults to an email keyboard; pass [usernameKeyboardType] for phone or
+ * plain-account logins.
  */
 @Composable
 fun LoginTemplate(
@@ -81,6 +84,7 @@ fun LoginTemplate(
     loading: Boolean = false,
     errorMessage: String? = null,
     enabled: Boolean = true,
+    usernameKeyboardType: KeyboardType = KeyboardType.Email,
 ) {
     val scheme = MaterialTheme.colorScheme
     val resolvedTitle = title ?: stringResource(R.string.uikit_tpl_login_title)
@@ -120,7 +124,7 @@ fun LoginTemplate(
             label = resolvedUser,
             enabled = enabled && !loading,
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            keyboardOptions = KeyboardOptions(keyboardType = usernameKeyboardType),
         )
         StyleTextField(
             value = password,
@@ -381,6 +385,9 @@ data class ListDetailEntry(
  * Adaptive list/detail template. Expanded windows show the list and detail side by side; compact
  * windows navigate between list and detail using [selectedId]/[onSelect]. The detail slot receives
  * the selected entry or null on wide layouts with nothing selected.
+ *
+ * In a compact window the system back gesture returns from the detail to the list; pass [onBack]
+ * to handle that yourself instead, for example to leave the screen.
  */
 @Composable
 fun ListDetailTemplate(
@@ -393,6 +400,7 @@ fun ListDetailTemplate(
     backLabel: String? = null,
     emptyTitle: String? = null,
     emptyDescription: String? = null,
+    onBack: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val window = rememberWindowWidthClass()
@@ -403,6 +411,15 @@ fun ListDetailTemplate(
     val resolvedEmptyTitle = emptyTitle ?: stringResource(R.string.uikit_tpl_empty_title)
     val resolvedEmptyDesc = emptyDescription ?: stringResource(R.string.uikit_tpl_empty_desc)
     val resolvedNoSelection = stringResource(R.string.uikit_tpl_no_selection)
+
+    if (!twoPane && selected != null) {
+        // Mirrors the on-screen back label: leaving the detail reselects nothing.
+        BackHandler { if (onBack != null) onBack() else onSelect(null) }
+    }
+
+    // Owned by the template rather than the list branch, so the list keeps its scroll position
+    // when a compact window swaps it for the detail pane and back (or the window grows to two panes).
+    val listScrollState = rememberScrollState()
 
     val listPane = @Composable {
         Column(Modifier.fillMaxSize()) {
@@ -419,7 +436,7 @@ fun ListDetailTemplate(
                     description = resolvedEmptyDesc,
                 )
             } else {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxWidth().verticalScroll(listScrollState)) {
                     GroupCard {
                         entries.forEachIndexed { index, entry ->
                             val isSelected = entry.id == selectedId

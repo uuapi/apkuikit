@@ -15,18 +15,22 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -34,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -100,6 +105,12 @@ fun rememberWindowWidthClass(): WindowWidthClass {
  * Shared page shell: optional navigation icon, title/subtitle header, actions, centred content
  * capped at [maxContentWidth], safe-drawing insets applied once and an optional floating
  * [bottomBar] aligned to the bottom. Content owns its scrolling and bottom content inset.
+ *
+ * The [PaddingValues] handed to [content] include the bottom part of [contentWindowInsets]; it is
+ * resolved lazily, so an animating keyboard or navigation bar recomposes only the callers that
+ * read it, never the scaffold. With [imePadding] the whole scaffold is lifted above the keyboard
+ * and the content inset excludes it, so the keyboard is never accounted for twice. The FAB slot
+ * always clears the navigation bar and, with [imePadding], the keyboard too.
  */
 @Composable
 fun UiScaffold(
@@ -119,13 +130,23 @@ fun UiScaffold(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val density = LocalDensity.current
         val layoutDirection = LocalLayoutDirection.current
-        val bottomInset = with(density) { contentWindowInsets.getBottom(density).toDp() }
-        val resolvedPadding = PaddingValues(
-            start = contentPadding.calculateStartPadding(layoutDirection),
-            top = contentPadding.calculateTopPadding(),
-            end = contentPadding.calculateEndPadding(layoutDirection),
-            bottom = contentPadding.calculateBottomPadding() + bottomInset,
-        )
+        // imePadding() lifts the whole column, so the content must not add the keyboard again.
+        val contentInsets = if (imePadding) contentWindowInsets.exclude(WindowInsets.ime) else contentWindowInsets
+        val resolvedPadding = remember(contentPadding, contentInsets, layoutDirection, density) {
+            object : PaddingValues {
+                override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+                    contentPadding.calculateLeftPadding(layoutDirection)
+
+                override fun calculateTopPadding(): Dp = contentPadding.calculateTopPadding()
+
+                override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+                    contentPadding.calculateRightPadding(layoutDirection)
+
+                override fun calculateBottomPadding(): Dp =
+                    contentPadding.calculateBottomPadding() +
+                        with(density) { contentInsets.getBottom(density).toDp() }
+            }
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -182,6 +203,9 @@ fun UiScaffold(
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
+                    // Clear the navigation bar, and the keyboard when the scaffold lifts content.
+                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
+                    .then(if (imePadding) Modifier.imePadding() else Modifier)
                     .padding(end = 20.dp, bottom = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
