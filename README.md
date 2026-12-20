@@ -795,6 +795,12 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.10.1>
 | 验收 / 回归 | Compose Preview Screenshot Testing、Roborazzi、Paparazzi、Showkase | Storybook、Playwright |
 | 线框 / 原型 | Penpot、Excalidraw、diagrams.net | — |
 | 快速产出 APK（一条龙） | 见 9.10：UiKit + 官方架构模板 + Hilt/Retrofit/Coil/AboutLibraries | 9.10 的补强清单与红线 |
+| 配色 / 设计 Token | Open Props、Radix Colors、Adobe Leonardo | Catppuccin、Catppuccin 之外的中性色板、DTCG 规范 |
+| 字体 / 中文排版 | 四皮肤原生字体、LXGW WenKai、Noto CJK、Inter | google/fonts、Fontsource、fonttools |
+| 头像 / 插画素材 | DiceBear（头像）、Open Peeps、unDraw、Open Doodles | Boring Avatars、DrawKit、Blush、ManyPixels（注意各自授权） |
+| 架构 / 状态管理 | Slack Circuit、CashApp Molecule、官方 ViewModel + UiState | Orbit MVI、MVIKotlin、Metro、kotlin-inject |
+| 工程规范 / 单测工具 | Detekt、ktlint、Spotless、Turbine、MockK、Robolectric | Kotest、Gradle Versions Plugin、Dependency Analysis、Renovate |
+| 设计灵感 / 流程参考 | Mobbin、Refero、Page Flows（非开源） | Godly、Land-book、Dribbble、Figma Community |
 
 ### 9.2 设计 / 评审 Skills（截图 2 清单）
 
@@ -1163,7 +1169,7 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.10.1>
 | 响应式/宽屏 | **官方 `androidx.compose.material3.adaptive:adaptive` 1.3.0 稳定版** | `currentWindowAdaptiveInfo()` / `WindowSizeClass`；`FlowRow`、Lazy Adaptive Grid | 只取窗口尺寸类与官方断点；`ListDetailPaneScaffold` 等真正做双栏再开；`Calf`/`compose-unstyled` 观望 |
 | 异步状态 | **UiKit `UiState` + `AsyncContent` 自研** | 无第三方；ViewModel + `StateFlow` + `Paging 3` | `sealed interface UiState<out T> { Loading; Empty; Error; Content }`；统一 loading skeleton / 错误重试 / 空状态 |
 | 图片链路 | **Coil 3 + Android Photo Picker + CanHub（裁剪时）** | Coil `AsyncImage`；Photo Picker `PickVisualMedia`；CameraX 拍照/扫码；ML Kit 条码 | 头像/圆角图/占位/失败图封装进 UiKit；裁剪仅在需要时加 CanHub |
-| 模板 / 脚手架 | **自建 UiKit `template` 模块** | 参考 Now in Android / Compose Samples / Architecture Samples；FlowMVI/Mavericks 仅观望 | 先做 6 模板：启动引导、登录、首页仪表盘、列表详情、设置、关于；每页四皮肤 + 状态容器 |
+| 模板 / 脚手架 | **UiKit 0.10.0 起内置 `com.uuapi.uikit.templates`**（`LoginTemplate`、`VerifyCodeTemplate`、`DashboardTemplate`、`ListDetailTemplate`、`SettingsTemplate`、`AboutTemplate`） | 参考 Now in Android / Compose Samples / Architecture Samples；FlowMVI/Mavericks 仅观望 | 启动引导继续用 `FirstRunGuide`；每页四皮肤 + 状态容器 + 中英资源 |
 | 验收基线 | **官方 Compose Preview Screenshot Testing** | `@PreviewTest` + 多宽度/大字号/RTL/深浅色；Maestro 可选 E2E；Macrobenchmark/Baseline Profile 官方 | 先锁四皮肤截图回归，再接真机 UI 测试与启动/滚动性能基线 |
 
 **推荐落地顺序（每步零/低新依赖）：**
@@ -1172,6 +1178,164 @@ Release：<https://github.com/uuapi/uikit/releases/tag/0.10.1>
 3. `UiScaffold` + `WindowSizeClass` + 间距/圆角/动效 token
 4. `template` 模块 6 套页面 + 四皮肤/大字号/RTL 截图基线
 5. 按需再接外部库：Coil、AboutLibraries、CanHub、Calendar、Maps Compose、Apollo Kotlin、Maestro
+
+### 9.13 第二轮扩充（2026-12-21 核验）
+
+> 筛选口径同 9.11：**高 Star + 近期活跃（2026 年下半年为主）+ 许可证清晰 + 与 Android/Compose 或设计流程相关**。星数、更新日期为 2026-12-21 GitHub 查询近似值；`W` 表示仅作规范/视觉参考的 Web 资源，不引入 Android。
+> 入库原则：**UiKit 已有的能力（四皮肤、motion、P0 组件、模板）不再重复引库**；本表只补「素材、字体、配色、质量工具、架构备选和设计流程参考」。
+
+#### A. 配色与设计 Token
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Open Props** · <https://github.com/argyleink/open-props> | ~5.6k★ · MIT · 2026-10 | [W/参考] CSS 变量形式的间距、圆角、阴影、缓动与配色阶梯；可直接抄成 `UiTokens` 的数值表 |
+| **Radix Colors** · <https://github.com/radix-ui/colors> | ~1.8k★ · MIT · 2025-12 | [W/参考] 12 阶语义色阶（含 dark/高对比）；做自定义主题或状态色板时参考 |
+| **Catppuccin** · <https://github.com/catppuccin/catppuccin> | ~20.0k★ · MIT · 2026-07 | [参考] 柔和粉彩四风味主题；适合做可选配色预设，不适合作为默认主色 |
+| **Dracula Theme** · <https://github.com/dracula/dracula-theme> | ~23.6k★ · MIT · 2026-12 | [参考] 高对比暗色配色；AMOLED/暗色主题灵感 |
+| **Rosé Pine** · <https://github.com/rose-pine/rose-pine-theme> | ~1.6k★ · MIT · 2026-07 | [参考] 低饱和玫瑰松绿配色，适合长时阅读的暗色界面 |
+| **Nord** · <https://github.com/nordtheme/nord> | ~6.9k★ · MIT · 2023-10 | [参考/少更新] 北极蓝灰配色；仅取色值，不再期待新特性 |
+| **Open Color** · <https://github.com/yeun/open-color> | ~5.6k★ · MIT · 2023-12 | [参考/少更新] 经典 13 色 10 阶色板，设计工具常用 |
+| **Adobe Leonardo** · <https://github.com/adobe/leonardo> | ~2.2k★ · Apache-2.0 · 2026-07 | [工具] 按目标对比度生成色阶（WCAG）；比手工挑色更可控 |
+| **DTCG Design Tokens** · <https://github.com/design-tokens/community-group> | ~2.2k★ · 规范 · 2026-12 | [规范] W3C Design Tokens 社区组规范，Style Dictionary 的输入格式依据 |
+| **sd-transforms** · <https://github.com/tokens-studio/sd-transforms> | ~253★ · MIT · 2025-12 | [可选] Tokens Studio → Style Dictionary 的转换插件；有 Figma token 管线时用 |
+
+#### B. 字体与中文排版
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **LXGW WenKai（霞鹜文楷）** · <https://github.com/lxgw/LxgwWenKai> | ~27.6k★ · OFL-1.1 · 2026-12 | [可选] 高质量开源中文楷体；适合阅读类、笔记类、品牌正文，**不要替换四皮肤原生字体** |
+| **Noto CJK** · <https://github.com/notofonts/noto-cjk> | ~4.2k★ · OFL-1.1 · 2025-12 | [可选] 中文/日文/韩文兜底字体；体积大，建议按需子集化或仅用于对外发布物料 |
+| **Source Han Sans（思源黑体）** · <https://github.com/adobe-fonts/source-han-sans> | ~17.6k★ · OFL-1.1 · 2025-06 | [参考] 中文无衬线标准；Noto Sans CJK 同源 |
+| **Source Han Serif（思源宋体）** · <https://github.com/adobe-fonts/source-han-serif> | ~9.9k★ · OFL-1.1 · 2024-07 | [参考] 中文衬线；品牌/文章页可评估 |
+| **Inter** · <https://github.com/rsms/inter> | ~20.2k★ · OFL-1.1 · 2024-11 | [参考] 高可读性拉丁 UI 字体；仅当不覆盖皮肤字体时作为独立物料/海报使用 |
+| **JetBrains Mono** · <https://github.com/JetBrains/JetBrainsMono> | ~13.3k★ · OFL-1.1 · 2025-01 | [参考] 代码/日志/数值等宽字体 |
+| **google/fonts** · <https://github.com/google/fonts> | ~20.9k★ · 多许可（以各字体为准） · 2026-12 | [来源] 官方字体仓库，可下载 OFL/Apache 字体源文件 |
+| **Fontsource** · <https://github.com/fontsource/fontsource> | ~6.3k★ · MIT · 2026-12 | [来源] 自托管字体包；Web 参考，Android 可直接取对应 OFL 字体文件 |
+| **fonttools** · <https://github.com/fonttools/fonttools> | ~5.4k★ · MIT · 2026-12 | [工具] 字体子集化、检查字重/字距与 license 元数据；打包中文子集必备 |
+| **fontmake** · <https://github.com/googlefonts/fontmake> | ~905★ · Apache-2.0 · 2026-10 | [工具] 从 UFO/Glyphs 编译 OpenType 字体，自建字体流水线时用 |
+
+> 字体红线不变：**UiKit 四套皮肤优先原生字体**；新增字体只用于品牌物料、阅读页或显式选择的字体设置，且必须核对 OFL/Apache 与子集授权。
+
+#### C. 图标、头像与插画素材
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **Material Design Icons / Material Symbols** · <https://github.com/google/material-design-icons> | ~54.5k★ · Apache-2.0 · 2026-10 | [推荐] Material 皮肤缺省图标首选；变量字体支持填充/字重变化 |
+| **Iconify** · <https://github.com/iconify/iconify> | ~6.4k★ · MIT · 2026-12 | [工具] 聚合 200+ 图标集的搜索与导出工具（<https://icon-sets.iconify.design>）；选完固定一套再打包 |
+| **DiceBear** · <https://github.com/dicebear/dicebear> | ~10.3k★ · MIT · 2026-12 | [推荐] 可生成确定性 SVG 头像（初始风格、卡通、几何等）；对应 UiKit `UiAvatar` 的图片槽可预生成/缓存后传入 |
+| **Boring Avatars** · <https://github.com/boringdesigners/boring-avatars> | ~6.5k★ · MIT · 2026-06 | [参考] 基于姓名哈希的几何/渐变头像算法；可抄成 Kotlin 生成规则，避免服务端头像依赖 |
+| **Iconoir** · <https://github.com/iconoir-icons/iconoir> | ~4.7k★ · MIT · 2026-12 | [备选] 1383+ 线性图标，风格与 Lucide 接近；同一页面不要与 Lucide 混用 |
+| **Tabler Icons** · <https://github.com/tabler/tabler-icons> | ~23k★ · MIT · 2026-12 | [备选] 7000+ 线性图标；覆盖全面但线宽较粗，适合工具类界面 |
+| **Remix Icon** · <https://github.com/Remix-Design/RemixIcon> | ~8.5k★ · Apache-2.0 · 2026-04 | [备选] 线性/填充成对，风格中性；许可需按仓库声明使用 |
+| **Phosphor Icons** · <https://github.com/phosphor-icons/core> | ~430★（站点资源规模更大） · MIT · 2026-01 | [备选] 6 种字重成对；适合需要同一图标多字重的界面 |
+
+**插画 / 头像素材站点（非 GitHub，使用前核对各自授权）**
+
+| 资源 | 链接 | 授权提示 |
+|---|---|---|
+| **Open Peeps** | <https://www.openpeeps.com/> | Pablo Stanley 手绘人物素材，CC0；适合空状态/引导 |
+| **Humaaans** | <https://www.humaaans.com/> | 可混搭人物插画，CC0 风格；导出 SVG 后再着色 |
+| **DrawKit** | <https://www.drawkit.com/> | 部分免费包需署名/商用许可核对 |
+| **Blush** | <https://blush.design/> | 可定制插画，免费档有数量/署名限制 |
+| **Absurd Design** | <https://absurd.design/> | 超现实插画，免费档需核对许可 |
+| **ManyPixels Gallery** | <https://www.manypixels.co/gallery> | 免费插画库，商用前核对条款 |
+| **unDraw / Storyset / Open Doodles** | 见 9.7 | 已在库；统一转为单色矢量再着色 |
+
+#### D. 设计灵感、流程与白板工具
+
+| 项目 | Star / 许可 / 最近更新 | 用途与判断 |
+|---|---|---|
+| **tldraw** · <https://github.com/tldraw/tldraw> | ~51.9k★ · 自定义许可（非 OSI，需核对） · 2026-12 | [W/慎用] 无限画布白板 SDK；仅参考交互，不作为 Android 依赖 |
+| **Onlook** · <https://github.com/onlook-dev/onlook> | ~28.4k★ · Apache-2.0 · 2026-12 | [W/参考] 开源可视化 React 编辑器（设计→代码思路）；观察 AI 辅助 UI 生成流程 |
+| **Penpot / Excalidraw / Graphite / diagrams.net** | 见 9.7 | 原型、手绘线框、矢量图与流程图 |
+
+**设计灵感 / 用户流程站点（非开源，适合做竞品与交互参考）**
+
+| 站点 | 链接 | 适合看什么 |
+|---|---|---|
+| **Mobbin** | <https://mobbin.com/> | 真实 App 截图与流程归档（部分免费） |
+| **Refero** | <https://refero.design/> | 按页面类型/模式检索的移动端与 Web 设计参考 |
+| **Page Flows** | <https://pageflows.com/> | 录屏级用户流程（注册、支付、引导） |
+| **Godly** | <https://godly.website/> | 高审美 Web 站点与动效参考 |
+| **Land-book** | <https://land-book.com/> | 落地页与版式灵感 |
+| **Dribbble / Behance** | <https://dribbble.com/> · <https://www.behance.net/> | 视觉概念与动效灵感，注意可落地性 |
+| **Figma Community** | <https://www.figma.com/community> | 免费 UI Kit / 图标 / 模板，使用前核对作者许可 |
+
+#### E. 架构、状态与依赖注入（新增候选）
+
+| 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|
+| **Slack Circuit** · <https://github.com/slackhq/circuit> | ~1.9k★ · Apache-2.0 · 2026-12 | [可选] Compose 驱动的 UDF 架构（Presenter/UiState/Ui 分层、Navigation）；适合中大型多屏 App |
+| **CashApp Molecule** · <https://github.com/cashapp/molecule> | ~2.3k★ · Apache-2.0 · 2026-12 | [可选] 用 Compose 写 `StateFlow` 状态机；与 Circuit/ViewModel 可组合，但不要和 UiState 重复建模 |
+| **Orbit MVI** · <https://github.com/orbit-mvi/orbit-mvi> | ~1.4k★ · Apache-2.0 · 2026-08 | [观望/可选] 轻量 MVI 框架（KMP）；先用 ViewModel + UiState，复杂状态机再评估 |
+| **MVIKotlin** · <https://github.com/arkivanov/MVIKotlin> | ~1.0k★ · Apache-2.0 · 2026-11 | [观望] KMP MVI 框架，配 Decompose 使用；纯 Android 项目不必 |
+| **Metro** · <https://github.com/zacsweers/metro> | ~1.5k★ · Apache-2.0 · 2026-12 | [可选] Kotlin 2.x 跨平台编译期 DI；替代 Hilt 的 KMP 方案，二选一 |
+| **kotlin-inject** · <https://github.com/evant/kotlin-inject> | ~1.5k★ · Apache-2.0 · 2026-01 | [备选] 轻量 KSP DI；小项目/多模块可评估 |
+| **Anvil** · <https://github.com/square/anvil> | ~1.4k★ · Apache-2.0 · 2026-12 | [备选] Dagger/Hilt 编译插件简化模块注解；用 Hilt 多模块时可配 |
+| **Redwood** · <https://github.com/cashapp/redwood> | ~2.0k★ · Apache-2.0 · 2026-12 | [观望] CashApp 跨平台 Compose UI（Android/iOS/Web）；单 Android 项目不引 |
+| **Kotlinx Coroutines** · <https://github.com/Kotlin/kotlinx.coroutines> | ~13.8k★ · Apache-2.0 · 2026-12 | [默认] Flow/协程基础；搭配 Turbine 测试 |
+| **multiplatform-settings** · <https://github.com/russhwolf/multiplatform-settings> | ~2.3k★ · Apache-2.0 · 2025-09 | [备选] KMP 键值存储；纯 Android 用 DataStore |
+
+#### F. Web / 组件设计系统参考（只借 token 与交互模式）
+
+| 项目 | Star / 许可 / 最近更新 | 可借什么 |
+|---|---|---|
+| **Ark UI** · <https://github.com/chakra-ui/ark> | ~5.5k★ · MIT · 2026-12 | 无样式可访问组件（Radix 思路的跨框架版）；参考键盘/焦点/弹层语义 |
+| **daisyUI** · <https://github.com/saadeghi/daisyui> | ~43.2k★ · MIT · 2026-12 | Tailwind 组件类与主题变量组织；参考主题 token 命名 |
+| **Flowbite** · <https://github.com/themesberg/flowbite> | ~9.4k★ · MIT · 2026-12 | 组件示例与页面区块；参考空状态/表单布局 |
+| **Park UI** · <https://github.com/cschroeter/park-ui> | ~2.4k★ · MIT · 2026-12 | Ark UI + Panda CSS 的成品设计系统；参考组件分层与 token 映射 |
+| **UnoCSS** · <https://github.com/unocss/unocss> | ~19.0k★ · MIT · 2026-12 | 原子化 CSS 引擎与预设；参考按需样式/图标预设思路 |
+| **shadcn/ui / Radix / Tailwind** | 见 9.3 | 已收录；组件 API 与主题变量参考 |
+
+#### G. 工程质量、测试与性能工具
+
+| 项目 | Star / 许可 / 最近更新 | 用途与结论 |
+|---|---|---|
+| **Detekt** · <https://github.com/detekt/detekt> | ~7.1k★ · Apache-2.0 · 2026-12 | [推荐] Kotlin 静态分析（复杂度/风格/潜在 bug）；CI 必装之一 |
+| **ktlint** · <https://github.com/pinterest/ktlint> | ~6.8k★ · MIT · 2026-12 | [推荐] Kotlin 格式化/风格检查；与 Detekt 二选一或组合（Detekt 需配 format 任务） |
+| **Spotless** · <https://github.com/diffplug/spotless> | ~5.8k★ · Apache-2.0 · 2026-12 | [推荐] Gradle 格式化门禁（ktlint/XML/JSON/Markdown）；`check` 前自动校验 |
+| **Gradle Versions Plugin** · <https://github.com/ben-manes/gradle-versions-plugin> | ~4.1k★ · Apache-2.0 · 2026-11 | [推荐] `dependencyUpdates` 任务检查依赖更新 |
+| **Dependency Analysis** · <https://github.com/autonomousapps/dependency-analysis-android-gradle-plugin> | ~2.2k★ · Apache-2.0 · 2026-12 | [推荐] 找出未使用/应改为 implementation 的依赖，控制 APK 体积 |
+| **Renovate** · <https://github.com/renovatebot/renovate> | ~23.6k★ · AGPL-3.0 · 2026-12 | [可选] 自动依赖更新 PR；注意 AGPL 仅用于其自身部署，不污染应用代码 |
+| **Turbine** · <https://github.com/cashapp/turbine> | ~2.9k★ · Apache-2.0 · 2026-12 | [推荐] 测试 `Flow`/`StateFlow` 发射序列；ViewModel 测试首选 |
+| **MockK** · <https://github.com/mockk/mockk> | ~5.8k★ · Apache-2.0 · 2026-12 | [推荐] Kotlin 优先 mocking（协程/顶层函数/对象） |
+| **Kotest** · <https://github.com/kotest/kotest> | ~4.8k★ · Apache-2.0 · 2026-12 | [可选] 断言/数据驱动/属性测试；与 JUnit 可共存 |
+| **Robolectric** · <https://github.com/robolectric/robolectric> | ~6.1k★ · 开源（Apache 风格） · 2026-12 | [推荐] JVM 上跑 Android 组件测试；配合 Roborazzi 截图 |
+| **Perfetto** · <https://github.com/google/perfetto> | ~7.0k★ · Apache-2.0 · 2026-12 | [推荐] 系统 trace/Jank 分析；配合 Macrobenchmark 定位卡顿 |
+| **Compose Hot Reload** · <https://github.com/JetBrains/compose-hot-reload> | ~1.4k★ · Apache-2.0 · 2026-12 | [参考] Compose Multiplatform 热重载；Android Studio 原生 Live Edit 仍优先 |
+| **Kaspresso** · <https://github.com/KasperskyLab/Kaspresso> | ~1.9k★ · Apache-2.0 · 2026-10 | [可选] 基于 Espresso/UIAutomator 的 UI 测试封装；Compose 项目优先 Compose UI Test + Maestro |
+| **Appium** · <https://github.com/appium/appium> | ~22.4k★ · Apache-2.0 · 2026-12 | [可选] 跨平台端到端；仅当需要多端矩阵/真机云时考虑，Maestro 更轻 |
+| **Android Gradle Recipes** · <https://github.com/android/gradle-recipes> | ~2.4k★ · 官方 · 2026-12 | [参考] 官方构建定制 recipe（版本目录、variant、AGP 9 迁移） |
+| **androidx/androidx** · <https://github.com/androidx/androidx> | ~6.2k★ · Apache-2.0 · 2026-12 | [来源] Jetpack 官方源码；查 API 行为与新版本变更的最终依据 |
+
+#### H. 媒体 / 图表 / 其他补充
+
+| 项目 | Star / 许可 / 最近更新 | 结论 |
+|---|---|---|
+| **Telephoto** · <https://github.com/saket/telephoto> | ~1.6k★ · Apache-2.0 · 2026-07 | [可选] Compose 可缩放图片查看器（双指缩放/平移/子采样）；做图片预览时用 |
+| **ComposeCharts** · <https://github.com/ehsannarmani/ComposeCharts> | ~927★ · Apache-2.0 · 2026-07 | [备选] 动画柱状/折线/饼图；复杂多序列仍优先 Vico，轻量需求用现有 `WaveChart` |
+| **Valkyrie** · <https://github.com/ComposeGears/Valkyrie> | ~908★ · Apache-2.0 · 2026-12 | [工具] SVG/XML → Compose ImageVector（9.11 已列） |
+| **Compose Multiplatform** · <https://github.com/JetBrains/compose-multiplatform> | ~19.5k★ · Apache-2.0 · 2026-12 | [参考] KMP 共享 UI 框架；UiKit 目前是 Android-only（minSdk 31） |
+| **KMP Production Sample** · <https://github.com/Kotlin/kmp-production-sample> | ~2.3k★ · MIT · 2026-12 | [参考] KMP 生产级示例；需要跨端时看模块拆分 |
+| **Plaid** · <https://github.com/android/plaid> | ~16.1k★ · Apache-2.0 · 2024-01 | [参考/少更新] 经典 Android 设计新闻 App 架构与视觉；仅借信息架构 |
+
+#### I. 官方能力清单（优先官方，不必找库）
+
+| 需求 | 官方能力 | 说明 |
+|---|---|---|
+| 桌面小组件 | **Jetpack Glance**（`androidx.glance:glance-appwidget`） | Compose 风格 RemoteViews，支持 Material 3 主题 |
+| 登录/通行密钥 | **Credential Manager** / Passkeys | 统一 Google 账号、密码钥匙登录，避免自建 WebView 登录 |
+| 生物识别 | **BiometricPrompt**（`androidx.biometric:biometric`） | 系统级指纹/面部验证，自带可用性降级提示 |
+| 启动页 | **SplashScreen API**（`core-splashscreen`） | Android 12+ 原生启动画面与图标动画 |
+| 下载字体 | **Downloadable Fonts**（Compose `ui-text-google-fonts`） | 需要动态字体时使用；注意离线与隐私 |
+| 选图 / 文件 | **Photo Picker**、**SAF** | 无权限选图/选文件；裁剪再配 CanHub |
+| 相机 / 播放 | **CameraX**、**Media3 (ExoPlayer)** | 官方相机与音视频栈；不再引入旧 Views 播放器 |
+| 系统返回 / 边到边 | **Predictive Back**、**edge-to-edge** | targetSdk 35+ 必须适配；`BackHandler`/`enableEdgeToEdge` |
+| 表达式 / 表情 | **Emoji2**（`androidx.emoji2`） | 旧系统 emoji 兼容与 EmojiPicker 支持 |
+| 性能基线 | **Baseline Profiles** + **Macrobenchmark** | 启动/滚动 jank 与 APK 体积基线；与 Perfetto 配合 |
+| 伪本地化 / 多语言 | **Android resources pseudo-locales** | 开发者选项/`pseudoLocalesEnabled` 检查截断与 RTL |
+
+> 本轮补充原则：**素材(配色/字体/图标/头像/插画) 与工程工具优先**；架构框架只列候选，UiKit 默认仍坚持「Compose 原生 + 官方库 + 四皮肤」；设计灵感站点只做参考，不复制受版权保护的界面素材。
 
 ---
 
