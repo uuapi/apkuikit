@@ -51,7 +51,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             apkuikit/build/outputs/aar/apkuikit-release.aar
-            sample/build/outputs/apk/release/sample-release.apk
+            sample/build/outputs/apk/release/sample-release*.apk
 
       - name: Upload verification reports
         if: always()
