@@ -84,11 +84,12 @@ fun StyleBottomSheet(
                     )
                 },
                 content = {
+                    // CouiBottomSheet already measures its content inside a vertical scroller;
+                    // adding another verticalScroll here crashes with infinite-height constraints.
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(modifier)
-                            .verticalScroll(rememberScrollState())
                             .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
                         content = content,
                     )
