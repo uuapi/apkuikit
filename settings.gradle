@@ -22,5 +22,6 @@ dependencyResolutionManagement {
 }
 
 include ':apkuikit'
+include ':catalog'
 include ':sample'
 rootProject.name = "apkuikit"

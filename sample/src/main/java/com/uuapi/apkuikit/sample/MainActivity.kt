@@ -83,6 +83,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.uuapi.apkuikit.catalog.ApkUiCatalogContent
 import com.uuapi.apkuikit.ActionBottomSheet
 import com.uuapi.apkuikit.EmptyState
 import com.uuapi.apkuikit.FirstRunGuide
@@ -353,6 +354,7 @@ private fun SampleApp(
     LaunchedEffect(tab) { barVisibility.reset() }
 
     val items = listOf(
+        FloatingNavItem(R.drawable.ic_dashboard, "素材"),
         FloatingNavItem(R.drawable.ic_nav_status, "组件", R.drawable.ic_nav_status_filled, badge = 2),
         FloatingNavItem(R.drawable.ic_nav_apps, "设置"),
         FloatingNavItem(R.drawable.ic_palette, "外观"),
@@ -395,7 +397,8 @@ private fun SampleApp(
                 ) { current ->
                     tabStateHolder.SaveableStateProvider(current) {
                         when (current) {
-                            0 -> ComponentsTab(
+                            0 -> ApkUiCatalogContent(Modifier.fillMaxSize())
+                            1 -> ComponentsTab(
                                 taps = taps,
                                 onTap = { taps++ },
                                 message = message,
@@ -403,14 +406,14 @@ private fun SampleApp(
                                 onOpenGuide = { showGuide = true },
                                 onResetEmpty = { taps = 3 },
                             )
-                            1 -> SettingsTab(onOpenAppearance = { tab = 2 })
-                            3 -> TemplatesTab()
-                            else -> AppearanceTab(
+                            2 -> SettingsTab(onOpenAppearance = { tab = 3 })
+                            3 -> AppearanceTab(
                                 appearance = appearance,
                                 onAppearanceChange = onAppearanceChange,
                                 frosted = frosted,
                                 onFrostedChange = onFrostedChange,
                             )
+                            else -> TemplatesTab()
                         }
                     }
                 }

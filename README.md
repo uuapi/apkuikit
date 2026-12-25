@@ -9,6 +9,7 @@
 - **P0 一条龙组件**：输入框/搜索框/复选框/筛选胶囊/分段控件/滑杆 + Toast/确认弹窗/骨架/下拉刷新 + `ApkUiState`/`AsyncContent`/`ApkUiScaffold`/`WindowWidthClass`
 - **0.12.0 新增**：四皮肤通用 `StyleBottomSheet`、受控 HSV 选色器 `StyleColorPicker` / `StyleColorSwatchGrid`；工程加入 Kover 覆盖率、Konsist 架构单测与 tag 自动 Release 工作流
 - **完整示例 App**：所有截图与用法都来自 `sample` 可运行工程
+- **独立素材库模块**：`catalog` 模块可被任何新项目直接依赖，内置 118 个素材 / 13 个分类（覆盖输入选择、列表、反馈状态、媒体、布局导航、主题配色、动效、弹层、成品区块、界面框架与页面模板，另含图标包、渐变与配色预设）；支持搜索、分类筛选、四皮肤实时预览、展开代码、单条复制，并可勾选多条一键复制合并代码（示例 App 首页「素材」页即由它驱动，接入方式见 3.11）
 
 | 组件页 | Mochi / iOS 液态玻璃 |
 |---|---|
@@ -739,6 +740,64 @@ git tag 0.12.0 && git push origin main 0.12.0
 
 > 完整逐版本说明见[第八章 变更记录](#八变更记录)。
 
+### 3.11 把素材库引入新项目（`catalog` 模块）
+
+素材库不在示例 App 里，而是一个独立的 Android Library 模块 `catalog`（包名 `com.uuapi.apkuikit.catalog`，依赖 `apkuikit`）。新项目引入它，就得到一个可浏览、实时预览、勾选并复制素材代码的选择器。
+
+**1）加依赖**
+
+同一个仓库里直接依赖模块：
+
+```groovy
+// settings.gradle
+include ':catalog'
+// app/build.gradle（Kotlin DSL 写法：implementation(project(":catalog"))）
+implementation project(':catalog')
+```
+
+发布到 Maven Local / 私有仓库时使用坐标 `com.github.uuapi.apkuikit:catalog:<版本>`（版本跟随 `apkuikitVersion`，先在仓库根目录执行 `gradlew :catalog:publishToMavenLocal`；JitPack 多模块的最终坐标以仓库页面为准）。
+
+**2）初始化一次**
+
+`Application.onCreate()` 里照常调用 `ApkUiKit.initialize()`（见 3.4）。预览需要 `ApkUiKitTheme` 提供皮肤与配色，下面三种入口已内置或要求外层提供。
+
+**3）三种接入方式**
+
+```kotlin
+// A. 零 Compose 代码：直接启动独立素材选择页（自带主题与返回键）
+startActivity(ApkUiCatalogActivity.intent(context))
+// 也可以直接打开某个分类：
+startActivity(ApkUiCatalogActivity.intent(context, "界面框架"))
+
+// B. 在自己的页面里整屏使用（外层需包 ApkUiKitTheme）
+setContent {
+    ApkUiKitTheme {
+        ApkUiCatalogScreen(
+            initialCategory = "输入选择",
+            onBack = { finish() },
+        )
+    }
+}
+
+// C. 只嵌入内容，不接管标题栏（适合自己的 Scaffold / 底部导航 tab）
+ApkUiCatalogContent(
+    modifier = Modifier.fillMaxSize(),
+    initialCategory = null,            // 默认全部分类
+    toastBottomPadding = 96.dp,        // 底部有导航栏时抬高提示（或传 LocalBottomContentInset）
+    onCopied = { label, code -> /* 可上报统计或做二次处理 */ },
+)
+```
+
+| API | 说明 |
+|---|---|
+| `ApkUiCatalogActivity` | 独立 Activity（模块 manifest 已声明，`exported=false`），用 `ApkUiCatalogActivity.intent(context, category?)` 构造 Intent |
+| `ApkUiCatalogScreen` | 基于 `ApkUiScaffold` 的整屏选择器，支持 `onBack`（含系统返回手势） |
+| `ApkUiCatalogContent` | 可嵌入的内容体（`showHeader` 控制是否显示内置标题），自带 Toast 提示与底部定位 |
+| `ApkUiCatalog.entries` / `.categories` | 素材数据：`CatalogEntry(id, name, category, description, code, preview)` 与分类名列表，可据此自建列表、搜索或内置清单 |
+| `CatalogCategory` | 13 个分类常量（`INPUT`、`FRAMEWORKS` 等）与 `all` |
+
+**选素材怎么用**：搜索或按分类筛选 → 在卡片上点「加入清单」勾选多个素材（已选工具栏会出现「复制所选代码」「清空」）→ 点「复制所选代码」把合并好的 Kotlin 片段复制到剪贴板；也可以点单条卡片的「复制代码」，或展开「查看代码」局部选中。合并代码首行标注 `// ApkUiKit 素材库 · 已选 N 项`，每条带名称、分类与描述注释。部分素材示例引用了 `ic_*` 图标，`catalog/src/main/res/drawable` 与 `sample/src/main/res/drawable` 中都有对应矢量图，可直接复制到新项目的 `res/drawable`。
+
 ---
 
 ## 四、组件速查
@@ -1097,7 +1156,19 @@ apkuikit/
 │           └── MotionText.kt            ShimmerText / GradientText / AnimatedNumber / MarqueeText
 │   └── src/test/java/com/uuapi/apkuikit/  90 项单测：外观、色板、图表、手势、参数边界、API、动效数学、P0 状态、断点、扩展、HSV 颜色与 Konsist 架构规则
 │   └── src/androidTest/...             26 项 Compose UI 语义测试（需真机/模拟器执行）
-├── sample/                              示例 App（com.uuapi.apkuikit.sample）
+├── catalog/                              独立素材库模块（com.uuapi.apkuikit.catalog，依赖 apkuikit）
+│   ├── build.gradle                     依赖、maven-publish 配置
+│   └── src/main/
+│       ├── AndroidManifest.xml          声明 ApkUiCatalogActivity
+│       ├── res/drawable/                素材示例用到的 45 个矢量图标
+│       └── java/com/uuapi/apkuikit/catalog/
+│           ├── CatalogTab.kt            ApkUiCatalog / ApkUiCatalogContent / ApkUiCatalogScreen
+│           ├── CatalogActivity.kt       可单独启动的素材选择页
+│           ├── CatalogEntries.kt        CatalogCategory / CatalogEntry / 基础素材与预览
+│           ├── CatalogRecipes.kt        成品区块与视觉资源素材
+│           ├── CatalogKit.kt            图标包 / 渐变 / 配色等素材
+│           └── CatalogFrameworks.kt     9 套整页界面框架素材与预览
+├── sample/                              示例 App（com.uuapi.apkuikit.sample，依赖 catalog）
 ├── docs/                                README 截图
 ├── .github/workflows/                   android.yml（CI + Kover）与 release.yml（tag 自动 Release）
 ├── LICENSE                              GPL-3.0
