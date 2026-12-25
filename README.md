@@ -7,7 +7,7 @@
 - **状态不丢失**：切换皮肤时保留当前页签、弹窗、滚动位置与可保存状态
 - **12 个现代动效组件**：极光/流星/点阵背景、聚光卡片、移动描边、磁吸、3D 倾斜、点击火花、渐变/微光文字、滚动计数与跑马灯
 - **P0 一条龙组件**：输入框/搜索框/复选框/筛选胶囊/分段控件/滑杆 + Toast/确认弹窗/骨架/下拉刷新 + `ApkUiState`/`AsyncContent`/`ApkUiScaffold`/`WindowWidthClass`
-- **0.12.0 新增**：四皮肤通用 `StyleBottomSheet`、受控 HSV 选色器 `StyleColorPicker` / `StyleColorSwatchGrid`；工程加入 Kover 覆盖率、Konsist 架构单测与 tag 自动 Release 工作流
+- **0.12.x 新增**：四皮肤通用 `StyleBottomSheet`（0.12.1 修复 COUI 面板内嵌套纵向滚动）、受控 HSV 选色器 `StyleColorPicker` / `StyleColorSwatchGrid`、独立素材库模块 `catalog`；工程加入 Kover 覆盖率、Konsist 架构单测与 tag 自动 Release 工作流
 - **完整示例 App**：所有截图与用法都来自 `sample` 可运行工程
 - **独立素材库模块**：`catalog` 模块可被任何新项目直接依赖，内置 118 个素材 / 13 个分类（覆盖输入选择、列表、反馈状态、媒体、布局导航、主题配色、动效、弹层、成品区块、界面框架与页面模板，另含图标包、渐变与配色预设）；支持搜索、分类筛选、四皮肤实时预览、展开代码、单条复制，并可勾选多条一键复制合并代码（示例 App 首页「素材」页即由它驱动，接入方式见 3.11）
 
@@ -232,7 +232,7 @@ android {
 
 dependencies {
     // ApkUiKit：四皮肤主题、控件、动效与页面模板
-    implementation("com.github.uuapi:apkuikit:0.12.0")
+    implementation("com.github.uuapi:apkuikit:0.12.1")
 
     // Compose BOM + Material 3（ApkUiKit 也传递依赖它们，显式声明便于统一版本）
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
@@ -247,7 +247,7 @@ dependencies {
 >
 > **本地模块方式**（不需要 JitPack）：把仓库 `apkuikit/` 目录放到工程根目录，`settings.gradle.kts` 加 `include(":apkuikit")`，并把依赖改成 `implementation(project(":apkuikit"))`。
 >
-> **Maven Local 兜底**：在克隆的本仓库执行 `./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.0`，然后 `settings.gradle.kts` 加 `mavenLocal()`，依赖改为 `implementation("com.github.uuapi.apkuikit:apkuikit:0.12.0")`。首次 JitPack 构建较慢时可用这条路径。
+> **Maven Local 兜底**：在克隆的本仓库执行 `./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.1`，然后 `settings.gradle.kts` 加 `mavenLocal()`，依赖改为 `implementation("com.github.uuapi.apkuikit:apkuikit:0.12.1")`。首次 JitPack 构建较慢时可用这条路径。
 
 Sync 成功后，先跑一次空工程确认工具链正常：
 
@@ -701,18 +701,21 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :apkuikit:assembleRelease          # 库 Release AAR
 ./gradlew :apkuikit:assembleDebugAndroidTest # 编译 26 项 Compose UI 测试 APK
 ANDROID_SERIAL=<serial> ./gradlew :apkuikit:connectedDebugAndroidTest
+./gradlew :catalog:assembleDebug             # 独立素材库模块
+./gradlew :catalog:assembleRelease           # 素材库 Release AAR
+./gradlew :catalog:publishToMavenLocal -PapkuikitVersion=0.12.1
 ./gradlew :sample:assembleDebug              # 示例 App
 ./gradlew :sample:assembleRelease            # 示例 Release（R8）
 ```
 
 CI 与发布：
 
-- `.github/workflows/android.yml`：push / PR 到 `main` 时跑单测、Kover、Lint、库 Release、UI 测试 APK 与示例 Release，并上传报告。
-- `.github/workflows/release.yml`：推送 `x.y.z` 这类 tag 时构建并创建 GitHub Release，自动附带 `apkuikit-release.aar` 与 `sample-release.apk`（由 `softprops/action-gh-release` 生成发布说明）。发布新版本：
+- `.github/workflows/android.yml`：push / PR 到 `main` 时跑单测、Kover、Lint、库 Release、素材库 Release、UI 测试 APK 与示例 Release，并上传报告。
+- `.github/workflows/release.yml`：推送 `x.y.z` 这类 tag 时构建并创建 GitHub Release，自动附带 `apkuikit-release.aar`、`catalog-release.aar` 与 `sample-release.apk`（由 `softprops/action-gh-release` 生成发布说明）。发布新版本：
 
 ```bash
-# 先在 apkuikit/build.gradle、sample/build.gradle、README 更新版本号并提交
-git tag 0.12.0 && git push origin main 0.12.0
+# 先在 apkuikit/build.gradle、catalog/build.gradle、sample/build.gradle、README 更新版本号并提交
+git tag 0.12.1 && git push origin main 0.12.1
 ```
 
 **常见问题排查：**
@@ -732,6 +735,7 @@ git tag 0.12.0 && git push origin main 0.12.0
 
 ### 3.10 版本与迁移速览
 
+- **0.12.1**：修复 COUI 皮肤 `StyleBottomSheet` 面板内嵌套纵向滚动；素材库拆为独立 `catalog` 模块（可被新项目直接引入，支持多选合并复制）。
 - **0.12.0 新增**：`StyleColorPicker` / `StyleColorSwatchGrid`（HSV 选色、保留 alpha、48dp 语义）、`StyleBottomSheet`（四皮肤通用底部面板）；工程加入 Kover 覆盖率、Konsist 架构单测、tag 自动 Release 工作流。
 - **0.11.0 重命名迁移**（破坏性）：依赖坐标 `com.github.uuapi:apkuikit:0.11.0`（Maven Local `com.github.uuapi.apkuikit:apkuikit:0.11.0`）；包名 `com.uuapi.uikit` → `com.uuapi.apkuikit`；公开 API `UiKitTheme` → `ApkUiKitTheme`、`UiKit` → `ApkUiKit`、`UiKitText` → `ApkUiKitText`、`UiTokens` → `ApkUiTokens`、`UiStyle` → `ApkUiStyle`、`UiState` → `ApkUiState`、`UiScaffold` → `ApkUiScaffold`、`UiAvatar` → `ApkUiAvatar` 等（所有顶层 `Ui*` 符号同一规则）；`AppearanceSettings.uiStyle` → `apkUiStyle`，`LocalUiStyle` → `LocalApkUiStyle`，`uiKitTextStyle` → `apkUiKitTextStyle`，`toUiState` → `toApkUiState`。
 - **0.10.x**：`StyleTextField` / `StyleCheckbox` / `SegmentedTabs` / `StyleSlider` 接入 COUI / Miuix / Mochi 原生控件；新增 `com.uuapi.apkuikit.templates` 六套页面模板与 `contentPadding` / IME 提交 / 返回手势。
@@ -755,7 +759,7 @@ include ':catalog'
 implementation project(':catalog')
 ```
 
-发布到 Maven Local / 私有仓库时使用坐标 `com.github.uuapi.apkuikit:catalog:<版本>`（版本跟随 `apkuikitVersion`，先在仓库根目录执行 `gradlew :catalog:publishToMavenLocal`；JitPack 多模块的最终坐标以仓库页面为准）。
+发布到 Maven Local / 私有仓库时使用坐标 `com.github.uuapi.apkuikit:catalog:<版本>`（版本跟随 `apkuikitVersion`，先在仓库根目录执行 `gradlew :catalog:publishToMavenLocal`）。注意 `catalog` 模块目前只存在于 `main`，尚未随任何 tag 发布到 JitPack；在下一个 tag 发布前，请使用同仓库模块依赖或 Maven Local，JitPack 多模块的最终坐标以仓库页面为准。
 
 **2）初始化一次**
 
@@ -1206,20 +1210,23 @@ adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 ANDROID_SERIAL=<serial> ./gradlew :apkuikit:testDebugUnitTest        # 90 项 JVM 单测
 ./gradlew :apkuikit:koverHtmlReportDebug     # Kover 覆盖率 HTML 报告
 ./gradlew :apkuikit:connectedDebugAndroidTest  # 真机执行 26 项 Compose UI 测试
-./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.0
+./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.1
+./gradlew :catalog:publishToMavenLocal -PapkuikitVersion=0.12.1
 ```
 
 发布坐标：
 
 ```text
-JitPack（推荐）：       com.github.uuapi:apkuikit:0.12.0
-Maven Local：         com.github.uuapi.apkuikit:apkuikit:0.12.0
+JitPack（推荐）：         com.github.uuapi:apkuikit:0.12.1
+Maven Local：           com.github.uuapi.apkuikit:apkuikit:0.12.1
+Maven Local（素材库）：   com.github.uuapi.apkuikit:catalog:0.12.1
+JitPack（素材库）：       com.github.uuapi.apkuikit:catalog:<版本>（下一个 tag 起提供；当前请用模块依赖或 Maven Local）
 ```
 
-JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同。
+JitPack 会按 `com.github.<owner>:<repository>:<tag>` 规范化坐标，因此云端依赖与本地 `maven-publish` 的 `groupId` 不同；多模块仓库的子模块坐标为 `com.github.<owner>.<repository>:<module>:<tag>`。
 
 GitHub：<https://github.com/uuapi/apkuikit>  
-Release：<https://github.com/uuapi/apkuikit/releases/tag/0.12.0>
+Release：<https://github.com/uuapi/apkuikit/releases/tag/0.12.1>
 
 ---
 
@@ -1234,11 +1241,21 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.12.0>
 - **Mochi 分组列表**：`GroupCard` 会把子项直接交给 `MochiListCard`。`GroupCardScope` 把 `Column` 标成编译期错误以阻止包住行；块级内容请用 `GroupBlock { ... }`（Box 容器）或 `GroupBlockColumn { ... }`（Column 容器）。
 - **系统栏**：库不接管宿主 Activity 的窗口样式；示例 App 在 `MainActivity` 中调用 `enableEdgeToEdge()` 并按 `LocalAppDark` 同步状态栏/导航栏图标明暗，宿主可照此实现。
 - **R8 / 压缩**：示例 `release` 已开启 `minifyEnabled = true`，`:sample:assembleRelease` 构建通过；宿主若自定义混淆规则，仍需按实际依赖复核。
-- **JitPack**：0.12.0 通过 tag 构建（推送 tag 后 `Release` 工作流自动附加 AAR 与示例 APK）；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常时，本地模块 / Maven Local 是备选路径。
+- **JitPack**：0.12.1 通过 tag 构建（推送 tag 后 `Release` 工作流自动附加 `apkuikit` / `catalog` 的 AAR 与示例 APK；`catalog` 模块自下一个 tag 起随仓库发布）；仓库通过独立 Maven Central 镜像解析 Mochi 0.5.0 等依赖。云端服务异常或使用未发布的 `catalog` 模块时，本地模块 / Maven Local 是备选路径。
 
 ---
 
 ## 八、变更记录
+
+### 未发布（main）
+
+- **独立素材库模块**：新增 Android Library 模块 `catalog`（`com.uuapi.apkuikit.catalog`，依赖 `apkuikit`），把原示例 App 内的 118 个素材 / 13 个分类迁出；公开 `ApkUiCatalogActivity`、`ApkUiCatalogScreen`、`ApkUiCatalogContent` 与 `ApkUiCatalog.entries` / `.categories`，支持搜索、分类筛选、四皮肤实时预览、展开/单条复制与多选合并复制；模块内自带 ToastHost 与 45 个矢量图标；README 新增 3.11 接入章节并同步工程结构、构建与发布说明。
+- **示例 App**：`sample` 依赖 `catalog`，首页「素材」页改由 `ApkUiCatalogContent` 提供；`sample` 的 `versionName` 同步到 0.12.1。
+- **工程与 CI**：`settings.gradle` 增加 `include ':catalog'`；CI / Release 工作流构建 `:catalog:assembleRelease`，Release 附件增加 `catalog-release.aar`。
+
+### 0.12.1
+
+- **修复**：COUI 皮肤 `StyleBottomSheet` 在面板内列表滚动时出现嵌套纵向滚动冲突（`Sheets.kt`）；版本号更新为 0.12.1。
 
 ### 0.12.0
 
@@ -1686,7 +1703,7 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.12.0>
 #### F. 「后端只写业务逻辑」的最小落地顺序
 
 1. **壳**：用 `Now in Android` / `ApkUiKit sample` 的模块结构建 `app` + `core:designsystem` + `feature:*`；导航接官方 Navigation，DI 接 Hilt。
-2. **UI 基座**：依赖 `com.github.uuapi:apkuikit:0.12.0` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
+2. **UI 基座**：依赖 `com.github.uuapi:apkuikit:0.12.1` + Material3 + Coil + AboutLibraries；P0 输入/反馈/壳/AsyncContent 已内置，直接复用。
 3. **状态模型**：每个 feature 只暴露 `ApkUiState`（Loading / Content / Empty / Error）与事件；UI 层用 ApkUiKit 组件渲染，不写主题颜色和间距魔法数。
 4. **后端胶水**：Retrofit/OkHttp + kotlinx.serialization 定义 API、Room/DataStore 做缓存；Repository 返回 Flow/Result；页面只调 ViewModel。
 5. **页面模板**：从「启动引导 / 登录 / 首页 / 列表详情 / 设置 / 关于」六套模板起；每套都能切四皮肤、深色、RTL、大字号。

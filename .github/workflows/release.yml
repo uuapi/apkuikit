@@ -41,6 +41,7 @@ jobs:
           :apkuikit:koverXmlReportDebug
           :apkuikit:lintDebug
           :apkuikit:assembleRelease
+          :catalog:assembleRelease
           :apkuikit:assembleDebugAndroidTest
           :sample:assembleRelease
 
@@ -51,6 +52,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             apkuikit/build/outputs/aar/apkuikit-release.aar
+            catalog/build/outputs/aar/catalog-release.aar
             sample/build/outputs/apk/release/sample-release*.apk
 
       - name: Upload verification reports
