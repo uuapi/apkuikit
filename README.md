@@ -703,6 +703,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ANDROID_SERIAL=<serial> ./gradlew :apkuikit:connectedDebugAndroidTest
 ./gradlew :catalog:assembleDebug             # 独立素材库模块
 ./gradlew :catalog:assembleRelease           # 素材库 Release AAR
+./gradlew :catalog:testDebugUnitTest         # 素材库数据与合并代码单测
+./gradlew :catalog:lintDebug                 # 素材库 Android Lint
 ./gradlew :catalog:publishToMavenLocal -PapkuikitVersion=0.12.1
 ./gradlew :sample:assembleDebug              # 示例 App
 ./gradlew :sample:assembleRelease            # 示例 Release（R8）
@@ -710,7 +712,7 @@ ANDROID_SERIAL=<serial> ./gradlew :apkuikit:connectedDebugAndroidTest
 
 CI 与发布：
 
-- `.github/workflows/android.yml`：push / PR 到 `main` 时跑单测、Kover、Lint、库 Release、素材库 Release、UI 测试 APK 与示例 Release，并上传报告。
+- `.github/workflows/android.yml`：push / PR 到 `main` 时跑 `apkuikit` 单测/Kover/Lint、`catalog` 单测/Lint、库与素材库 Release、UI 测试 APK 与示例 Release，并上传报告。
 - `.github/workflows/release.yml`：推送 `x.y.z` 这类 tag 时构建并创建 GitHub Release，自动附带 `apkuikit-release.aar`、`catalog-release.aar` 与 `sample-release.apk`（由 `softprops/action-gh-release` 生成发布说明）。发布新版本：
 
 ```bash
@@ -800,7 +802,7 @@ ApkUiCatalogContent(
 | `ApkUiCatalog.entries` / `.categories` | 素材数据：`CatalogEntry(id, name, category, description, code, preview)` 与分类名列表，可据此自建列表、搜索或内置清单 |
 | `CatalogCategory` | 13 个分类常量（`INPUT`、`FRAMEWORKS` 等）与 `all` |
 
-**选素材怎么用**：搜索或按分类筛选 → 在卡片上点「加入清单」勾选多个素材（已选工具栏会出现「复制所选代码」「清空」）→ 点「复制所选代码」把合并好的 Kotlin 片段复制到剪贴板；也可以点单条卡片的「复制代码」，或展开「查看代码」局部选中。合并代码首行标注 `// ApkUiKit 素材库 · 已选 N 项`，每条带名称、分类与描述注释。部分素材示例引用了 `ic_*` 图标，`catalog/src/main/res/drawable` 与 `sample/src/main/res/drawable` 中都有对应矢量图，可直接复制到新项目的 `res/drawable`。
+**选素材怎么用**：搜索或按分类筛选 → 在卡片上点「加入清单」勾选多个素材（底部会浮出已选操作条，显示已选数量与「复制所选代码」「清空」，滚动列表时始终可见）→ 点「复制所选代码」把合并好的 Kotlin 片段复制到剪贴板；也可以点单条卡片的「复制代码」，或展开「查看代码」局部选中。合并代码首行标注 `// ApkUiKit 素材库 · 已选 N 项`，每条带名称、分类与描述注释。部分素材示例引用了 `ic_*` 图标，`catalog/src/main/res/drawable` 与 `sample/src/main/res/drawable` 中都有对应矢量图，可直接复制到新项目的 `res/drawable`。
 
 ---
 
@@ -1165,13 +1167,14 @@ apkuikit/
 │   └── src/main/
 │       ├── AndroidManifest.xml          声明 ApkUiCatalogActivity
 │       ├── res/drawable/                素材示例用到的 45 个矢量图标
-│       └── java/com/uuapi/apkuikit/catalog/
-│           ├── CatalogTab.kt            ApkUiCatalog / ApkUiCatalogContent / ApkUiCatalogScreen
-│           ├── CatalogActivity.kt       可单独启动的素材选择页
-│           ├── CatalogEntries.kt        CatalogCategory / CatalogEntry / 基础素材与预览
-│           ├── CatalogRecipes.kt        成品区块与视觉资源素材
-│           ├── CatalogKit.kt            图标包 / 渐变 / 配色等素材
-│           └── CatalogFrameworks.kt     9 套整页界面框架素材与预览
+│       ├── java/com/uuapi/apkuikit/catalog/
+│       │   ├── CatalogTab.kt            ApkUiCatalog / ApkUiCatalogContent / ApkUiCatalogScreen
+│       │   ├── CatalogActivity.kt       可单独启动的素材选择页（同步状态栏图标明暗）
+│       │   ├── CatalogEntries.kt        CatalogCategory / CatalogEntry / 基础素材与预览
+│       │   ├── CatalogRecipes.kt        成品区块与视觉资源素材
+│       │   ├── CatalogKit.kt            图标包 / 渐变 / 配色等素材
+│       │   └── CatalogFrameworks.kt     9 套整页界面框架素材与预览
+│       └── test/.../CatalogTest.kt      素材清单/分类/字段完整性与合并代码格式单测
 ├── sample/                              示例 App（com.uuapi.apkuikit.sample，依赖 catalog）
 ├── docs/                                README 截图
 ├── .github/workflows/                   android.yml（CI + Kover）与 release.yml（tag 自动 Release）
@@ -1210,6 +1213,8 @@ adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 ANDROID_SERIAL=<serial> ./gradlew :apkuikit:testDebugUnitTest        # 90 项 JVM 单测
 ./gradlew :apkuikit:koverHtmlReportDebug     # Kover 覆盖率 HTML 报告
 ./gradlew :apkuikit:connectedDebugAndroidTest  # 真机执行 26 项 Compose UI 测试
+./gradlew :catalog:testDebugUnitTest        # 素材库数据与合并代码单测
+./gradlew :catalog:lintDebug                # 素材库 Android Lint
 ./gradlew :apkuikit:publishToMavenLocal -PapkuikitVersion=0.12.1
 ./gradlew :catalog:publishToMavenLocal -PapkuikitVersion=0.12.1
 ```
@@ -1251,7 +1256,8 @@ Release：<https://github.com/uuapi/apkuikit/releases/tag/0.12.1>
 
 - **独立素材库模块**：新增 Android Library 模块 `catalog`（`com.uuapi.apkuikit.catalog`，依赖 `apkuikit`），把原示例 App 内的 118 个素材 / 13 个分类迁出；公开 `ApkUiCatalogActivity`、`ApkUiCatalogScreen`、`ApkUiCatalogContent` 与 `ApkUiCatalog.entries` / `.categories`，支持搜索、分类筛选、四皮肤实时预览、展开/单条复制与多选合并复制；模块内自带 ToastHost 与 45 个矢量图标；README 新增 3.11 接入章节并同步工程结构、构建与发布说明。
 - **示例 App**：`sample` 依赖 `catalog`，首页「素材」页改由 `ApkUiCatalogContent` 提供；`sample` 的 `versionName` 同步到 0.12.1。
-- **工程与 CI**：`settings.gradle` 增加 `include ':catalog'`；CI / Release 工作流构建 `:catalog:assembleRelease`，Release 附件增加 `catalog-release.aar`。
+- **测试与体验**：新增 `CatalogTest`（素材清单/分类/字段完整性、合并代码格式单测）；已选操作条改为底部悬浮条，滚动列表时始终可复制；独立素材页同步状态栏/导航栏图标明暗。
+- **工程与 CI**：`settings.gradle` 增加 `include ':catalog'`；CI / Release 工作流增加 `:catalog:testDebugUnitTest`、`:catalog:lintDebug` 与 `:catalog:assembleRelease`，Release 附件增加 `catalog-release.aar`。
 
 ### 0.12.1
 

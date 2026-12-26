@@ -41,6 +41,8 @@ jobs:
           :apkuikit:testDebugUnitTest
           :apkuikit:koverXmlReportDebug
           :apkuikit:lintDebug
+          :catalog:testDebugUnitTest
+          :catalog:lintDebug
           :apkuikit:assembleRelease
           :catalog:assembleRelease
           :apkuikit:assembleDebugAndroidTest

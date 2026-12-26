@@ -73,6 +73,7 @@ import com.uuapi.apkuikit.StyleTextField
 import com.uuapi.apkuikit.theme.LocalApkUiStyle
 import com.uuapi.apkuikit.theme.styleShapeLg
 import com.uuapi.apkuikit.theme.styleShapeTile
+import java.util.Locale
 
 /** Catalog entries added in round 4: the remaining everyday APK building blocks. */
 val kitEntries: List<CatalogEntry> = listOf(
@@ -1176,7 +1177,7 @@ private fun DateTimePickerPreview() {
                         StyleButton(
                             text = "确定",
                             onClick = {
-                                timeLabel = String.format("%02d:%02d", timeState.hour, timeState.minute)
+                                timeLabel = String.format(Locale.ROOT, "%02d:%02d", timeState.hour, timeState.minute)
                                 showTime = false
                             },
                             primary = true,

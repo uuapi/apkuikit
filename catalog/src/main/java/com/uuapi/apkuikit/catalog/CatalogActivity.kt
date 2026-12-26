@@ -6,8 +6,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.uuapi.apkuikit.ApkUiKit
 import com.uuapi.apkuikit.theme.ApkUiKitTheme
+import com.uuapi.apkuikit.theme.LocalAppDark
 
 /**
  * Standalone material picker that a host app can launch without writing any Compose code:
@@ -25,6 +29,14 @@ class ApkUiCatalogActivity : ComponentActivity() {
         val category = intent?.getStringExtra(EXTRA_CATEGORY)
         setContent {
             ApkUiKitTheme {
+                val dark = LocalAppDark.current
+                val view = LocalView.current
+                SideEffect {
+                    WindowCompat.getInsetsController(window, view).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
                 ApkUiCatalogScreen(
                     initialCategory = category,
                     onBack = { finish() },

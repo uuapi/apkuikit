@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +29,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.uuapi.apkuikit.ApkUiScaffold
 import com.uuapi.apkuikit.EmptyState
 import com.uuapi.apkuikit.GroupCard
+import com.uuapi.apkuikit.LocalBottomContentInset
 import com.uuapi.apkuikit.PageColumn
 import com.uuapi.apkuikit.Pill
 import com.uuapi.apkuikit.StyleButton
@@ -60,6 +64,7 @@ import com.uuapi.apkuikit.ToastHostState
 import com.uuapi.apkuikit.TopBarTitle
 import com.uuapi.apkuikit.rememberToastHostState
 import com.uuapi.apkuikit.theme.LocalApkUiStyle
+import com.uuapi.apkuikit.theme.styleShapeLg
 import com.uuapi.apkuikit.theme.styleShapeTile
 
 /**
@@ -84,6 +89,7 @@ internal val LocalCatalogToast = compositionLocalOf<ToastHostState> { ToastHostS
 
 private const val ALL_CATEGORIES = "全部"
 private val DefaultToastBottom = 96.dp
+private val SelectionBarSpace = 88.dp
 
 private val SelectionIdsSaver = listSaver<List<String>, String>(
     save = { it },
@@ -155,9 +161,29 @@ fun ApkUiCatalogContent(
             }
     }
 
+    val hasSelection = selectedIds.isNotEmpty()
+    val onCopySelected: () -> Unit = {
+        val byId = ApkUiCatalog.entries.associateBy { it.id }
+        val picked = selectedIds.mapNotNull { byId[it] }
+        if (picked.isNotEmpty()) {
+            val code = buildSelectionCode(picked)
+            copyToClipboard(context, "ApkUiKit 素材", code)
+            val label = "已选 " + picked.size + " 项"
+            toastState.success("已复制所选 " + picked.size + " 个素材代码")
+            onCopied?.invoke(label, code)
+        }
+    }
+
     CompositionLocalProvider(LocalCatalogToast provides toastState) {
         Box(modifier.fillMaxSize()) {
-            PageColumn(Modifier.fillMaxSize(), imePadding = true) {
+            PageColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    bottom = 24.dp + LocalBottomContentInset.current +
+                        if (hasSelection) SelectionBarSpace else 0.dp,
+                ),
+                imePadding = true,
+            ) {
                 if (showHeader) {
                     item {
                         Column(
@@ -186,26 +212,6 @@ fun ApkUiCatalogContent(
                         multiSelect = false,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
-                }
-                if (selectedIds.isNotEmpty()) {
-                    item {
-                        SelectionToolbar(
-                            count = selectedIds.size,
-                            onCopySelected = {
-                                val byId = ApkUiCatalog.entries.associateBy { it.id }
-                                val picked = selectedIds.mapNotNull { byId[it] }
-                                if (picked.isNotEmpty()) {
-                                    val code = buildSelectionCode(picked)
-                                    copyToClipboard(context, "ApkUiKit 素材", code)
-                                    val label = "已选 " + picked.size + " 项"
-                                    toastState.success("已复制所选 " + picked.size + " 个素材代码")
-                                    onCopied?.invoke(label, code)
-                                }
-                            },
-                            onClear = { selectedIds = emptyList() },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                    }
                 }
                 item {
                     Text(
@@ -237,12 +243,12 @@ fun ApkUiCatalogContent(
                     }
                 } else {
                     items(filtered, key = { it.id }) { entry ->
-                        val selected = entry.id in selectedIds
+                        val isSelected = entry.id in selectedIds
                         CatalogCard(
                             entry = entry,
-                            selected = selected,
+                            selected = isSelected,
                             onToggleSelect = {
-                                selectedIds = if (selected) {
+                                selectedIds = if (isSelected) {
                                     selectedIds - entry.id
                                 } else {
                                     selectedIds + entry.id
@@ -258,10 +264,22 @@ fun ApkUiCatalogContent(
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
+            if (hasSelection) {
+                SelectionBar(
+                    count = selectedIds.size,
+                    onCopySelected = onCopySelected,
+                    onClear = { selectedIds = emptyList() },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp + LocalBottomContentInset.current)
+                        .widthIn(max = 900.dp)
+                        .fillMaxWidth(),
+                )
+            }
             ToastHost(
                 state = toastState,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                bottomPadding = toastBottomPadding,
+                bottomPadding = toastBottomPadding + if (hasSelection) SelectionBarSpace else 0.dp,
             )
         }
     }
@@ -313,34 +331,42 @@ fun ApkUiCatalogScreen(
 }
 
 @Composable
-private fun SelectionToolbar(
+private fun SelectionBar(
     count: Int,
     onCopySelected: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    Surface(
+        modifier = modifier,
+        shape = styleShapeLg(LocalApkUiStyle.current),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
     ) {
-        Text(
-            text = "已选 " + count + " 项",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(vertical = 10.dp),
-        )
-        StyleButton(
-            text = "复制所选代码",
-            icon = R.drawable.ic_copy,
-            primary = true,
-            onClick = onCopySelected,
-        )
-        StyleButton(
-            text = "清空",
-            onClick = onClear,
-        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "已选 " + count + " 项",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(vertical = 10.dp),
+            )
+            StyleButton(
+                text = "复制所选代码",
+                icon = R.drawable.ic_copy,
+                primary = true,
+                onClick = onCopySelected,
+            )
+            StyleButton(
+                text = "清空",
+                onClick = onClear,
+            )
+        }
     }
 }
 
